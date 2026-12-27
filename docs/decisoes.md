@@ -178,3 +178,5 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-172 | As teclas padrão estão aprovadas, conforme a [entrevista 31](entrevistas/31-hud-mapa-e-telas.md). O jogador pode trocá-las | Entrevista 31 |
 | D-173 | Os números do equipamento achado estão aprovados como base para os testes, conforme a [avaliação](avaliacoes/equipamento-achado.md): 6% dos itens espalhados, só nos níveis C, B e A. Detalha a D-170 | Conversa após a entrevista 31 |
 | D-174 | A tecla M amplia o minimapa, com as mesmas marcas. Detalha a D-168 | Conversa após a entrevista 31 |
+| D-175 | O autor não programa nem monta cenas: o Claude constrói o jogo. A tecnologia é escolhida por eficácia para isso, e não por linguagem | Conversa sobre a parte técnica |
+| D-176 | O jogo é feito em Three.js com TypeScript, tudo por código, conforme a [avaliação](avaliacoes/engine.md) | Conversa sobre a parte técnica |
