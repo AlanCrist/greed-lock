@@ -16,6 +16,11 @@ export class CameraDoOmbro {
   /** De 0 a 1: aproxima para mirar. */
   mira = 0;
 
+  private abalo = 0;
+  private tempo = 0;
+  /** Sacode a câmera, de 0 a 1. */
+  tranco(forca: number): void { this.abalo = Math.max(this.abalo, forca); }
+
   constructor(readonly camera: T.PerspectiveCamera) {}
 
   olhar(dx: number, dy: number): void {
@@ -43,6 +48,14 @@ export class CameraDoOmbro {
     this.recuo = livre < this.recuo ? livre : this.recuo + (livre - this.recuo) * (1 - Math.exp(-dt * 6));
     this.camera.position.copy(pivo).addScaledVector(tras, this.recuo);
     this.camera.rotation.copy(e);
+    if (this.abalo > 0.01) {
+      this.tempo += dt;
+      const a = this.abalo * this.abalo;
+      this.camera.rotation.x += Math.sin(this.tempo * 61) * 0.035 * a;
+      this.camera.rotation.y += Math.sin(this.tempo * 47 + 1) * 0.03 * a;
+      this.camera.rotation.z += Math.sin(this.tempo * 38) * 0.06 * a;
+      this.abalo *= Math.exp(-dt * 6);
+    }
     return this.camera.position.distanceTo(cabeca);
   }
 }

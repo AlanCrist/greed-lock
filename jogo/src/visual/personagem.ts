@@ -104,7 +104,11 @@ export class Personagem {
     const e = Math.sin(pose.esquiva * Math.PI);
     this.grupo.position.y = -e * 0.22;
     this.tronco.rotation.x -= e * 0.55;
-    this.tronco.rotation.z = Math.sin(pose.ferido * 9) * pose.ferido * 0.25;
+    // levou um golpe: dobra o corpo e cambaleia
+    const f = pose.ferido * pose.ferido;
+    this.tronco.rotation.x -= f * 0.7;
+    this.tronco.rotation.z = Math.sin(pose.ferido * 9) * f * 0.45;
+    if (!pose.golpe && !pose.mira) this.bracos.forEach((braco, i) => { braco.rotation.x += f * 0.9; if (i) braco.rotation.z = 0.1 + f * 0.6; });
     this.queda = pose.morto ? Math.min(1, this.queda + dt * 1.8) : 0;
     this.grupo.rotation.x = -this.queda * this.queda * 1.5;
   }

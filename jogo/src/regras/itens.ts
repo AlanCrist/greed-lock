@@ -9,9 +9,9 @@ export interface Item {
   id: string; tema: string; tipo: string; curto: string; nome: string;
   largura: number; altura: number;
   nivel: Nivel | 'Kit'; valor: number;
+  /** Curativo, munição e calmante: vão na mochila e se gastam. */
+  uso?: 'curativo' | 'municao' | 'calmante';
   /** Só em equipamento (D-170). */
-  /** Curativo e munição: vão na mochila e se gastam. */
-  uso?: 'curativo' | 'municao';
   peca?: { classe: Classe; nivel: NivelDaPeca };
 }
 

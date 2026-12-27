@@ -190,3 +190,15 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-184 | Soltar um item sobre outro troca os dois de lugar, se os tamanhos permitirem, também entre a mochila, o loot e o equipamento em uso. Ao arrastar, a borda fica verde se couber e vermelha se não; no vermelho, nada acontece | Segunda avaliação da etapa 2 |
 | D-185 | Arrastar um item para fora da mochila ou do loot o joga no limbo: ele some para sempre, depois de uma confirmação. O botão direito continua largando no chão, de onde dá para pegar de volta | Segunda avaliação da etapa 2 |
 | D-186 | Aprovados: os sons por nível e os novos tamanhos de oito tipos de item (S-99). O nível C tem uma cor escura e sem graça. Detalha a D-181 | Segunda avaliação da etapa 2 |
+| D-187 | Há uma barra de sanidade na tela, acima da saúde. Ao quebrar uma regra, além dos efeitos visuais, o mapa sofre: falha na primeira quebra e some na segunda. Altera a D-58 e a D-167 | Avaliação da etapa 3 |
+| D-188 | O Mensageiro precisa ser evitável. Ele confere os quartos, batendo antes de entrar, e os passos dizem onde ele está. O Saguão e o corredor têm onde se esconder. Ele leva a mala na mão, também na luta, e ela cai quando ele morre. Detalha a D-91 e a D-145 | Avaliação da etapa 3 |
+| D-189 | A primeira quebra de regra já deixa o lugar atento, e ele não se acalma sozinho. Detalha a D-63 e a D-153 | Avaliação da etapa 3 |
+| D-190 | Quem leva um golpe ou um tiro sente e mostra o impacto, inclusive com vermelho na tela quando é o jogador. Os volumes dos efeitos são nivelados entre si | Avaliação da etapa 3 |
+| D-191 | O protótipo ganha uma quinta etapa, de melhorias, depois do ciclo completo: móveis de coleta, imagens dos itens no estilo do jogo, animações mais completas e sons definitivos. Altera a D-177 | Avaliação da etapa 3 |
+| D-192 | Os itens que empilham até 99 vêm só dos móveis de coleta, em que o jogador interage e recebe na hora um loot aleatório daquele lugar. O valor precisa ser balanceado. Exceção à D-89 | Avaliação da etapa 3 |
+| D-193 | Há um medicamento que recupera sanidade, o calmante, achado nos criados-mudos | Segunda avaliação da etapa 3 |
+| D-194 | Quebrar uma regra mostra uma mensagem na tela que diz qual regra foi. Detalha a D-63 | Segunda avaliação da etapa 3 |
+| D-195 | O jogador só consegue sair do lugar com a sanidade acima de 50%. Entra com a saída, na etapa 4 | Segunda avaliação da etapa 3 |
+| D-196 | Quando o Mensageiro bate na porta do quarto em que o jogador está, um aviso aparece na tela, sobre a porta. Detalha a D-188 | Segunda avaliação da etapa 3 |
+| D-197 | A dificuldade de evitar o Mensageiro e a sensação dos golpes estão aprovadas para a entrada do hotel. As partes seguintes devem ser mais difíceis | Segunda avaliação da etapa 3 |
+| D-198 | Quem está com 50% de sanidade ou menos ainda pode sair, mas o hotel fica com parte do loot. Altera a D-195 e responde a Q-88 | Conversa após a etapa 3 |

@@ -25,18 +25,20 @@ As regras da primeira versão estão encerradas (D-139). O visual, o som, os con
 
 ## Melhorias pedidas, ainda por definir
 
-Pedidos do autor durante a etapa 2 do protótipo. Nada disto está no jogo.
+Pedidos do autor durante o protótipo. Ficam para a etapa 5 (D-191), e nada disto está no jogo.
 
-- **Itens genéricos:** empilham até 99 no mesmo espaço. Uma unidade vale pouco, e 99 valem bastante. É uma exceção à pilha de 3 (D-89).
+- **Itens genéricos:** empilham até 99 no mesmo espaço. Uma unidade vale pouco, e 99 valem bastante. Vêm só dos móveis de coleta (D-192).
 - **Móveis de coleta:** estantes, roupeiros e outros. O jogador interage e recebe na hora um loot aleatório, sem abrir a tela do recipiente.
 
-- **Imagens dos itens:** os nomes na mochila e nos recipientes serão trocados por desenhos.
+- **Imagens dos itens:** os nomes na mochila e nos recipientes serão trocados por desenhos no estilo do jogo. O autor escolhe a partir de amostras.
+- **Animações:** as atuais são básicas. Faltam versões mais completas do andar, da luta e do dano (Q-74).
+- **Sons:** gravações no lugar dos sons sintéticos (Q-69).
 
 Perguntas a responder:
 
 - **Q-84** Quais são os itens genéricos, e quanto vale a pilha cheia? A comparação é o valor por espaço dos itens atuais.
 - **Q-85** Quantas unidades vêm por coleta, e a pilha se completa em uma expedição ou em várias, juntando no depósito?
-- **Q-86** Os móveis de coleta dão só itens genéricos ou também itens do catálogo? O que acontece quando a mochila está cheia?
+- **Q-86** Os móveis de coleta dão também itens do catálogo, além dos genéricos? O que acontece quando a mochila está cheia?
 - **Q-87** Quais móveis são de coleta e quais continuam abrindo a tela? O roupeiro de coleta precisa parecer diferente do guarda-roupa atual, que se vasculha (D-115) e servirá de esconderijo (D-145).
 
 ## A medir com o jogo em mãos
@@ -53,11 +55,13 @@ Já estão no protótipo, para avaliar jogando:
 - **S-101** Grades (D-180): frigobar e criado-mudo 4×3, balcão 5×4, guarda-roupa 6×4 e carrinho 6×5.
 - **S-102** Enquanto não há loja, a expedição começa com um curativo. Morrer recomeça uma expedição nova, até a etapa 4.
 - **S-103** A arma de fogo achada vem com uma caixa de 6 munições. A recarga leva 2 segundos.
-- **S-104** No guarda-roupa, um toque em E vasculha e segurar E esconde.
+- **S-104** No guarda-roupa, um toque em E vasculha e segurar E esconde. Nos armários de serviço, que não têm loot, um toque esconde.
 - **S-105** Atenção do lugar, de 0 a 100: atento a partir de 35, auge a partir de 70. Sobe cerca de 15 em 5 minutos, mais rápido com itens A, S e S+ na mochila. Barulho causa picos que passam.
-- **S-106** Quebrar uma regra: repetir um quarto soma 25 de atenção e tira 34 de sanidade; esquecer uma porta aberta soma 18 e tira 20. A porta conta como esquecida depois de 1,5 segundo a mais de 4,5 metros dela, uma vez por abertura.
-- **S-107** Mensageiro: faz ronda entre o corredor e o Saguão, persegue mais rápido que o andar e mais devagar que o correr do jogador, e avisa o golpe por 0,65 segundo. Procura em guarda-roupas, com 35% de chance de achar o jogador (42% com o lugar atento, 49% no auge). No auge, tenta adivinhar onde ele está a cada 12 segundos.
-- **S-108** O Mensageiro derrotado deixa as malas, com 4 sorteios de loot.
+- **S-106** Quebrar uma regra: repetir um quarto soma 25 de atenção e tira 34 de sanidade; esquecer uma porta aberta soma 18 e tira 20. A primeira quebra leva a atenção a pelo menos 40 (D-189). A porta conta como esquecida depois de 1,5 segundo a mais de 4,5 metros dela, uma vez por abertura.
+- **S-107** Mensageiro: a cada volta, confere os quatro quartos em ordem variável e passa pelo Saguão. Na ronda, bate e espera 2,6 segundos antes de abrir, e fica de 4 a 7 segundos no quarto. A 8 metros, leva mais de 3 segundos para perceber o jogador; a 2 metros, menos de 1. Persegue mais rápido que o andar e mais devagar que o correr do jogador, e avisa o golpe por 0,65 segundo. Só abre esconderijos depois de perseguir alguém ou no auge, com 35% de chance de achar o jogador (42% com o lugar atento, 49% no auge). No auge, tenta adivinhar onde ele está a cada 12 segundos.
+- **S-108** O Mensageiro derrotado deixa a mala, com 4 sorteios de loot.
+- **S-109** Calmante: recupera 35 de sanidade em 1,5 segundo, na tecla 4, ocupa 1 espaço e não acalma o lugar. Há sempre 2 por expedição, em criados-mudos diferentes: bastam para ir de zero a 70.
+- **S-110** O Blender entra na etapa 5, primeiro nos personagens e nas animações, depois nos móveis e objetos.
 
 Já aprovadas: S-01 (D-12), S-02 (D-14), S-03 (D-15), S-04 (D-20), S-05 e S-07 (D-34), S-08 (D-48), S-09 (D-49, D-50), S-10 (D-67), S-12 (D-63), S-13 (D-69), S-14 (D-74), S-15 e S-16 (D-85), S-17 (D-87), S-18 (D-86), S-19 (D-91), S-20 (D-95, menos o giro), S-21 (D-92), S-22 (D-93), S-23 e S-24 (D-100), S-25 a S-32 (D-104 a D-106), S-33 e S-36 (D-113), S-34 (D-115), S-35 (D-116), S-37 (D-114), S-38 a S-43 (D-117 a D-122), S-44 a S-46 (D-123 a D-125), S-47 a S-51 (D-128 a D-132), S-53 (D-133), S-54 a S-58 (D-134 a D-138), S-59 (D-140, depois substituída), S-60 a S-62 (D-141 a D-143), S-63 e S-64 (D-144 e D-145), S-66 e S-67 (D-147 e D-148), S-68 (D-150), S-70 a S-72 (D-152 a D-154), S-73 (D-155), S-74 (D-156), S-77 (D-159), S-80 e S-81 (D-161 e D-162), S-83 e S-84 (D-164 e D-165), S-86 (D-167), S-88 (D-168), S-89 a S-91 (D-169, D-171 e D-172), S-92 (D-173), S-93 (D-176).
 

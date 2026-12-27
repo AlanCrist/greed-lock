@@ -9,7 +9,7 @@ export interface Atencao {
   base: number;
   /** Picos de barulho, que passam. */
   pico: number;
-  /** De 100 a 0. Só cai ao quebrar uma regra do lugar (D-59). */
+  /** De 100 a 0. Só cai ao quebrar uma regra do lugar (D-59), e só volta com calmante (D-193). */
   sanidade: number;
   /** De 1 a 0: a distorção que avisa a quebra de regra (D-63). */
   aviso: number;
@@ -36,6 +36,14 @@ export const nivelDaAtencao = (a: Atencao): NivelDaAtencao => {
 };
 export const pesoDoLoot = (m: Mochila): number => m.pilhas.reduce((s, p) => s + (PESO[p.item.nivel] ?? 0) * p.n, 0);
 
+/** O mapa sente a sanidade (D-187): falha na primeira quebra e some na segunda. */
+export const estadoDoMapa = (sanidade: number): 'inteiro' | 'falha' | 'sumiu' =>
+  sanidade >= 100 ? 'inteiro' : sanidade > 60 ? 'falha' : 'sumiu';
+
+/** Quanto um calmante devolve (D-193). A atenção do lugar não volta. */
+export const CALMANTE = 35;
+export function acalmar(a: Atencao): void { a.sanidade = Math.min(100, a.sanidade + CALMANTE); a.aviso = 0; }
+
 /** `barulho`: de 0 a 1, o do movimento neste instante. */
 export function atualizarAtencao(a: Atencao, mochila: Mochila, barulho: number, dt: number): void {
   a.base = Math.min(100, a.base + POR_SEGUNDO * (1 + pesoDoLoot(mochila)) * dt);
@@ -48,7 +56,8 @@ export function estrondo(a: Atencao, pico: number, base = 0): void {
   a.base = Math.min(100, a.base + base);
 }
 export function quebrarRegra(a: Atencao, r: Regra): void {
-  a.base = Math.min(100, a.base + QUEBRA[r].atencao);
+  // a primeira quebra já deixa o lugar atento, e a base nunca desce: ele não se acalma sozinho (D-189)
+  a.base = Math.min(100, Math.max(a.base + QUEBRA[r].atencao, LIMITES.atento + 5));
   a.sanidade = Math.max(0, a.sanidade - QUEBRA[r].sanidade);
   a.aviso = 1;
 }

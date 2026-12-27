@@ -3,36 +3,96 @@ import { Vector3 } from 'three';
 import type { NivelDaAtencao } from './regras/atencao';
 import type { Item } from './regras/itens';
 
-/** Som direcional (D-154), ainda sem arquivos: ruídos curtos, filtrados por tipo. */
+/** Som direcional (D-154), ainda sem arquivos: ruídos e tons curtos, montados por tipo. */
 export class Som {
-  private ctx?: AudioContext;
+  private ctx?: BaseAudioContext;
   private ruido?: AudioBuffer;
+  /** Tudo passa por aqui: um compressor segura os picos, para nenhum efeito destoar. */
+  private saida?: AudioNode;
+  /** O que tem lugar no mundo também passa por uma sala curta. */
+  private sala?: AudioNode;
+  /** `aceita`: nos testes, o som é gravado sem tocar. */
+  constructor(private aceita: (c: BaseAudioContext) => boolean = (c) => c.state === 'running') {}
 
   ligar(): void {
-    if (this.ctx) { void this.ctx.resume(); return; }
-    const ctx = (this.ctx = new AudioContext());
+    if (this.ctx) { if (this.ctx instanceof AudioContext) void this.ctx.resume(); return; }
+    this.montar(new AudioContext());
+  }
+  montar(ctx: BaseAudioContext): void {
+    this.ctx = ctx;
+    const compressor = new DynamicsCompressorNode(ctx, { threshold: -20, knee: 12, ratio: 5, attack: 0.002, release: 0.18 });
+    compressor.connect(ctx.destination);
+    this.saida = compressor;
+    const eco = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 0.45), ctx.sampleRate);
+    for (let k = 0; k < 2; k++) {
+      const e = eco.getChannelData(k);
+      for (let i = 0; i < e.length; i++) e[i] = (Math.random() * 2 - 1) * (1 - i / e.length) ** 4;
+    }
+    const convolve = new ConvolverNode(ctx, { buffer: eco });
+    const quanto = new GainNode(ctx, { gain: 0.16 });
+    convolve.connect(quanto).connect(compressor);
+    this.sala = convolve;
     const n = Math.floor(ctx.sampleRate * 0.4);
     const b = (this.ruido = ctx.createBuffer(1, n, ctx.sampleRate));
     const d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   }
-  pausar(): void { void this.ctx?.suspend(); }
+  pausar(): void { if (this.ctx instanceof AudioContext) void this.ctx.suspend(); }
+  private get pronto(): boolean { return !!this.ctx && this.aceita(this.ctx); }
+  private lugar(x: number, y: number, z: number, alcance = 1.5): AudioNode {
+    const p = new PannerNode(this.ctx!, { panningModel: 'HRTF', refDistance: alcance, rolloffFactor: 1.2, positionX: x, positionY: y, positionZ: z });
+    p.connect(this.saida!);
+    p.connect(this.sala!);
+    return p;
+  }
 
   private tocar(x: number, y: number, z: number, volume: number, corte: number, duracao: number, atraso = 0): void {
     const { ctx, ruido } = this;
-    if (!ctx || !ruido || ctx.state !== 'running') return;
+    if (!ctx || !ruido || !this.pronto) return;
     const t = ctx.currentTime + atraso;
     const fonte = new AudioBufferSourceNode(ctx, { buffer: ruido });
     const filtro = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: corte * (0.9 + Math.random() * 0.2) });
     const ganho = new GainNode(ctx, { gain: volume });
     ganho.gain.setValueAtTime(volume, t);
     ganho.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
-    const lugar = new PannerNode(ctx, { panningModel: 'HRTF', refDistance: 1.5, rolloffFactor: 1.3, positionX: x, positionY: y, positionZ: z });
-    fonte.connect(filtro).connect(ganho).connect(lugar).connect(ctx.destination);
+    fonte.connect(filtro).connect(ganho).connect(this.lugar(x, y, z));
     fonte.start(t, 0, duracao);
   }
-  passo(x: number, z: number, barulho: number): void { this.tocar(x, 0, z, 0.15 + barulho * 0.7, 420, 0.13); }
-  item(x: number, z: number): void { this.tocar(x, 1, z, 0.35, 1500, 0.09); }
+  /** Um passo é calcanhar, um baque grave que cai de tom, e depois sola, um raspar curto. No piso duro, estala; no tapete, abafa. */
+  private pisada(x: number, z: number, o: { volume: number; duro: boolean; grave: number; alcance: number; abafado?: boolean }): void {
+    const { ctx, ruido } = this;
+    if (!ctx || !ruido || !this.pronto) return;
+    const t = ctx.currentTime + 0.002;
+    const varia = 0.9 + Math.random() * 0.2;
+    const lugar = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: o.abafado ? 480 : 9000 });
+    lugar.connect(this.lugar(x, 0.05, z, o.alcance));
+    const envelope = (volume: number, em: number, sobe: number, dura: number) => {
+      const g = new GainNode(ctx, { gain: 0.0001 });
+      g.gain.setValueAtTime(0.0001, em);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), em + sobe);
+      g.gain.exponentialRampToValueAtTime(0.0001, em + dura);
+      g.connect(lugar);
+      return g;
+    };
+    const baque = new OscillatorNode(ctx, { type: 'sine', frequency: o.grave * varia });
+    baque.frequency.setValueAtTime(o.grave * varia, t);
+    baque.frequency.exponentialRampToValueAtTime(o.grave * 0.45, t + 0.07);
+    baque.connect(envelope(o.volume, t, 0.004, 0.11));
+    baque.start(t);
+    baque.stop(t + 0.12);
+    const raspa = (tipo: BiquadFilterType, corte: number, volume: number, em: number, sobe: number, dura: number) => {
+      const f = new AudioBufferSourceNode(ctx, { buffer: ruido });
+      f.connect(new BiquadFilterNode(ctx, { type: tipo, frequency: corte * varia, Q: 0.8 })).connect(envelope(volume, em, sobe, dura));
+      f.start(em, Math.random() * 0.2, dura);
+    };
+    if (o.duro) raspa('bandpass', 2300, o.volume * 0.9, t, 0.001, 0.035);
+    else raspa('lowpass', 520, o.volume * 0.8, t, 0.006, 0.09);
+    raspa('bandpass', o.duro ? 1500 : 800, o.volume * 0.35, t + 0.055 * varia, 0.012, 0.075);
+  }
+  passo(x: number, z: number, barulho: number, duro = false): void {
+    this.pisada(x, z, { volume: 0.2 + barulho * 0.55, duro, grave: 130, alcance: 1.5 });
+  }
+  item(x: number, z: number): void { this.tocar(x, 1, z, 1.6, 1500, 0.09); }
   /** Um som por nível: quanto mais raro, mais notas e mais longo. Não tem direção: é um aviso para o jogador. */
   revelar(nivel: Item['nivel']): void {
     const notas: Record<Item['nivel'], number[]> = {
@@ -42,50 +102,56 @@ export class Som {
     const intervalo = nivel === 'S+' ? 0.11 : 0.075;
     notas[nivel].forEach((f, i, todas) => {
       const ultima = i === todas.length - 1;
-      this.nota(f, i * intervalo, raro && ultima ? 1.6 : 0.22, raro ? 0.16 : 0.1);
+      this.nota(f, i * intervalo, raro && ultima ? 1.6 : 0.22, raro ? 0.11 : 0.1);
       if (nivel === 'S+') this.nota(f / 2, i * intervalo, ultima ? 1.8 : 0.3, 0.1);
     });
     if (nivel === 'S+') for (const f of [1047, 1319, 1568, 2093]) this.nota(f, 0.72, 2, 0.06);
   }
   private nota(frequencia: number, atraso: number, duracao: number, volume: number): void {
     const { ctx } = this;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || !this.pronto) return;
     const t = ctx.currentTime + atraso;
     const o = new OscillatorNode(ctx, { type: 'triangle', frequency: frequencia });
     const g = new GainNode(ctx, { gain: 0 });
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(volume, t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
-    o.connect(g).connect(ctx.destination);
+    o.connect(g).connect(this.saida!);
     o.start(t);
     o.stop(t + duracao);
   }
-  golpeNoAr(x: number, z: number): void { this.tocar(x, 1.2, z, 0.35, 1900, 0.12); }
-  pancada(x: number, z: number): void { this.tocar(x, 1.2, z, 1.1, 260, 0.2); this.tocar(x, 1.2, z, 0.5, 1400, 0.06); }
-  tiro(x: number, z: number): void { this.tocar(x, 1.4, z, 2.6, 2600, 0.38); this.tocar(x, 1.4, z, 2, 180, 0.4); }
+  golpeNoAr(x: number, z: number): void { this.tocar(x, 1.2, z, 1.3, 1900, 0.14); }
+  pancada(x: number, z: number): void { this.baque(x, z, 170, 0.8, 0.16); this.tocar(x, 1.2, z, 0.8, 1700, 0.08); }
+  /** O jogador levou o golpe: mais grave e mais longo que a pancada que ele dá. */
+  dor(x: number, z: number): void { this.baque(x, z, 105, 1, 0.3); this.tocar(x, 1.2, z, 0.9, 900, 0.14); }
+  tiro(x: number, z: number): void { this.tocar(x, 1.4, z, 3, 3200, 0.3); this.baque(x, z, 120, 1, 0.25); }
+  private baque(x: number, z: number, de: number, volume: number, duracao: number): void { this.sino(x, z, de, volume, duracao, de * 0.4, 'sine'); }
   clique(x: number, z: number): void { this.tocar(x, 1.2, z, 0.4, 3000, 0.04); }
-  batida(x: number, z: number): void { for (const t of [0, 0.22, 0.44]) this.tocar(x, 1.3, z, 1.2, 330, 0.12, t); }
-  /** Passos do Mensageiro: mais secos que os do jogador, com a sineta da farda. */
-  passoDele(x: number, z: number, corre: boolean): void {
-    this.tocar(x, 0, z, corre ? 1 : 0.6, 750, 0.09);
-    this.sino(x, z, 2350 + Math.random() * 60, corre ? 0.09 : 0.05, 0.25);
+  /** `minha`: na porta do quarto onde o jogador está. As outras chegam fracas e abafadas. */
+  batida(x: number, z: number, minha = true): void { for (const t of [0, 0.22, 0.44]) this.tocar(x, 1.3, z, minha ? 2.4 : 1.3, minha ? 420 : 190, 0.12, t); }
+  /** Passos do Mensageiro: sapato pesado, com a sineta da farda. Do outro lado da parede, chegam abafados e sem a sineta. */
+  passoDele(x: number, z: number, corre: boolean, duro = false, abafado = false): void {
+    this.pisada(x, z, { volume: corre ? 0.85 : 0.6, duro, grave: 92, alcance: 2.4, abafado });
+    if (!abafado) this.sino(x, z, 2350 + Math.random() * 60, corre ? 0.09 : 0.05, 0.25);
   }
+  /** Notou algo e vem olhar: ainda dá tempo de sumir. */
+  estranhou(x: number, z: number): void { this.sino(x, z, 880, 0.28, 0.5, 990); }
   /** Avisos dele, de onde ele está: ao perceber e antes de bater (D-34). */
-  percebeu(x: number, z: number): void { this.sino(x, z, 1180, 0.5, 0.9); this.sino(x, z, 1251, 0.5, 0.9); }
-  prepara(x: number, z: number): void { this.sino(x, z, 330, 0.55, 0.6, 620); }
+  percebeu(x: number, z: number): void { this.sino(x, z, 1180, 0.28, 0.9); this.sino(x, z, 1251, 0.28, 0.9); }
+  prepara(x: number, z: number): void { this.sino(x, z, 330, 0.45, 0.6, 620); }
   /** A regra foi quebrada: um acorde errado, sem direção. */
-  regraQuebrada(): void { for (const f of [98, 104, 147, 208, 311]) this.nota(f, Math.random() * 0.08, 2.6, 0.12); }
+  regraQuebrada(): void { for (const f of [98, 104, 147, 208, 311]) this.nota(f, Math.random() * 0.08, 2.6, 0.075); }
 
-  private sino(x: number, z: number, frequencia: number, volume: number, duracao: number, ate = frequencia): void {
+  private sino(x: number, z: number, frequencia: number, volume: number, duracao: number, ate = frequencia, tipo: OscillatorType = 'triangle'): void {
     const { ctx } = this;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || !this.pronto) return;
     const t = ctx.currentTime;
-    const o = new OscillatorNode(ctx, { type: 'triangle', frequency: frequencia });
+    const o = new OscillatorNode(ctx, { type: tipo, frequency: frequencia });
+    o.frequency.setValueAtTime(frequencia, t);
     o.frequency.exponentialRampToValueAtTime(ate, t + duracao);
     const g = new GainNode(ctx, { gain: volume });
     g.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
-    const lugar = new PannerNode(ctx, { panningModel: 'HRTF', refDistance: 1.5, rolloffFactor: 1.1, positionX: x, positionY: 1.4, positionZ: z });
-    o.connect(g).connect(lugar).connect(ctx.destination);
+    o.connect(g).connect(this.lugar(x, 1.4, z, 2));
     o.start(t);
     o.stop(t + duracao);
   }
@@ -96,7 +162,7 @@ export class Som {
   /** A música do salão, distante: toca no calmo, falha no atento e para no auge (D-153). */
   ambiente(nivel: NivelDaAtencao, x: number, z: number, dt: number): void {
     const { ctx } = this;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || !this.pronto) return;
     if (nivel === 'atento' && (this.passosEmCima -= dt) <= 0) {
       this.passosEmCima = 7 + Math.random() * 8;
       const dx = Math.random() * 6 - 3;
@@ -110,12 +176,12 @@ export class Som {
     const baixo = [131, 110, 147, 98][Math.floor(i / 6) % 4]!;
     const canto = [523, 0, 494, 440, 0, 392, 440, 0, 523, 587, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 0, 0, 0, 0][i % 24]!;
     const torto = nivel === 'atento' ? 0.965 + Math.random() * 0.04 : 1;
-    this.nota((i % 3 ? baixo * 2.5 : baixo) * torto, 0, 0.5, i % 3 ? 0.008 : 0.016);
-    if (canto) this.nota(canto * torto, 0, 0.9, 0.012);
+    this.nota((i % 3 ? baixo * 2.5 : baixo) * torto, 0, 0.5, i % 3 ? 0.014 : 0.028);
+    if (canto) this.nota(canto * torto, 0, 0.9, 0.02);
   }
 
   porta(x: number, z: number, abrindo: boolean): void {
-    this.tocar(x, 1, z, 0.8, abrindo ? 900 : 300, abrindo ? 0.3 : 0.16);
+    this.tocar(x, 1, z, 1.7, abrindo ? 900 : 300, abrindo ? 0.3 : 0.16);
   }
 
   ouvir(c: Camera): void {

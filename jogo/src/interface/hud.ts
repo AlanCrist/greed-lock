@@ -7,12 +7,28 @@ const el = (id: string) => document.getElementById(id)!;
 /** Arma à esquerda, atalhos no centro e saúde à direita (D-167). Só mexe na página quando algo muda. */
 export class Hud {
   private antes = '';
-  atualizar(j: Jogador): void {
+  constructor() {
+    el('estado').innerHTML = ([['sanidade', 'Sanidade', ICONES.sanidade], ['saude', 'Saúde', ICONES.coracao]] as const)
+      .map(([id, nome, desenho]) => `<div id="${id}">${desenho}<div role="meter" aria-label="${nome}" aria-valuemin="0" aria-valuemax="100"><s></s><i></i></div></div>`).join('');
+  }
+  private valores: Record<string, number> = {};
+  /** A parte perdida fica clara por um instante antes de sumir, e a barra treme. */
+  private barra(id: string, valor: number): void {
+    const antes = this.valores[id];
+    if (antes === valor) return;
+    this.valores[id] = valor;
+    const barra = el(id).querySelector<HTMLElement>('[role=meter]')!;
+    barra.ariaValueNow = String(Math.round(valor));
+    for (const f of barra.children) (f as HTMLElement).style.transform = `scaleX(${valor / 100})`;
+    if (antes !== undefined && valor < antes) el(id).animate([0, 7, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), 380);
+  }
+  atualizar(j: Jogador, sanidade: number): void {
     const { naMao, tiros, saude } = j;
     const municao = reserva(j);
     const curativos = quantos(j, 'curativo');
+    const calmantes = quantos(j, 'calmante');
     const fogo = j.equipado.fogo;
-    const chave = [naMao, tiros, municao, curativos, saude, fogo?.id, j.equipado.corpo?.id].join();
+    const chave = [naMao, tiros, municao, curativos, calmantes, saude, sanidade, fogo?.id, j.equipado.corpo?.id].join();
     if (chave === this.antes) return;
     this.antes = chave;
     const arma = j.equipado[naMao];
@@ -21,7 +37,9 @@ export class Hud {
       `<div class="${ativo ? 'ativo' : ''} ${tem ? '' : 'falta'}"><kbd>${n}</kbd>${icone}<small>${extra}</small></div>`;
     el('atalhos').innerHTML = atalho(1, icone(j.equipado.corpo!), naMao === 'corpo', true)
       + atalho(2, ICONES.fogo, naMao === 'fogo', !!fogo)
-      + atalho(3, ICONES.curativo, false, curativos > 0, `×${curativos}`);
-    el('saude').innerHTML = `${ICONES.coracao}<div role="meter" aria-label="Saúde" aria-valuenow="${saude}"><i style="transform:scaleX(${saude / 100})"></i></div>`;
+      + atalho(3, ICONES.curativo, false, curativos > 0, `×${curativos}`)
+      + atalho(4, ICONES.calmante, false, calmantes > 0, `×${calmantes}`);
+    this.barra('saude', saude);
+    this.barra('sanidade', sanidade);
   }
 }

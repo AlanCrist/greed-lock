@@ -79,6 +79,33 @@ try {
   confere('som à direita sai no fone direito', som.frente[1] > som.frente[0] * 1.2, txt);
   confere('ao virar de costas, passa para o esquerdo', som.costas[0] > som.costas[1] * 1.2);
   confere('de longe fica mais baixo', som.longe[0] + som.longe[1] < (som.frente[0] + som.frente[1]) / 2);
+  // cada efeito gravado a 2 m, já com o nivelamento: o volume que se ouve, em dB
+  const volumes = await p.evaluate(async () => {
+    const { Som, posicionarOuvinte } = await import('/src/som.ts');
+    const casos = {
+      passo: (s) => s.passo(0, -2, 0.35), 'passo no piso duro': (s) => s.passo(0, -2, 0.35, true), corrida: (s) => s.passo(0, -2, 1),
+      'passo dele': (s) => s.passoDele(0, -2, false), 'passo dele a 8 m': (s) => s.passoDele(0, -8, false), 'passo dele atrás da parede': (s) => s.passoDele(0, -5, false, false, true),
+      porta: (s) => s.porta(0, -2, true), batida: (s) => s.batida(0, -2), item: (s) => s.item(0, -2), 'golpe no ar': (s) => s.golpeNoAr(0, -2),
+      pancada: (s) => s.pancada(0, -2), dor: (s) => s.dor(0, -2), percebeu: (s) => s.percebeu(0, -2), prepara: (s) => s.prepara(0, -2), 'nível C': (s) => s.revelar('C'), 'nível S': (s) => s.revelar('S'), regra: (s) => s.regraQuebrada(), tiro: (s) => s.tiro(0, -2),
+    };
+    const r = {};
+    for (const [nome, toca] of Object.entries(casos)) {
+      const c = new OfflineAudioContext(2, 44100, 44100);
+      posicionarOuvinte(c.listener, { x: 0, y: 1.6, z: 0 }, { x: 0, y: 0, z: -1 });
+      const s = new Som(() => true);
+      s.montar(c); toca(s);
+      const b = await c.startRendering();
+      const d = b.getChannelData(0), e = b.getChannelData(1);
+      // o trecho de 50 ms mais forte é o que o ouvido compara
+      let maior = 0;
+      for (let i = 0; i + 2205 < d.length; i += 1100) { let v = 0; for (let k = i; k < i + 2205; k++) v += d[k] * d[k] + e[k] * e[k]; maior = Math.max(maior, v / 4410); }
+      r[nome] = +(10 * Math.log10(maior + 1e-12)).toFixed(1);
+    }
+    return r;
+  });
+  console.log('      volumes (dB):', Object.entries(volumes).map(([k, v]) => `${k} ${v}`).join(', '));
+  confere('o tiro é o mais alto, mas não destoa: até 12 dB acima da pancada, da batida e da porta', ['pancada', 'batida', 'porta'].every((k) => volumes.tiro > volumes[k] - 1 && volumes.tiro - volumes[k] < 12));
+  confere('o passo dele se ouve de longe e atrás da parede', volumes['passo dele a 8 m'] > volumes.tiro - 32 && volumes['passo dele'] > volumes['passo dele a 8 m'] + 4 && volumes['passo dele atrás da parede'] < volumes['passo dele']);
   await foto('1-saguao');
   const a = await corpo();
   await segura('KeyW', 1000);
@@ -329,7 +356,9 @@ try {
       await clica(); await quando(() => greedlock.jogo.luta.bateu);
     }
     confere('quatro golpes o vencem, e ele deixa as malas', (await le(() => greedlock.jogo.inimigo.situacao)) === 'morto' && (await le(() => greedlock.jogo.recipientes.some((q) => q.tipo === 'malas'))));
-    await espera(900); await foto('44-vencido');
+    await espera(900);
+    await le(() => { const j = greedlock.jogo, m = j.recipientes.find((q) => q.tipo === 'malas').caixa; const x = (m.x0 + m.x1) / 2, z = (m.z0 + m.z1) / 2; Object.assign(j.corpo, { x: x - 0.7, z: z + 0.8 }); j.ombro.giro = 0; j.ombro.inclinacao = -0.5; });
+    await espera(400); await foto('44-vencido');
     await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto?.conferido);
     confere('as malas têm loot', (await le(() => greedlock.jogo.aberto?.tipo)) === 'malas' && (await le(() => greedlock.jogo.aberto.grade.pilhas.length)) > 0);
     await foto('45-malas'); await p.keyboard.press('KeyE');
@@ -356,16 +385,48 @@ try {
     await p.keyboard.press('KeyE');
     confere('E sai', await quando(() => !greedlock.jogo.escondido));
 
+    // armários de serviço: um toque basta
+    for (const [n, x, z, g] of [['54-armario-corredor', 0.6, -7, -Math.PI / 2], ['55-armario-saguao', -3.3, 1.4, 0], ['56-armario-fundo', 0.9, -12.6, 0]]) {
+      await cena({ corpo: { x, z }, giro: g, dele: { situacao: 'morto', z: -60 } }); await espera(600); await foto(n);
+      await p.keyboard.press('KeyE');
+      confere(`esconde-se no armário (${n.slice(11)})`, await quando(() => greedlock.jogo.escondido?.tipo === 'armario')); await espera(250);
+      await foto(`${n}-dentro`); await p.keyboard.press('KeyE'); await quando(() => !greedlock.jogo.escondido);
+    }
+
     // as duas regras
     await cena({ corpo: { x: 0, z: -2 }, giro: 0, dele: { situacao: 'morto', z: -60 }, atencao: { base: 0, pico: 0, sanidade: 100, aviso: 0 } });
-    await le(() => { for (const q of greedlock.jogo.quartos) { q.aberta = false; q.visitas = 0; } }); await espera(500);
+    await le(() => { for (const q of greedlock.jogo.quartos) { q.aberta = false; q.visitas = 0; } const rs = greedlock.jogo.recipientes; for (let k = rs.length; k--;) if (rs[k].tipo === 'malas') rs.splice(k, 1); }); await espera(500);
     await le(() => { const j = greedlock.jogo; Object.assign(j.corpo, { x: -1.2, z: -4.2 }); }); await espera(200);
     await p.keyboard.press('KeyE'); await espera(500);
     await le(() => { Object.assign(greedlock.jogo.corpo, { x: 0, z: 4 }); });
     confere('esquecer a porta aberta quebra a regra', await quando(() => greedlock.jogo.atencao.sanidade === 80));
+    confere('e o lugar já fica atento, com o mapa falhando', await quando(() => document.querySelector('#mapa').dataset.estado === 'falha' && greedlock.jogo.nivelAntes === 'atento'));
+    confere('a mensagem diz qual regra e qual porta', (await p.$eval('#regra', (e) => e.textContent)).includes('O 101 ficou aberto'));
     await foto('48-regra');
     await le(() => { greedlock.jogo.quartos[0].visitas = 1; Object.assign(greedlock.jogo.corpo, { x: -4, z: -4.2 }); });
     confere('entrar de novo no mesmo quarto também', await quando(() => greedlock.jogo.atencao.sanidade === 46));
+    confere('na segunda quebra, o mapa some', await quando(() => getComputedStyle(document.querySelector('#mapa')).opacity === '0'));
+    confere('e a mensagem diz que voltou ao quarto', (await p.$eval('#regra', (e) => e.textContent)).includes('Você voltou ao 101'));
+    await foto('53-sem-mapa');
+    await p.evaluate(async () => { const { ITEM_CALMANTE } = await import('/src/regras/combate.ts'); const { guardar } = await import('/src/regras/mochila.ts'); guardar(greedlock.jogo.jogador.mochila, { item: ITEM_CALMANTE, n: 1 }); });
+    await p.keyboard.press('Digit4');
+    confere('4 toma o calmante: 35 de sanidade, e o mapa volta a falhar em vez de sumir', await quando(() => greedlock.jogo.atencao.sanidade === 81 && document.querySelector('#mapa').dataset.estado === 'falha'));
+
+    // a batida: na porta do quarto dele, aparece; na do vizinho, não
+    const bate = (z, giro) => p.evaluate((z, giro) => {
+      const j = greedlock.jogo;
+      for (const q of j.quartos) { q.aberta = false; q.abertura = 0; q.visitas = 0; }
+      Object.assign(j.corpo, { x: -4.5, z: -4.2, vx: 0, vz: 0 }); j.ombro.giro = giro;
+      Object.assign(j.inimigo, { situacao: 'ronda', suspeita: 0, espera: 0, saude: 40, x: -1.2, z, rota: [], refazer: 0, batendo: 0, volta: [{ x: -3.9, z }] });
+    }, z, giro);
+    await bate(-9.8, -Math.PI / 2); await quando(() => greedlock.jogo.inimigo.batendo > 0.6);
+    confere('batida na porta do vizinho não aparece', await p.$eval('#batida', (e) => e.hidden));
+    await bate(-4.2, -Math.PI / 2);
+    confere('batida na minha porta aparece sobre ela', await quando(() => !document.querySelector('#batida').hidden && document.querySelector('#batida').dataset.lado === ''));
+    await espera(150); await foto('57-toc');
+    await bate(-4.2, 0);
+    confere('de costas ou de lado, aponta o lado da porta', await quando(() => document.querySelector('#batida').dataset.lado === 'direita'));
+    await espera(150); await foto('58-toc-lado');
 
     for (const [nome, base] of [['49-atento', 50], ['50-auge', 90]]) {
       await cena({ corpo: { x: 0, z: -0.5 }, giro: 0, dele: { situacao: 'morto', z: -60 }, atencao: { base, pico: 0, sanidade: 100, aviso: 0 } });

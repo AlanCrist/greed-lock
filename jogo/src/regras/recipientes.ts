@@ -1,12 +1,12 @@
 import { caixa, distanciaDaCaixa, type Caixa, type Ponto } from './geometria';
 import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, peca, type Item, type Nivel } from './itens';
-import { ITEM_MUNICAO } from './combate';
+import { ITEM_CALMANTE, ITEM_MUNICAO } from './combate';
 import { MOVEIS, areaEm, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
 export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao';
 export const NOMES: Record<TipoDeRecipiente, string> = {
-  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Malas do Mensageiro', chao: 'No chão',
+  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Mala do Mensageiro', chao: 'No chão',
 };
 /** Cada recipiente dá itens do seu tema (D-115). Vale o tema inteiro do catálogo ou um tipo. */
 export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao'>, string[]> = {
@@ -90,6 +90,13 @@ export function esconder(r: Recipiente, p: Pilha): boolean {
   return true;
 }
 
+/** Calmantes por expedição, em criados-mudos diferentes (D-193). Vêm antes do resto do loot, para sempre caberem. */
+export const CALMANTES = 2;
+export function deixarCalmantes(rs: readonly Recipiente[], r: Sorteio): void {
+  const livres = rs.filter((x) => x.tipo === 'criadoMudo');
+  for (let i = 0; i < CALMANTES && livres.length; i++) esconder(livres.splice(Math.floor(r() * livres.length), 1)[0]!, { item: ITEM_CALMANTE, n: 1 });
+}
+
 /** O nível sai primeiro, e só depois o recipiente que pode ter aquele nível: assim as chances da D-85 valem no total. */
 export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITENS_NA_ENTRADA, aMais = COMUNS_A_MAIS): void {
   const vagas = rs.filter((x) => x.tipo !== 'chao');
@@ -135,9 +142,9 @@ function colocarSorteado(livres: readonly Recipiente[], nivel: Nivel, so: Item |
 }
 
 /** O recipiente ao alcance para onde o personagem olha, na mesma área: não se vasculha através da parede. */
-export function recipientePerto(rs: readonly Recipiente[], p: Ponto, giro: number): Recipiente | undefined {
+export function recipientePerto<R extends { caixa: Caixa; area: string }>(rs: readonly R[], p: Ponto, giro: number): R | undefined {
   const area = areaEm(p)?.id;
-  let melhor: Recipiente | undefined;
+  let melhor: R | undefined;
   let menor = Infinity;
   for (const r of rs) {
     const d = distanciaDaCaixa(p, r.caixa);

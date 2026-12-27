@@ -10,6 +10,14 @@ const COLCHAS = [0x39607a, 0x7a3b3b, 0x5f6a3a, 0x6a4a6a];
 /** Uma lâmpada do cenário. `area` evita gastar luz em um quarto que não se vê. */
 export interface Lampada { x: number; y: number; z: number; area: string; forca: number }
 
+/** A mala do Mensageiro: a mesma na mão dele e no chão. */
+export function mala(c: Construtor, x: number, y: number, z: number, deitada = false): Construtor {
+  const giro: [number, number, number] = deitada ? [0, 0.4, Math.PI / 2] : [0, 0, 0];
+  return c.caixa(0.2, 0.42, 0.62, 0x7a3b3b, x, y, z, { giro })
+    .caixa(0.215, 0.44, 0.05, COR.escura, x, y, z, { giro, traco: 0 })
+    .caixa(0.03, 0.05, 0.18, COR.ouro, x + (deitada ? -0.23 * Math.cos(0.4) : 0), y + (deitada ? 0 : 0.23), z + (deitada ? 0.23 * Math.sin(0.4) : 0), { giro });
+}
+
 export class Cenario {
   readonly grupo = new T.Group();
   readonly lampadas: Lampada[] = [];
@@ -76,7 +84,7 @@ export class Cenario {
   /** Trouxa provisória para o que foi largado. */
   private monte(x: number, z: number, malas: boolean): T.Group {
     const g = new T.Group();
-    if (malas) new Construtor().caixa(0.62, 0.2, 0.42, COR.madeira, 0, 0.1, 0).caixa(0.5, 0.18, 0.36, 0x7a3b3b, 0.06, 0.29, 0.03, { giro: [0, 0.4, 0] }).caixa(0.14, 0.04, 0.03, COR.ouro, 0, 0.12, -0.23).montar(g, false);
+    if (malas) mala(new Construtor(), 0, 0.1, 0, true).montar(g, false);
     else new Construtor().esfera(0.19, 0xa8682f, 0, 0.14, 0, { escala: [1, 0.8, 1] }).cilindro(0.09, 0.05, 0.1, 0x7a4a20, 0, 0.32, 0).montar(g, false);
     g.position.set(x, 0, z);
     this.grupo.add(g);
@@ -220,7 +228,7 @@ export class Cenario {
       this.lampadas.push({ x: x - lado * 0.5, y: 2.15, z, area, forca: 6 });
     };
     for (const lado of [-1, 1]) {
-      for (const z of [-2, -7, -12]) uma(lado * 1.9, z, lado, CORREDOR.id);
+      for (const z of [-2, -7, -12]) if (lado < 0 || z !== -7) uma(lado * 1.9, z, lado, CORREDOR.id);
       uma(lado * 5.9, 8.8, lado, SAGUAO.id);
     }
   }
@@ -244,6 +252,22 @@ export class Cenario {
         c.caixa(l, a, p, COR.painel, x, a / 2, z).caixa(l + 0.1, 0.08, p + 0.08, COR.escura, x, a, z);
         c.caixa(l - 0.12, a - 0.25, 0.02, 0x120b07, x, a / 2, z - p / 2, { traco: 0 }).caixa(l - 0.12, 0.04, 0.03, COR.madeira, x, a * 0.62, z - p / 2 - 0.005, { traco: 0 });
         break;
+      case 'armario': {
+        // portas de veneziana: é por elas que se espia
+        const deLado = Math.abs(Math.sin(m.frente ?? 0)) > 0.5;
+        const fx = -Math.sin(m.frente ?? 0), fz = -Math.cos(m.frente ?? 0);
+        const larg = deLado ? p : l, fundo = (deLado ? l : p) / 2;
+        const face = (u: number, y: number, sai: number, lu: number, h: number, e: number, cor: number, traco = 0.008) =>
+          c.caixa(deLado ? e : lu, h, deLado ? lu : e, cor, x + fx * (fundo + sai) + (deLado ? 0 : u), y, z + fz * (fundo + sai) + (deLado ? u : 0), { traco });
+        c.caixa(l, a, p, 0x35544e, x, a / 2, z).caixa(l + 0.08, 0.08, p + 0.08, COR.ouro, x, a, z).caixa(l + 0.05, 0.12, p + 0.05, COR.escura, x, 0.06, z);
+        for (const d of [-1, 1]) {
+          const u = (d * larg) / 4;
+          face(u, a / 2 + 0.03, 0.015, larg / 2 - 0.05, a - 0.24, 0.03, 0x47705f);
+          for (let i = 0; i < 9; i++) face(u, 1.05 + i * 0.1, 0.035, larg / 2 - 0.16, 0.04, 0.02, 0x16211f, 0);
+          face(d * 0.05, 0.95, 0.06, 0.03, 0.14, 0.04, COR.ouro);
+        }
+        break;
+      }
       case 'frigobar':
         c.caixa(l, a, p, 0xc9c2ae, x, a / 2, z).caixa(0.02, a - 0.12, p - 0.1, 0xe4eeee, x - lado * (l / 2 + 0.002), a / 2, z, { traco: 0 }).caixa(0.03, 0.03, p - 0.1, 0x8b8f94, x - lado * (l / 2 + 0.006), a / 2, z, { traco: 0 });
         break;

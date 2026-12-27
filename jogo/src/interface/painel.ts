@@ -5,6 +5,7 @@ import { NOMES, visivel } from '../regras/recipientes';
 import { icone } from './icones';
 
 const CORES: Record<Item['nivel'], string> = { Kit: '#3f3a37', C: '#7a5c45', B: '#378f4e', A: '#2f69cf', S: '#8446bd', 'S+': '#b9860f' };
+const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ' };
 const el = (id: string) => document.getElementById(id)!;
 const texto = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dinheiro = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
@@ -273,7 +274,7 @@ export class Painel {
       linhas += `</p><p class="${melhorQue(item, atual) ? 'melhor' : ''}">${efeito(item.peca)}${atual && atual !== item ? `, e o equipado ${efeito(atual.peca!)}` : ''}</p>`;
     } else linhas += '</p>';
     const emUso = Object.values(this.jogo.jogador.equipado).includes(item) && !naMochila && !this.jogo.aberto?.grade.pilhas.includes(p);
-    const ajuda = emUso ? 'Em uso · Arraste sobre outra peça do mesmo tipo: trocar' : !naMochila ? 'Duplo clique ou arraste: pegar' : `${item.peca ? 'Duplo clique: equipar · ' : ''}Botão direito: ${largar}`;
+    const ajuda = emUso ? 'Em uso · Arraste sobre outra peça do mesmo tipo: trocar' : !naMochila ? 'Duplo clique ou arraste: pegar' : `${item.peca ? 'Duplo clique: equipar · ' : item.uso ? USAR[item.uso] : ''}Botão direito: ${largar}`;
     return `${linhas}<p class="ajuda">${ajuda}</p>`;
   }
 }

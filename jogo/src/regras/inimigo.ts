@@ -2,7 +2,7 @@ import type { NivelDaAtencao } from './atencao';
 import { caminho, portaNoTrecho } from './caminho';
 import { alcanca } from './combate';
 import { distanciaLivre, type Caixa, type Ponto } from './geometria';
-import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, MOVEIS, QUARTOS, areaEm } from './mapa';
+import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, ESCONDERIJOS, QUARTOS, areaEm } from './mapa';
 import { deslocar } from './movimento';
 import { portasFechadas, type EstadoDoQuarto } from './quartos';
 import type { Sorteio } from './recipientes';
@@ -14,6 +14,8 @@ export const MENSAGEIRO = {
   prepara: 0.65, recupera: 0.85, distancia: 1.5, alcance: 1.95, arco: 0.85,
   visao: 9, cone: 0.95,
   achaNoArmario: 0.35,
+  /** Segundos entre bater e abrir: na ronda ele espera resposta, na perseguição mal bate. */
+  bateNaRonda: 2.6, bateCorrendo: 1.2,
 };
 export type Situacao = 'ronda' | 'investiga' | 'percebeu' | 'persegue' | 'prepara' | 'recupera' | 'atordoado' | 'procura' | 'morto';
 export interface Ruido extends Ponto { raio: number }
@@ -27,17 +29,27 @@ export interface Inimigo extends Ponto {
   suspeita: number;
   destino: Ponto; semVer: number;
   rota: Ponto[]; refazer: number;
-  parada: number; espera: number;
+  /** O que falta da volta. Acabou, ele monta outra. */
+  volta: Ponto[]; espera: number;
+  /** De 1 a 0 depois de levar um golpe, e o empurrão que ainda resta. */
+  ferido: number; ex: number; ez: number;
   buscas: { ponto: Ponto; armario: boolean }[];
   batendo: number; palpite: number;
 }
 
-/** Vai e volta entre o fundo do corredor e o Saguão. */
-export const RONDA: Ponto[] = [{ x: 0, z: -12.6 }, { x: 0.4, z: -6.5 }, { x: 0, z: 1.5 }, { x: -2.6, z: 5.4 }, { x: 2.8, z: 7 }, { x: 0, z: 1.5 }, { x: -0.4, z: -6.5 }];
+const FUNDO: Ponto = { x: 0, z: -12.4 };
+const NO_SAGUAO: Ponto[] = [{ x: 0, z: 1.5 }, { x: -2.6, z: 5.4 }, { x: 2.8, z: 7 }, { x: 0, z: 1.5 }];
+const noQuarto = (k: number): Ponto => ({ x: QUARTOS[k]!.porta.x + QUARTOS[k]!.lado * 1.9, z: QUARTOS[k]!.porta.z });
+/** Uma volta: confere dois quartos na ida, o Saguão, e os outros dois na volta ao fundo (D-188). A ordem muda a cada vez. */
+export function novaVolta(r: Sorteio): Ponto[] {
+  const a = r() < 0.5 ? 0 : 1;
+  const b = r() < 0.5 ? 2 : 3;
+  return [noQuarto(b), noQuarto(a), ...NO_SAGUAO, noQuarto(1 - a), noQuarto(5 - b), FUNDO];
+}
 
 export const novoMensageiro = (): Inimigo => ({
-  ...RONDA[0]!, giro: Math.PI, saude: MENSAGEIRO.saude, rapidez: 0, situacao: 'ronda', tempo: 0, suspeita: 0,
-  destino: RONDA[0]!, semVer: 0, rota: [], refazer: 0, parada: 0, espera: 12, buscas: [], batendo: 0, palpite: 12,
+  ...FUNDO, giro: Math.PI, saude: MENSAGEIRO.saude, rapidez: 0, situacao: 'ronda', tempo: 0, suspeita: 0,
+  destino: FUNDO, semVer: 0, rota: [], refazer: 0, volta: [], espera: 10, ferido: 0, ex: 0, ez: 0, buscas: [], batendo: 0, palpite: 12,
 });
 
 export interface Mundo {
@@ -49,7 +61,7 @@ export interface Mundo {
   sabe: boolean;
   sorte: Sorteio;
 }
-export type EventoDoInimigo = 'percebeu' | 'prepara' | 'golpe' | 'acertou' | 'bateu na porta' | 'abriu a porta' | 'fechou a porta' | 'perdeu' | 'achou no armário';
+export type EventoDoInimigo = 'estranhou' | 'percebeu' | 'prepara' | 'golpe' | 'acertou' | 'bateu na porta' | 'abriu a porta' | 'fechou a porta' | 'perdeu' | 'achou no armário';
 
 const FIXOS: Caixa[] = [...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS];
 const rumo = (de: Ponto, ate: Ponto) => Math.atan2(-(ate.x - de.x), -(ate.z - de.z));
@@ -68,6 +80,13 @@ export function enxerga(i: Ponto, m: Mundo): boolean {
 export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInimigo[] {
   const ev: EventoDoInimigo[] = [];
   i.rapidez = 0;
+  i.ferido = Math.max(0, i.ferido - dt * 4);
+  if (i.ex || i.ez) {
+    deslocar(i, i.ex * dt, i.ez * dt, [...FIXOS, ...portasFechadas(m.quartos)]);
+    const resta = Math.exp(-14 * dt);
+    i.ex = Math.abs(i.ex) < 0.05 ? 0 : i.ex * resta;
+    i.ez = Math.abs(i.ez) < 0.05 ? 0 : i.ez * resta;
+  }
   if (i.situacao === 'morto') return ev;
   const { jogador: j } = m;
   const d = longe(i, j);
@@ -79,8 +98,11 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
   if (tranquilo) {
     // de perto percebe quase na hora; de longe, ou com o jogador agachado, demora
     if (ve) {
-      i.suspeita += (dt * agudo * (j.agachado ? 0.5 : 1)) / (0.3 + d * 0.13);
-      if (i.suspeita > 0.4) investigar(i, j);
+      i.suspeita += (dt * agudo * (j.agachado ? 0.5 : 1)) / (0.4 + d * d * 0.05);
+      if (i.suspeita > 0.4) {
+        if (i.situacao === 'ronda') ev.push('estranhou');
+        investigar(i, j);
+      }
     } else i.suspeita = Math.max(0, i.suspeita - dt * 0.2);
     for (const r of m.ruidos) {
       const abafado = enxerga(i, { ...m, jogador: { ...j, ...r, agachado: false } }) ? 1 : 0.6;
@@ -102,13 +124,15 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
     case 'ronda': {
       fecharPortas(i, m, ev);
       if (i.espera > 0) { i.espera -= dt; break; }
-      if (!andar(i, RONDA[i.parada]!, MENSAGEIRO.ronda, m, dt, ev)) break;
-      i.parada = (i.parada + 1) % RONDA.length;
-      i.espera = 1 + m.sorte() * 3;
+      if (!i.volta.length) i.volta = novaVolta(m.sorte);
+      if (!andar(i, i.volta[0]!, MENSAGEIRO.ronda, m, dt, ev)) break;
+      i.volta.shift();
+      // dentro de um quarto ele se demora: é a hora de passar pelo corredor
+      i.espera = areaEm(i)?.id.startsWith('quarto') ? 4 + m.sorte() * 3 : 1 + m.sorte() * 2;
       break;
     }
     case 'investiga':
-      if (andar(i, i.destino, MENSAGEIRO.investiga, m, dt, ev)) procurar(i, m);
+      if (andar(i, i.destino, MENSAGEIRO.investiga, m, dt, ev)) procurar(i, m, m.nivel === 'auge');
       break;
     case 'percebeu':
       vira(i, rumo(i, j), dt, 8);
@@ -122,7 +146,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
       if (j.escondido && i.semVer < 1.2 + dt && longe(i, i.destino) < 1.3) { achou(i, ev); break; }
       if (ve && d < MENSAGEIRO.distancia) { muda(i, 'prepara', MENSAGEIRO.prepara); ev.push('prepara'); break; }
       const chegou = andar(i, i.destino, MENSAGEIRO.persegue * (m.nivel === 'auge' ? 1.12 : 1), m, dt, ev);
-      if (i.semVer > 1.2 && (chegou || i.semVer > 9)) { procurar(i, m); ev.push('perdeu'); }
+      if (i.semVer > 1.2 && (chegou || i.semVer > 9)) { procurar(i, m, true); ev.push('perdeu'); }
       break;
     }
     case 'prepara':
@@ -147,7 +171,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
         break;
       }
       if (!andar(i, b.ponto, MENSAGEIRO.investiga, m, dt, ev)) break;
-      if (b.armario && j.escondido && longe(b.ponto, j) < 1.6 && m.sorte() < MENSAGEIRO.achaNoArmario * agudo) { achou(i, ev); break; }
+      if (b.armario && j.escondido && longe(b.ponto, j) < 0.8 && m.sorte() < MENSAGEIRO.achaNoArmario * agudo) { achou(i, ev); break; }
       i.espera = 1.1;
       break;
     }
@@ -155,9 +179,13 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
   return ev;
 }
 
-/** Devolve verdadeiro se morreu. Preparando um golpe, ele não para: é preciso esquivar. */
-export function ferir(i: Inimigo, dano: number, de: Ponto): boolean {
+/** Devolve verdadeiro se morreu. Preparando um golpe, ele recua mas não para: é preciso esquivar. */
+export function ferir(i: Inimigo, dano: number, de: Ponto, forca = 2.5): boolean {
   if (i.situacao === 'morto') return false;
+  const d = longe(de, i) || 1;
+  i.ferido = 1;
+  i.ex = ((i.x - de.x) / d) * forca;
+  i.ez = ((i.z - de.z) / d) * forca;
   i.saude = Math.max(0, i.saude - dano);
   if (i.saude === 0) { i.situacao = 'morto'; return true; }
   i.suspeita = 1;
@@ -177,15 +205,16 @@ function investigar(i: Inimigo, p: Ponto): void {
   if (longe(i.destino, p) > 0.8) i.refazer = 0;
   i.destino = { x: p.x, z: p.z };
 }
-/** Olha o lugar em volta: num quarto, também na frente do guarda-roupa. */
-function procurar(i: Inimigo, m: Mundo): void {
+/** Olha o lugar em volta. Só abre o esconderijo mais próximo se `desconfia`: depois de perseguir alguém, ou no auge. */
+function procurar(i: Inimigo, m: Mundo, desconfia: boolean): void {
   muda(i, 'procura');
   i.espera = 0.8;
   i.buscas = [{ ponto: { x: i.x, z: i.z }, armario: false }];
-  const q = QUARTOS.find((o) => o.id === areaEm(i)?.id);
+  const area = areaEm(i)?.id;
+  const perto = ESCONDERIJOS.filter((e) => e.area === area && longe(i, e.ponto) < 5.5).sort((a, b) => longe(i, a.ponto) - longe(i, b.ponto))[0];
+  if (perto && desconfia) i.buscas.push({ ponto: perto.ponto, armario: true });
+  const q = QUARTOS.find((o) => o.id === area);
   if (!q) return;
-  const g = MOVEIS.find((o) => o.tipo === 'guardaRoupa' && o.quarto === q.numero)!;
-  i.buscas.push({ ponto: { x: g.x, z: g.z - g.profundidade / 2 - 0.55 }, armario: true });
   if (m.sorte() < 0.5) i.buscas.push({ ponto: { x: (q.x0 + q.x1) / 2, z: q.porta.z }, armario: false });
 }
 function vira(i: Inimigo, alvo: number, dt: number, velocidade: number): void {
@@ -196,6 +225,8 @@ function vira(i: Inimigo, alvo: number, dt: number, velocidade: number): void {
 function fecharPortas(i: Inimigo, m: Mundo, ev: EventoDoInimigo[]): void {
   for (const e of m.quartos) {
     if (!e.aberta || e.dono !== 'hotel' || areaEm(i)?.id === e.quarto.id) continue;
+    // a que ele acabou de abrir para entrar fica aberta
+    if (i.volta[0] && areaEm(i.volta[0])?.id === e.quarto.id) continue;
     const { porta } = e.quarto;
     if (longe(i, porta) < 0.75 || longe(m.jogador, porta) < 0.75) continue;
     e.aberta = false;
@@ -216,13 +247,14 @@ function andar(i: Inimigo, ate: Ponto, velocidade: number, m: Mundo, dt: number,
     if (porta.aberta) return false;
     if (i.batendo === 0) ev.push('bateu na porta');
     i.batendo += dt;
-    if (i.batendo < 1.2) return false;
+    if (i.batendo < (i.situacao === 'ronda' ? MENSAGEIRO.bateNaRonda : MENSAGEIRO.bateCorrendo)) return false;
     porta.aberta = true;
     porta.dono = 'hotel';
     i.batendo = 0;
     ev.push('abriu a porta');
     return false;
   }
+  i.batendo = 0;
   vira(i, rumo(i, p), dt, 7);
   const alinhado = Math.max(0, Math.cos(desvio(i.giro, rumo(i, p))));
   const passo = Math.min(velocidade * alinhado * dt, longe(i, p));

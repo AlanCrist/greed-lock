@@ -1,3 +1,4 @@
+import { CALMANTE } from './atencao';
 import type { Ponto } from './geometria';
 import { DANO, DANO_DO_TIRO, PROTECAO, type Item } from './itens';
 import { guardar, tirar, type Jogador } from './mochila';
@@ -12,13 +13,13 @@ export const CURATIVO = { duracao: 1.5, saude: 50 };
 export interface Luta {
   golpe: number; bateu: boolean;
   esquiva: number; descanso: number; dx: number; dz: number;
-  tiro: number; recarga: number; curativo: number;
+  tiro: number; recarga: number; curativo: number; calmante: number;
   /** De 1 a 0 depois de levar um golpe, para a tela e a animação. */
   ferido: number;
 }
-export const novaLuta = (): Luta => ({ golpe: 0, bateu: true, esquiva: 0, descanso: 0, dx: 0, dz: 0, tiro: 0, recarga: 0, curativo: 0, ferido: 0 });
+export const novaLuta = (): Luta => ({ golpe: 0, bateu: true, esquiva: 0, descanso: 0, dx: 0, dz: 0, tiro: 0, recarga: 0, curativo: 0, calmante: 0, ferido: 0 });
 
-const ocupado = (l: Luta) => l.golpe > 0 || l.esquiva > 0 || l.recarga > 0 || l.curativo > 0;
+const ocupado = (l: Luta) => l.golpe > 0 || l.esquiva > 0 || l.recarga > 0 || l.curativo > 0 || l.calmante > 0;
 
 export function golpear(l: Luta, c: Corpo): boolean {
   if (ocupado(l) || !gastarFolego(c, GOLPE.folego)) return false;
@@ -35,23 +36,27 @@ export function esquivar(l: Luta, c: Corpo, frente: number, lado: number, giro: 
   l.dx = (lado * Math.cos(giro) - frente * Math.sin(giro)) / t;
   l.dz = (-lado * Math.sin(giro) - frente * Math.cos(giro)) / t;
   l.esquiva = ESQUIVA.duracao;
-  l.golpe = l.recarga = l.curativo = 0;
+  l.golpe = l.recarga = l.curativo = l.calmante = 0;
   return true;
 }
 export const intocavel = (l: Luta): boolean => l.esquiva > ESQUIVA.duracao - ESQUIVA.protege;
 
 /** Avança os tempos. Diz o que terminou neste passo. */
-export function atualizarLuta(l: Luta, j: Jogador, dt: number): { impacto: boolean; curou: boolean; recarregou: boolean } {
-  const r = { impacto: false, curou: false, recarregou: false };
+export function atualizarLuta(l: Luta, j: Jogador, dt: number): { impacto: boolean; curou: boolean; acalmou: boolean; recarregou: boolean } {
+  const r = { impacto: false, curou: false, acalmou: false, recarregou: false };
   const desce = (v: number) => Math.max(0, v - dt);
   l.golpe = desce(l.golpe);
   if (!l.bateu && l.golpe <= GOLPE.duracao - GOLPE.impacto) { l.bateu = true; r.impacto = true; }
   if (l.esquiva > 0) { l.esquiva = desce(l.esquiva); if (l.esquiva === 0) l.descanso = ESQUIVA.descanso; } else l.descanso = desce(l.descanso);
   l.tiro = desce(l.tiro);
-  l.ferido = Math.max(0, l.ferido - dt * 1.6);
+  l.ferido = Math.max(0, l.ferido - dt * 1.3);
   if (l.curativo > 0) {
     l.curativo = desce(l.curativo);
     if (l.curativo === 0 && gastarItem(j, 'curativo')) { j.saude = Math.min(100, j.saude + CURATIVO.saude); r.curou = true; }
+  }
+  if (l.calmante > 0) {
+    l.calmante = desce(l.calmante);
+    if (l.calmante === 0) r.acalmou = gastarItem(j, 'calmante');
   }
   if (l.recarga > 0) {
     l.recarga = desce(l.recarga);
@@ -60,11 +65,13 @@ export function atualizarLuta(l: Luta, j: Jogador, dt: number): { impacto: boole
   return r;
 }
 
+const EFEITO = { curativo: `Recupera ${CURATIVO.saude} de saúde`, municao: `Caixa com ${TIRO.carregador} tiros`, calmante: `Recupera ${CALMANTE} de sanidade` };
 const usavel = (uso: NonNullable<Item['uso']>, nome: string): Item =>
-  ({ id: `uso/${uso}`, tema: 'Uso', tipo: nome, curto: nome, nome: uso === 'curativo' ? `Recupera ${CURATIVO.saude} de saúde` : `Caixa com ${TIRO.carregador} tiros`, largura: 1, altura: 1, nivel: 'Kit', valor: 0, uso });
+  ({ id: `uso/${uso}`, tema: 'Uso', tipo: nome, curto: nome, nome: EFEITO[uso], largura: 1, altura: 1, nivel: 'Kit', valor: 0, uso });
 /** Ocupam 1 espaço cada (D-131, D-155). */
 export const ITEM_CURATIVO = usavel('curativo', 'Curativo');
 export const ITEM_MUNICAO = usavel('municao', 'Munição');
+export const ITEM_CALMANTE = usavel('calmante', 'Calmante');
 
 export const quantos = (j: Jogador, uso: NonNullable<Item['uso']>): number =>
   j.mochila.pilhas.reduce((s, p) => s + (p.item.uso === uso ? p.n : 0), 0);
@@ -93,6 +100,11 @@ export function curar(l: Luta, j: Jogador): boolean {
   l.curativo = CURATIVO.duracao;
   return true;
 }
+export function tomarCalmante(l: Luta, j: Jogador, sanidade: number): boolean {
+  if (ocupado(l) || sanidade >= 100 || quantos(j, 'calmante') === 0) return false;
+  l.calmante = CURATIVO.duracao;
+  return true;
+}
 export function atirar(l: Luta, j: Jogador): boolean {
   if (ocupado(l) || l.tiro > 0 || !j.equipado.fogo || j.tiros === 0) return false;
   j.tiros--;
@@ -109,7 +121,7 @@ export function sofrer(j: Jogador, l: Luta, dano: number): number {
   const sofrido = dano * (1 - PROTECAO[j.equipado.protecao?.peca?.nivel ?? 'Kit'] / 100);
   j.saude = Math.max(0, j.saude - sofrido);
   l.ferido = 1;
-  l.curativo = l.recarga = 0;
+  l.curativo = l.recarga = l.calmante = 0;
   return sofrido;
 }
 

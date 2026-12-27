@@ -29,11 +29,14 @@ export class Luzes {
   }
 
   /** `visiveis`: áreas que o jogador pode ver de onde está. */
-  atualizar(p: Ponto, visiveis: ReadonlySet<string>, nivel: NivelDaAtencao, tempo: number, dt: number): void {
+  atualizar(p: Ponto, visiveis: ReadonlySet<string>, nivel: NivelDaAtencao, aviso: number, tempo: number, dt: number): void {
     // os sinais da atenção (D-153): no atento, luzes falham; no auge, quase tudo se apaga
     this.escuro += ((nivel === 'auge' ? 1 : nivel === 'atento' ? 0.3 : 0) - this.escuro) * (1 - Math.exp(-dt * 1.5));
     this.ceu.intensity = 2 - this.escuro * 1.25;
     LUMINOSO.color.setScalar(1 - this.escuro * 0.72);
+    // ao quebrar uma regra, as luzes engasgam juntas por um segundo
+    const engasgo = aviso > 0.75 && Math.sin(tempo * 34) + Math.sin(tempo * 13) > -0.3 ? 0.05 : 1;
+    LUMINOSO.color.multiplyScalar(engasgo < 1 ? 0.35 : 1);
     const quer = this.lampadas
       .filter((l) => visiveis.has(l.area))
       .map((l) => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) }))
@@ -48,8 +51,8 @@ export class Luzes {
         v.lampada = espera.shift();
         if (v.lampada) v.luz.position.set(v.lampada.x, v.lampada.y, v.lampada.z);
       }
-      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca * falha(v.lampada, nivel, tempo) : 0;
-      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * (nivel === 'calmo' ? 9 : 22)));
+      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca * falha(v.lampada, nivel, tempo) * engasgo : 0;
+      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * (nivel === 'calmo' ? 9 : aviso > 0.75 ? 60 : 22)));
     }
     this.sombra.position.set(p.x + 0.7, 2.95, p.z + 0.5);
     this.sombra.target.position.set(p.x, 0, p.z);

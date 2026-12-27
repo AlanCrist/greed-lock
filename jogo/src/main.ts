@@ -3,6 +3,7 @@ import { Entrada } from './entrada';
 import { Jogo } from './jogo';
 import { Hud } from './interface/hud';
 import { Minimapa } from './interface/minimapa';
+import { estadoDoMapa } from './regras/atencao';
 import { Som } from './som';
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -56,7 +57,7 @@ let morreuEm = 0;
 let efeitoAtual = '';
 function telaDoCorpo(): void {
   const { luta: l, atencao: a, jogador: j } = jogo;
-  const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.recarga > 0 ? 1 - l.recarga / 2 : Math.min(1, jogo.segurando);
+  const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.calmante > 0 ? 1 - l.calmante / 1.5 : l.recarga > 0 ? 1 - l.recarga / 2 : Math.min(1, jogo.segurando);
   const dor = Math.max(l.ferido, j.saude < 30 ? 0.35 : 0);
   const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), !!jogo.escondido].join();
   if (chave !== efeitoAtual) {
@@ -75,6 +76,27 @@ function telaDoCorpo(): void {
   }
 }
 
+const batida = el('batida');
+/** O TOC TOC aparece sobre a porta. Fora da vista, vai para a borda da tela, do lado em que ela está. */
+function telaDaBatida(): void {
+  const q = jogo.batendoAqui;
+  batida.hidden = !q;
+  if (!q) return;
+  const { camera } = jogo.ombro;
+  const p = new T.Vector3(q.quarto.porta.x, 1.9, q.quarto.porta.z).applyMatrix4(camera.matrixWorldInverse);
+  const atras = p.z > -0.1;
+  const lado = Math.sign(p.x) || 1;
+  p.applyMatrix4(camera.projectionMatrix);
+  const x = atras ? lado : Math.max(-1, Math.min(1, p.x));
+  const y = atras ? 0 : Math.max(-0.4, Math.min(0.6, p.y));
+  const fora = atras || Math.abs(p.x) > 0.8;
+  batida.dataset.lado = fora ? (x < 0 ? 'esquerda' : 'direita') : '';
+  batida.style.left = `${50 + x * (fora ? 38 : 50)}%`;
+  batida.style.top = `${50 - y * 50}%`;
+}
+
+const regra = el('regra');
+let regraAtual = '';
 let textoAtual = '';
 function painel(): void {
   const t = entrada.ativa ? jogo.acao : '';
@@ -82,12 +104,19 @@ function painel(): void {
     textoAtual = t;
     acao.innerHTML = t && `<kbd>E</kbd>${t}`;
   }
-  hud.atualizar(jogo.jogador);
+  hud.atualizar(jogo.jogador, jogo.atencao.sanidade);
   telaDoCorpo();
   jogo.painel.atualizar();
+  el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
   mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande);
   const fala = performance.now() < jogo.aviso.ate ? jogo.aviso.texto : '';
   if (aviso.textContent !== fala) aviso.textContent = fala;
+  const quebrada = performance.now() < jogo.regra.ate ? jogo.regra.texto : '';
+  if (quebrada !== regraAtual) {
+    regraAtual = quebrada;
+    regra.innerHTML = quebrada && `<b>Você quebrou uma regra do hotel</b><span>${quebrada}</span>`;
+  }
+  telaDaBatida();
   const c = jogo.corpo;
   folego.classList.toggle('visivel', c.folego < 1);
   folego.classList.toggle('exausto', c.exausto);
