@@ -1,0 +1,43 @@
+# Simulações
+
+Programas usados para estimar os números do jogo. Não fazem parte do jogo: servem para recalcular a economia e o combate quando os valores mudarem.
+
+Precisam só do Python 3, sem instalar nada. Leem os itens direto do [catálogo do hotel](../docs/catalogo/hotel.md):
+
+```sh
+python3 simulacoes/economia.py
+```
+
+## Programas
+
+| Arquivo | O que calcula | Estudo |
+|---|---|---|
+| `economia.py` | Progresso completo: casa, 1 milhão, caixas e encomendas, sem e com a mesa de abertura | [segunda revisão](../docs/revisao-geral.md) |
+| `economia_quartos.py` | Renda por equipamento e ritmo, antes dos quartos por profundidade | [economia](../docs/avaliacoes/economia.md) |
+| `caixas.py` | Expedições para completar cada caixa | [valor das caixas](../docs/avaliacoes/valor-das-caixas.md) |
+| `calibrar_combate.py` | Chance de morrer por área, comparada à suposta na economia | [combate e encomendas](../docs/avaliacoes/combate-e-encomendas.md) |
+| `combate.py` | Golpes para vencer e aguentar; chance de achar uma encomenda | [combate e encomendas](../docs/avaliacoes/combate-e-encomendas.md) |
+| `mochila.py` | Quantos itens cabem em cada mochila | [tamanho da mochila](../docs/avaliacoes/tamanho-da-mochila.md) |
+| `ilustrar_mochilas.py`, `ilustrar_mapa.py` | Ilustrações em SVG, gravadas em `simulacoes/saida/` | [imagens](../docs/imagens/) |
+
+`base.py`, `quartos.py`, `profundidade.py` e `caminhos.py` são peças usadas pelos outros.
+
+## Onde mudar os números
+
+| Número | Onde |
+|---|---|
+| Valor e nível dos itens | Catálogo do hotel |
+| Chance de morrer | `risk`, em `base.py` |
+| Chance de cada raridade e dos cofres | `ZW`, `SAFE` e `FIN`, em `base.py` |
+| Itens dos quartos com chave | Chances: `ROOM`, em `quartos.py`. Quantidade: `k.CC`, em `economia.py`, e `CC`, em `economia_quartos.py` |
+| Chance das chaves | `KK`, em `profundidade.py` e em `economia_quartos.py` |
+| Preços dos equipamentos | `GS`, em `quartos.py` |
+| Preços da casa | `H`, em `quartos.py`, e `jb`, em `economia.py` |
+| Valor das caixas, em milhares | `BASE`, em `economia.py` |
+
+## Limites
+
+- As chances de morrer são suposições. Nada foi medido com o jogo.
+- `combate.py` usa uma versão simples para a chance de morrer; a calibrada, citada nos estudos, é a de `calibrar_combate.py`.
+- As regras D-134 (ferramenta por nível) e D-135 (terceira regra só no fundo) são posteriores e não estão simuladas.
+- São programas de estudo, com nomes curtos e poucos comentários.

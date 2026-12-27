@@ -1,0 +1,145 @@
+# Decisões
+
+Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-abertas.md](questoes-abertas.md).
+
+| # | Decisão | Origem |
+|---|---|---|
+| D-01 | O jogo roda no browser | Conceito inicial |
+| D-02 | Apresentação em 3D | Conceito inicial |
+| D-03 | Câmera exclusivamente em terceira pessoa | Conceito inicial |
+| D-04 | Mapas independentes, acessados por expedições | Conceito inicial |
+| D-05 | Loot em recipientes, baús, armários e inimigos | Conceito inicial |
+| D-06 | Cinco raridades: S+, S, A, B e C, cada uma com uma cor no fundo do item | Conceito inicial |
+| D-07 | Morrer na expedição causa a perda integral do inventário carregado | Conceito inicial |
+| D-08 | Itens guardados na casa ficam protegidos | Conceito inicial |
+| D-09 | A casa tem melhorias funcionais | Conceito inicial |
+| D-10 | Economia baseada na venda de itens e no acúmulo de dinheiro | Conceito inicial |
+| D-11 | Progressão por equipamentos e melhorias da casa | Conceito inicial |
+| D-12 | O universo é de lugares anômalos: lugares comuns que sumiram do mapa e têm regras próprias | Entrevista 1 |
+| D-13 | A sensação dominante da expedição é tensão e ganância. Ela desempata as decisões seguintes | Entrevista 1 |
+| D-14 | O jogo é solo | Entrevista 1 |
+| D-15 | Uma expedição típica dura de 10 a 20 minutos | Entrevista 1 |
+| D-16 | Morrer faz perder a mochila e o equipamento em uso. A casa sempre fornece um kit básico grátis | Entrevista 2 |
+| D-17 | A volta é por saídas do próprio lugar, que se fecham ou mudam de posição com o tempo | Entrevista 2 |
+| D-18 | O perigo cresce com quatro fatores: tempo no lugar, loot carregado, barulho e profundidade | Entrevista 2 |
+| D-19 | O tom é estranho e inquietante: tudo parece quase normal, com sustos raros | Entrevista 2 |
+| D-20 | Os quatro fatores de perigo (D-18) formam um só estado, a **atenção do lugar**, percebido apenas por sinais no ambiente, sem indicador na tela | Entrevista 3 |
+| D-21 | Lutar e evitar inimigos são caminhos igualmente válidos | Entrevista 3 |
+| D-22 | Os mapas têm estrutura fixa; loot, portas e saídas variam a cada visita | Entrevista 3 |
+| D-23 | O equilíbrio entre lutar e evitar depende do inimigo: alguns valem a luta, outros é melhor evitar. Aprender a distingui-los faz parte do jogo | Entrevista 4 |
+| D-24 | A mochila é uma grade: cada item ocupa um formato | Entrevista 4 |
+| D-25 | O personagem é um catador independente, que vive de vender o que tira dos lugares | Entrevista 4 |
+| D-26 | Além da venda, os itens servem para fabricar equipamento | Entrevista 5 |
+| D-27 | O jogo funciona como extração: os itens são vendidos durante a expedição, e o jogador traz o dinheiro para casa | Entrevista 5 |
+| D-28 | ~~Dá para montar pacotes durante a expedição e vendê-los lá~~ **Substituída pela D-38** | Entrevista 5 |
+| D-29 | Cada item tem um preço fixo e próprio; quanto maior a raridade, mais vale | Entrevista 5 |
+| D-30 | Alguns itens podem ser vendidos como estão ou abertos. Abertos, revelam outro valor ou dinheiro, que pode ser maior | Entrevista 5 |
+| D-31 | Entrar só com o kit grátis é válido. A dificuldade cresce com a profundidade até ser impossível continuar com aquele equipamento, e isso vale para todos os níveis de equipamento | Entrevista 5 |
+| D-32 | Os equipamentos têm os mesmos níveis dos itens: S+, S, A, B e C | Entrevista 5 |
+| D-33 | Fechar o jogo no meio da expedição a pausa. Ela continua de onde parou, uma única vez | Entrevista 5 |
+| D-34 | Inimigos mostram o perigo antes do confronto, e saídas avisam antes de mudar | Entrevista 5 |
+| D-35 | A venda acontece em poucos pontos do lugar, que mudam de posição a cada visita | Entrevista 6 |
+| D-36 | Quem compra é uma figura estranha que pertence ao lugar | Entrevista 6 |
+| D-37 | O dinheiro ocupa 1 espaço da mochila até um limite de valor; acima dele, passa a ocupar outro | Entrevista 6 |
+| D-38 | O pacote é uma caixa montada em casa, em uma mesa de coleção que é desbloqueada e comprada. A mesa pede itens específicos para montar cada caixa. Substitui a D-28 | Entrevista 6 |
+| D-39 | Abrir um item fechado nunca rende menos que vendê-lo fechado, mas exige ferramenta ou tempo | Entrevista 6 |
+| D-40 | O dinheiro carregado também se perde na morte. Decorre da D-07; apresentado ao autor, sem objeção | Entrevista 6 |
+| D-41 | A caixa pronta é levada a uma expedição e vendida lá por um valor alto, com risco de perdê-la | Entrevista 7 |
+| D-42 | A caixa não cabe no inventário: precisa de outra forma de transporte. Resolvida pela D-48 | Entrevista 7 |
+| D-43 | A loja vende equipamento até o nível A. S e S+ só são fabricados, com itens raros | Entrevista 7 |
+| D-44 | O personagem leva arma, roupa de proteção, mochila (que define o tamanho da grade) e ferramenta (que abre itens e portas) | Entrevista 7 |
+| D-45 | A casa tem depósito que cresce, bancada de equipamento, mesa de mapas (que libera lugares novos) e máquinas que produzem consumíveis | Entrevista 7 |
+| D-46 | A casa também tem locais de fabricação de materiais para venda. O processo leva tempo e passa por etapas | Entrevista 7 |
+| D-47 | O tempo continua correndo com a mochila aberta | Entrevista 7 |
+| D-48 | A caixa é levada nos braços, uma por expedição, sem lutar, correr nem abrir recipientes. Largada, fica no lugar até o fim da expedição; morrer ou sair sem ela é perdê-la. O carrinho é uma melhoria futura | Entrevista 8 |
+| D-49 | A fabricação de materiais avança a cada expedição concluída, e não pelo relógio | Entrevista 8 |
+| D-50 | Os materiais fabricados são vendidos na expedição, como todo o resto | Entrevista 8 |
+| D-51 | O que motiva a usar equipamento S+ é ir mais fundo com mais facilidade e menos risco. Não há seguro nem recuperação após a morte | Entrevista 8 |
+| D-52 | As etapas da fabricação são fixas e automáticas, em máquinas. Quanto maior o nível da matéria-prima, mais vale o produto | Entrevista 8 |
+| D-53 | A fabricação só avança quando o jogador sai vivo, depois de atingir uma profundidade mínima ou vender algo. Detalha a D-49 | Entrevista 9 |
+| D-54 | Os primeiros lugares são o hotel, com quartos e corredores que se repetem, e o hospital, com alas trancadas | Entrevista 9 |
+| D-55 | Além de abrir recipientes, o jogador abre portas e cofres trancados e descobre a regra própria de cada lugar | Entrevista 9 |
+| D-56 | A sobrevivência tem saúde, fôlego e sanidade, que distorce o que o jogador vê. Não há fome nem sede | Entrevista 9 |
+| D-57 | O objetivo de longo prazo é chegar ao fundo de cada lugar e descobrir o que há lá | Entrevista 9 |
+| D-58 | A sanidade distorce só o visual, sem efeito nas decisões do jogador. Detalha a D-56 | Entrevista 10 |
+| D-59 | O que reduz a sanidade é quebrar a regra do lugar | Entrevista 10 |
+| D-60 | O hotel tem duas regras: nunca entrar duas vezes no mesmo quarto e fechar toda porta que abrir | Entrevista 10 |
+| D-61 | No hospital, quando chamarem uma senha no alto-falante, é preciso ficar parado. Haverá uma segunda regra, ainda não definida | Entrevista 10 |
+| D-62 | A figura que compra é a mesma em todos os lugares e parece conhecer o jogador | Entrevista 10 |
+| D-63 | Quebrar a regra do lugar faz a atenção subir muito, e a distorção visual da sanidade avisa que isso aconteceu | Entrevista 11 |
+| D-64 | A segunda regra do hospital é não acordar as pessoas com camisa de força. Completa a D-61 | Entrevista 11 |
+| D-65 | O jogador descobre as regras por sinais no lugar e pela reação ao primeiro erro, que nunca mata sozinho | Entrevista 11 |
+| D-66 | Há três tipos de inimigo: o fraco com bom loot, que compensa enfrentar; o forte e lento, que é melhor evitar; e o atraído por barulho | Entrevista 11 |
+| D-67 | O diferencial do jogo são as regras próprias de cada lugar | Entrevista 11 |
+| D-68 | O diferencial inclui também os itens específicos de cada lugar, que só se obtêm lá. Completa a D-67 | Entrevista 12 |
+| D-69 | A primeira versão tem só o hotel, com o ciclo completo de extração. Ver o [escopo inicial](gdd/15-escopo-inicial.md) | Entrevista 12 |
+| D-70 | No fundo do hotel há um item único, que só existe ali, e uma pista sobre a figura que compra | Entrevista 12 |
+| D-71 | A probabilidade de itens raros aumenta conforme se avança no lugar. Exemplo do autor: S+ sobe de 1% para 70% no final | Entrevista 12 |
+| D-72 | Depois de o jogador chegar ao fundo, o hotel ganha uma terceira regra e loot melhor | Entrevista 12 |
+| D-73 | O jogo é para quem gosta de tensão e aceita perder, com regras claras | Entrevista 12 |
+| D-74 | As pessoas com camisa de força são figuras presas pelo lugar, e não pacientes | Entrevista 12 |
+| D-75 | Alguns quartos do hotel são trancados à chave. As chaves são achadas entre os itens, com probabilidade própria, e têm níveis A, S e S+. Quanto maior o nível da chave, melhor o loot do quarto | Entrevista 13 |
+| D-76 | Os quartos com chave têm cofres, abertos com uma ferramenta específica, comprada em casa. O cofre tem 50% de chance de dar um item do mesmo nível da chave | Entrevista 13 |
+| D-77 | Na parte final há um cofre com 70% de chance de S+. Ele não usa chave nem ferramenta: o jogador digita um código, que está em um bilhete em algum lugar dessa parte. Detalha a D-71 | Entrevista 13 |
+| D-78 | Cores das raridades: C cinza, B verde, A azul, S roxo e S+ dourado | Entrevista 13 |
+| D-79 | A terceira regra do hotel é atender o telefone quando ele tocar | Entrevista 13 |
+| D-80 | Os itens específicos do hotel incluem malas fechadas de hóspedes, objetos do hotel, bebidas do frigobar com data futura, roupas de cama e lustres. A lista deve crescer, porque é um dos atrativos do jogo | Entrevista 13 |
+| D-81 | O item único do fundo do hotel é uma maquete dele, com uma janela acesa e uma figura minúscula na recepção, que é quem compra os itens. Detalha a D-70 | Entrevista 14 |
+| D-82 | As chaves só valem na expedição em que foram achadas | Entrevista 14 |
+| D-83 | Cada ferramenta de cofre abre um único cofre e ocupa espaço na mochila. O jogador compra quantas quiser levar | Entrevista 14 |
+| D-84 | O catálogo é amplo: o mesmo tipo de item se repete com marca, cor ou estilo diferentes | Entrevista 14 |
+| D-85 | As tabelas de probabilidade de loot, cofres e chaves estão aprovadas como base, a testar depois. Chances das chaves alteradas pela D-113 | Entrevista 14 |
+| D-86 | O catálogo do hotel, com 47 tipos e 199 itens, está aprovado como base | Entrevista 15 |
+| D-87 | O código do cofre final muda a cada expedição, e o bilhete muda de lugar. Detalha a D-77 | Entrevista 15 |
+| D-88 | Chaves não têm valor de venda | Entrevista 15 |
+| D-89 | Todos os itens iguais empilham, até 3 no mesmo espaço | Entrevista 15 |
+| D-90 | Ao atender o telefone, o jogador recebe uma encomenda da figura que compra. Ela paga mais se for entregue naquela expedição. Detalha a D-79 | Entrevista 15 |
+| D-91 | Inimigos do hotel: o Mensageiro, fraco, carrega malas e deixa o que leva; a Camareira, forte e lenta, entra em todo quarto de porta aberta; o Hóspede sai do quarto quando ouve barulho | Entrevista 16 |
+| D-92 | A casa começa com depósito e loja; depois vem a bancada; por fim, a mesa de coleção | Entrevista 16 |
+| D-93 | Com a sanidade em zero, o lugar sabe onde o jogador está até ele sair | Entrevista 16 |
+| D-94 | A figura que compra conhece o jogador porque ele já esteve lá e não se lembra | Entrevista 16 |
+| D-95 | A mochila vai de 6×5 no kit grátis a 10×7 no nível S+ | Entrevista 17 |
+| D-96 | Os itens não giram: cada um tem uma posição fixa na grade | Entrevista 17 |
+| D-97 | Cada equipamento melhora uma só coisa: a arma, o dano; a roupa, a proteção; a ferramenta, a rapidez para abrir itens; a mochila, o espaço. O personagem não tem atributos que sobem de nível | Entrevista 17 |
+| D-98 | Não atender o telefone é quebrar uma regra: a atenção do lugar sobe muito | Entrevista 17 |
+| D-99 | A terceira regra do hotel entra na primeira versão | Entrevista 17 |
+| D-100 | Mochilas intermediárias: C 7×5, B 7×6, A 8×6 e S 9×6. Cada espaço comporta até 2.000 em dinheiro (alterado para 5.000 pela D-114). Detalha a D-37 e a D-95 | Entrevista 18 |
+| D-101 | ~~Chegar ao meio do hotel libera a compra da bancada; chegar ao fundo pela primeira vez libera a da mesa de coleção~~ **Substituída pela D-105** | Entrevista 18 |
+| D-102 | A primeira expedição acontece em uma parte pequena e mais segura do hotel, que ensina as regras sem textos longos | Entrevista 18 |
+| D-103 | O que a figura que compra quer fica em mistério por enquanto | Entrevista 18 |
+| D-104 | Aprovadas as correções da [revisão geral](revisao-geral.md): telefone, saídas e pontos de venda só em áreas comuns; a caixa permite abrir e fechar portas; a maquete volta ao fundo até ser levada para casa e não pode ser vendida; a figura não compra o kit; a ferramenta abre itens fechados e recipientes trancados, e quartos trancados só abrem com chave | Entrevista 19 |
+| D-105 | A bancada é liberada na primeira saída com vida; a mesa de coleção, ao chegar ao meio do hotel. Substitui a D-101 | Entrevista 19 |
+| D-106 | Cada nível de equipamento tem um alcance de referência: kit e C, a entrada; B, o meio; A, o fundo; S, o cofre final; S+, o hotel com a terceira regra. O jogo nunca bloqueia o avanço: só fica mais difícil, até se tornar impossível. Sentir a hora de voltar cabe ao jogador. Detalha a D-31 | Entrevista 19 |
+| D-107 | A renda vem somente dos itens obtidos. Sair vivo ou matar inimigos não dá dinheiro | Conversa após a entrevista 19 |
+| D-108 | O jogador escolhe o destino de cada item: vender na mesma expedição, levar para casa e vender em outra, ou guardar para a mesa de coleção e vender a caixa por um preço maior. Detalha a D-27 | Conversa após a entrevista 19 |
+| D-109 | Deve ser possível, mas não garantido, juntar cerca de 1 milhão entre 5 e 20 expedições, conforme a experiência e o risco assumido. Os quartos com chave são a maior fonte de dinheiro. Os valores precisam ser ajustados a isso | Conversa após a entrevista 19 |
+| D-110 | Os itens S valem 2× e os S+ valem 2,5× os valores do primeiro catálogo. A meta é que perto de metade dos jogadores experientes e ousados junte 1 milhão em 20 expedições. Detalha a D-109 | Entrevista 20 |
+| D-111 | Os quartos com chave têm, além do cofre, caixas e itens em outros lugares do quarto, com chances de nível alto menores que as do cofre. Os quartos de chave S+ têm mais itens que os outros | Entrevista 20 |
+| D-112 | A casa deve ficar completa por volta de 35 expedições | Entrevista 20 |
+| D-113 | Preços, chaves (A 5%, S 2,5% e S+ 1%) e tabela dos quartos com chave aprovados como base para os testes, conforme a [avaliação da economia](avaliacoes/economia.md). Altera a D-85 | Entrevista 21 |
+| D-114 | Cada espaço da mochila comporta até 5.000 em dinheiro. Altera a D-100 | Entrevista 21 |
+| D-115 | Cada recipiente dá itens do seu tema: bebidas no frigobar, roupas de cama no armário | Entrevista 21 |
+| D-116 | Depois da casa completa, o dinheiro compra melhorias visuais, caras e sem vantagem no jogo | Entrevista 21 |
+| D-117 | O hotel desce em 3 profundidades e 8 áreas, com um caminho dos hóspedes e um de serviço, conforme o [mapa](mapas/hotel.md) | Entrevista 22 |
+| D-118 | Os quartos com chave ficam por profundidade: A no Corredor 100, S no 200 e S+ no 000. O quarto S tem 10 itens, e o S+, 20, além do cofre. Altera a D-113 | Entrevista 22 |
+| D-119 | Em cada visita funcionam 3 saídas, uma por profundidade. Quando uma se fecha, outra se abre na mesma profundidade. Os pontos de venda ativos são 2: um na entrada e outro no meio ou no fundo | Entrevista 22 |
+| D-120 | A luz por baixo da porta mostra os quartos já visitados | Entrevista 22 |
+| D-121 | A primeira expedição usa só o Saguão e 4 quartos do Corredor 100. Detalha a D-102 | Entrevista 22 |
+| D-122 | O cofre final fica na Gerência, que é área comum e pode ser visitada mais de uma vez | Entrevista 22 |
+| D-123 | Valores das caixas aprovados como base, conforme a [avaliação](avaliacoes/valor-das-caixas.md). A 4ª melhoria do depósito custa 800.000. Altera a D-113 | Entrevista 23 |
+| D-124 | Há três caixas novas: Reserva especial, Quarto sem hora e O último baile | Entrevista 23 |
+| D-125 | A mesma caixa pode ser montada de novo, sempre pelo mesmo valor | Entrevista 23 |
+| D-126 | A mesa de coleção mostra todas as caixas, com os itens que faltam em silhueta | Entrevista 23 |
+| D-127 | Enquanto uma caixa é aberta em casa, a mesa mostra uma serra trabalhando nela e um contador, que varia conforme a quantidade de idas ao hotel | Entrevista 23 |
+| D-128 | A mesa de abertura é separada da mesa de coleção. Abre os itens fechados trazidos do hotel, um por vez, em 1 ida (C e B), 2 (A), 3 (S) ou 4 (S+). Custa 15.000 e é liberada na primeira saída com vida. Detalha a D-39 e a D-127 | Entrevista 24 |
+| D-129 | Um item aberto rende de 1 a 1,2 vez o valor fechado em 60% das vezes, 2 vezes em 30% e 5 vezes em 10% | Entrevista 24 |
+| D-130 | Dano, proteção, rapidez da ferramenta e força dos inimigos aprovados como base para os testes, conforme [combate e encomendas](avaliacoes/combate-e-encomendas.md) | Entrevista 24 |
+| D-131 | A saúde se recupera com curativo, comprado por 500. Ocupa 1 espaço e recupera 50 de saúde | Entrevista 24 |
+| D-132 | As encomendas do telefone pedem um tipo de item com nível mínimo e pagam bônus de 5.000 (C), 10.000 (B), 20.000 (A) ou 40.000 (S). Detalha a D-90 | Entrevista 24 |
+| D-133 | O jogo se chama **Greedlock**. A pasta do projeto continua `game-exploration` | Entrevista 25 |
+| D-134 | A ferramenta só abre itens fechados do seu nível ou menores; o kit abre só os C. Acima disso, só a mesa de abertura, em casa. Detalha a D-39 e a D-128 | Entrevista 25 |
+| D-135 | Depois de o jogador chegar ao fundo, os inimigos mais fortes e o loot melhor valem só no fundo. Na entrada e no meio, muda apenas o telefone. Detalha a D-72 e a D-130 | Entrevista 25 |
+| D-136 | Fechar o jogo pela segunda vez na mesma expedição conta como morte, com aviso claro ao retomar a primeira pausa. Detalha a D-33 | Entrevista 25 |
+| D-137 | O depósito tem 60, 120, 250 e 500 espaços, conforme o nível | Entrevista 25 |
+| D-138 | Chaves não ocupam espaço na mochila | Entrevista 25 |
+| D-139 | A concepção da primeira versão está encerrada | Entrevista 25 |
