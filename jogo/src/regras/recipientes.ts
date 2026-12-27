@@ -1,11 +1,12 @@
 import { caixa, distanciaDaCaixa, type Caixa, type Ponto } from './geometria';
 import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, peca, type Item, type Nivel } from './itens';
+import { ITEM_MUNICAO } from './combate';
 import { MOVEIS, areaEm, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
-export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'chao';
+export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao';
 export const NOMES: Record<TipoDeRecipiente, string> = {
-  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', chao: 'No chão',
+  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Malas do Mensageiro', chao: 'No chão',
 };
 /** Cada recipiente dá itens do seu tema (D-115). Vale o tema inteiro do catálogo ou um tipo. */
 export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao'>, string[]> = {
@@ -13,6 +14,7 @@ export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao'>, string[]> = {
   guardaRoupa: ['Cama e banho', 'Chinelos', 'Bolsa', 'Frasqueira'],
   criadoMudo: ['Higiene e uso pessoal', 'Rádio', 'Despertador', 'Telefone', 'Abajur', 'Cinzeiro', 'Carta'],
   balcao: ['Recepção e equipe', 'Placa de porta', 'Carta', 'Estatueta', 'Relógio de parede'],
+  malas: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Recepção e equipe', 'Joia esquecida', 'Relógio de bolso'],
   carrinho: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Baú de viagem', 'Quadro'],
 };
 /** Chances por item na entrada (D-85) e de equipamento (D-173). */
@@ -31,7 +33,7 @@ export const CHANCE_DE_REPETIR = 0.6;
 const CHANCE_DE_VIR_JUNTO = 0.6;
 /** Tamanho fixo da grade de cada lugar (D-180). A do chão cresce se precisar. */
 export const GRADES: Record<TipoDeRecipiente, [number, number]> = {
-  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], chao: [6, 4],
+  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], malas: [5, 5], chao: [6, 4],
 };
 
 export const ALCANCE_DO_RECIPIENTE = 1;
@@ -98,7 +100,13 @@ export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITEN
     if (!extra && r() < CHANCE_DE_PECA) {
       const item = peca(um(r, ORDEM_DAS_CLASSES), porPeso(r, NIVEL_DA_PECA));
       const onde = livres.filter((x) => x.tipo !== 'frigobar');
-      while (onde.length && !esconder(onde.splice(Math.floor(r() * onde.length), 1)[0]!, { item, n: 1 }));
+      while (onde.length) {
+        const lugar = onde.splice(Math.floor(r() * onde.length), 1)[0]!;
+        if (!esconder(lugar, { item, n: 1 })) continue;
+        // sem loja ainda, a arma de fogo achada vem com uma caixa de munição (S-103)
+        if (item.peca!.classe === 'fogo') esconder(lugar, { item: ITEM_MUNICAO, n: 1 });
+        break;
+      }
       continue;
     }
     const nivel = extra ? 'C' : porPeso(r, CHANCES);
@@ -164,6 +172,16 @@ export function devolver(r: Recipiente, p: Pilha): number {
     sobrou = guardar(r.grade, { item: p.item, n: sobrou }, r.ocultos);
   }
   return sobrou;
+}
+
+/** O que o Mensageiro carregava fica onde ele caiu (D-91). */
+export function deixarMalas(rs: Recipiente[], p: Ponto, r: Sorteio, itens = 4): void {
+  const malas: Recipiente = {
+    id: Math.max(-1, ...rs.map((o) => o.id)) + 1, tipo: 'malas', caixa: caixa(p.x, p.z, 0.6, 0.6, 0.5), area: areaEm(p)?.id ?? '',
+    grade: novaMochila(GRADES.malas), ocultos: [], progresso: 0, conferido: false, aberto: false,
+  };
+  espalharLoot([malas], r, itens, 0);
+  rs.push(malas);
 }
 
 /** Larga no chão. Junta com o que já estiver ali. */

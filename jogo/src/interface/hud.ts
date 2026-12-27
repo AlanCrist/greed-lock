@@ -1,3 +1,4 @@
+import { quantos, reserva } from '../regras/combate';
 import type { Jogador } from '../regras/mochila';
 import { ICONES, icone } from './icones';
 
@@ -7,7 +8,9 @@ const el = (id: string) => document.getElementById(id)!;
 export class Hud {
   private antes = '';
   atualizar(j: Jogador): void {
-    const { naMao, tiros, municao, curativos, saude } = j;
+    const { naMao, tiros, saude } = j;
+    const municao = reserva(j);
+    const curativos = quantos(j, 'curativo');
     const fogo = j.equipado.fogo;
     const chave = [naMao, tiros, municao, curativos, saude, fogo?.id, j.equipado.corpo?.id].join();
     if (chave === this.antes) return;

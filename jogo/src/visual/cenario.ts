@@ -17,6 +17,8 @@ export class Cenario {
 
   /** Partes que se abrem, na mesma ordem dos recipientes. `t` vai de 0, fechado, a 1. */
   private tampas: { t: number; abrir: (t: number) => void }[] = [];
+  /** Portas que não estavam ali: só no auge da atenção (D-153). Não abrem nem têm número. */
+  readonly intrusas = new T.Group();
   private montes = new Map<number, T.Group>();
 
   constructor() {
@@ -30,6 +32,7 @@ export class Cenario {
     }
     this.arandelas(c);
     this.quartos(c);
+    this.portasIntrusas();
     c.montar(this.grupo, false);
   }
 
@@ -49,9 +52,9 @@ export class Cenario {
   private atualizarRecipientes(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], dt: number): void {
     const noChao = new Set<number>();
     for (const r of rs) {
-      if (r.tipo === 'chao') {
+      if (r.tipo === 'chao' || r.tipo === 'malas') {
         noChao.add(r.id);
-        if (!this.montes.has(r.id)) this.montes.set(r.id, this.monte((r.caixa.x0 + r.caixa.x1) / 2, (r.caixa.z0 + r.caixa.z1) / 2));
+        if (!this.montes.has(r.id)) this.montes.set(r.id, this.monte((r.caixa.x0 + r.caixa.x1) / 2, (r.caixa.z0 + r.caixa.z1) / 2, r.tipo === 'malas'));
         continue;
       }
       const p = this.tampas[r.id]!;
@@ -71,9 +74,10 @@ export class Cenario {
   }
 
   /** Trouxa provisória para o que foi largado. */
-  private monte(x: number, z: number): T.Group {
+  private monte(x: number, z: number, malas: boolean): T.Group {
     const g = new T.Group();
-    new Construtor().esfera(0.19, 0xa8682f, 0, 0.14, 0, { escala: [1, 0.8, 1] }).cilindro(0.09, 0.05, 0.1, 0x7a4a20, 0, 0.32, 0).montar(g, false);
+    if (malas) new Construtor().caixa(0.62, 0.2, 0.42, COR.madeira, 0, 0.1, 0).caixa(0.5, 0.18, 0.36, 0x7a3b3b, 0.06, 0.29, 0.03, { giro: [0, 0.4, 0] }).caixa(0.14, 0.04, 0.03, COR.ouro, 0, 0.12, -0.23).montar(g, false);
+    else new Construtor().esfera(0.19, 0xa8682f, 0, 0.14, 0, { escala: [1, 0.8, 1] }).cilindro(0.09, 0.05, 0.1, 0x7a4a20, 0, 0.32, 0).montar(g, false);
     g.position.set(x, 0, z);
     this.grupo.add(g);
     return g;
@@ -111,6 +115,20 @@ export class Cenario {
       abrir = (t) => (g.rotation.z = -lado * t * 1.5);
     }
     this.tampas.push({ t: 0, abrir });
+  }
+
+  private portasIntrusas(): void {
+    const c = new Construtor();
+    for (const lado of [-1, 1]) for (const z of [-5.95, -8.15]) {
+      const x = lado * (2 - ESPESSURA / 2 - 0.03);
+      c.caixa(0.1, PORTA.altura + 0.1, PORTA.largura + 0.1, COR.ouro, x, (PORTA.altura + 0.1) / 2, z);
+      c.caixa(0.14, PORTA.altura, PORTA.largura - 0.08, 0x2a1214, x, PORTA.altura / 2, z);
+      for (const y of [0.6, 1.5]) c.caixa(0.17, 0.7, 0.7, 0x1c0b0d, x, y, z, { traco: 0.008 });
+      c.esfera(0.05, COR.ouro, x - lado * 0.1, 1.05, z + 0.4);
+    }
+    c.montar(this.intrusas, false);
+    this.intrusas.visible = false;
+    this.grupo.add(this.intrusas);
   }
 
   private pisos(c: Construtor): void {

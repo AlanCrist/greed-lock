@@ -14,6 +14,11 @@ export interface EstadoDoQuarto {
   abertura: number;
   dentro: boolean;
   visitas: number;
+  /** Quem abriu a porta por último: só a do jogador conta na regra. */
+  dono: 'jogador' | 'hotel';
+  /** Há quanto tempo o jogador está longe da porta aberta, em segundos. */
+  esquecida: number;
+  punida: boolean;
 }
 export type Evento =
   | { tipo: 'porta'; quarto: number; aberta: boolean }
@@ -21,7 +26,7 @@ export type Evento =
   | { tipo: 'saiu'; quarto: number; portaAberta: boolean };
 
 export const novosQuartos = (): EstadoDoQuarto[] =>
-  QUARTOS.map((quarto) => ({ quarto, aberta: false, abertura: 0, dentro: false, visitas: 0 }));
+  QUARTOS.map((quarto) => ({ quarto, aberta: false, abertura: 0, dentro: false, visitas: 0, dono: 'jogador', esquecida: 0, punida: false }));
 
 export const caixaDaPorta = (q: Quarto): Caixa => caixa(q.porta.x, q.porta.z, ESPESSURA, PORTA.largura, PORTA.altura);
 
@@ -43,6 +48,9 @@ export function portaPerto(es: readonly EstadoDoQuarto[], p: Ponto): EstadoDoQua
 export function usarPorta(e: EstadoDoQuarto, p: Ponto): Evento | undefined {
   if (e.aberta && encosta(p, RAIO, caixaDaPorta(e.quarto))) return undefined;
   e.aberta = !e.aberta;
+  e.dono = 'jogador';
+  e.esquecida = 0;
+  e.punida = false;
   return { tipo: 'porta', quarto: e.quarto.numero, aberta: e.aberta };
 }
 

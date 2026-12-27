@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 
-// `roteiro`, `loot` ou `medir` roda só uma das partes
+// `roteiro`, `loot`, `perigo` ou `medir` roda só uma das partes
 const parte = process.argv[2];
 const roda = (nome) => !parte || parte === nome;
 
@@ -52,7 +52,11 @@ try {
   };
   const segura = async (tecla, ms) => { await p.keyboard.down(tecla); await espera(ms); await p.keyboard.up(tecla); };
 
+  // longe e parado, para não atrapalhar os roteiros que não são sobre ele
+  const semInimigo = () => p.evaluate(() => { greedlock.jogo.inimigo.situacao = 'morto'; greedlock.jogo.inimigo.z = -60; });
+
   if (roda('roteiro')) {
+  await semInimigo();
   // um som em x = 2, z = -10, ouvido de perto olhando para cada lado, e de longe
   const som = await p.evaluate(async () => {
     const { posicionarOuvinte } = await import('/src/som.ts');
@@ -129,6 +133,8 @@ try {
   }
 
   if (roda('loot')) {
+    await semInimigo();
+    await p.evaluate(() => { greedlock.jogo.jogador.mochila.pilhas = []; });
     // espera o painel mudar, e não um tempo fixo: um quadro lento atrasa tudo
     const tecla = async (t) => {
       const antes = await p.evaluate(() => greedlock.jogo.painelAberto);
@@ -170,7 +176,7 @@ try {
     });
     await foto('20-hud');
     await poe(-4.6, -2.7, Math.PI);
-    confere('aparece o convite de vasculhar', (await p.$eval('#acao', (e) => e.textContent)).includes('Vasculhar: Guarda-roupa'));
+    { const convite = await p.$eval('#acao', (e) => e.textContent); confere('aparece o convite de vasculhar e de esconder-se', convite.includes('Vasculhar') && convite.includes('esconder-se')); }
     await tecla('KeyE'); await espera(250);
     let e = await estado();
     confere('E abre, e os itens ficam cobertos', e.painel && e.aberto === 'guardaRoupa' && e.naoVistos > 0 && (await p.$$('.oculto')).length > 0);
@@ -283,6 +289,95 @@ try {
     await poe(-3.7, 4, Math.PI / 2 ); await tecla('KeyE'); await espera(700); await foto('25-balcao'); await tecla('KeyE');
     await poe(-3.9, 7.7, 2 ); await tecla('KeyE'); await espera(700); await foto('26-carrinho'); await tecla('KeyE');
     await poe(0, -5, 0); await p.keyboard.press('KeyM'); await espera(300); await foto('27-mapa'); await p.keyboard.press('KeyM');
+  }
+
+  if (roda('perigo')) {
+    const quando = (f, ms = 8000) => p.waitForFunction(f, { timeout: ms }).then(() => true, () => false);
+    const le = (f) => p.evaluate(f);
+    const cena = (o) => p.evaluate((o) => {
+      const j = greedlock.jogo, i = j.inimigo;
+      Object.assign(j.corpo, { vx: 0, vz: 0, folego: 1, exausto: false }, o.corpo);
+      if (o.giro !== undefined) j.ombro.giro = o.giro;
+      Object.assign(i, { situacao: 'ronda', suspeita: 0, espera: 0, rota: [], refazer: 0, tempo: 0, saude: 40 }, o.dele);
+      Object.assign(j.jogador, { saude: 100 }, o.jogador);
+      if (o.atencao) Object.assign(j.atencao, o.atencao);
+    }, o);
+    const clica = async (button = 'left') => { await p.mouse.down({ button }); await p.mouse.up({ button }); };
+
+    await cena({ corpo: { x: 0, z: -4 }, giro: 0, dele: { x: 0, z: -10, giro: Math.PI, espera: 60 } });
+    await foto('40-mensageiro-ronda');
+    confere('ele percebe o jogador à frente', await quando(() => greedlock.jogo.inimigo.situacao === 'persegue'));
+    confere('ergue o braço antes de bater', await quando(() => greedlock.jogo.inimigo.situacao === 'prepara' && greedlock.jogo.inimigo.tempo < 0.3));
+    await foto('41-prepara');
+    confere('quem fica parado leva 12 de dano', await quando(() => greedlock.jogo.jogador.saude < 100) && (await le(() => greedlock.jogo.jogador.saude)) === 88);
+    await foto('42-ferido');
+
+    // esquiva para trás no aviso: sem dano
+    await cena({ corpo: { x: 0, z: -4 }, giro: 0, dele: { x: 0, z: -5.4, giro: Math.PI, situacao: 'persegue' } });
+    await quando(() => greedlock.jogo.inimigo.situacao === 'prepara' && greedlock.jogo.inimigo.tempo < 0.4);
+    await p.keyboard.press('Space');
+    await quando(() => greedlock.jogo.inimigo.situacao === 'recupera');
+    confere('Espaço esquiva do golpe', (await le(() => greedlock.jogo.jogador.saude)) === 100, `a ${(await le(() => Math.hypot(greedlock.jogo.corpo.x - greedlock.jogo.inimigo.x, greedlock.jogo.corpo.z - greedlock.jogo.inimigo.z))).toFixed(1)} m`);
+
+    await cena({ corpo: { x: 0, z: -4 }, giro: 0, dele: { x: 0, z: -5.1, giro: 0, situacao: 'atordoado', tempo: 60 } });
+    await clica(); await quando(() => greedlock.jogo.luta.golpe > 0 && greedlock.jogo.luta.golpe < 0.36);
+    await foto('43-golpe');
+    confere('o golpe tira 10 com o kit', await quando(() => greedlock.jogo.inimigo.saude === 30));
+    for (let k = 0; k < 3; k++) {
+      await quando(() => greedlock.jogo.luta.golpe === 0);
+      await le(() => { greedlock.jogo.corpo.folego = 1; Object.assign(greedlock.jogo.inimigo, { x: greedlock.jogo.corpo.x, z: greedlock.jogo.corpo.z - 1.1, situacao: 'atordoado', tempo: 60 }); });
+      await clica(); await quando(() => greedlock.jogo.luta.bateu);
+    }
+    confere('quatro golpes o vencem, e ele deixa as malas', (await le(() => greedlock.jogo.inimigo.situacao)) === 'morto' && (await le(() => greedlock.jogo.recipientes.some((q) => q.tipo === 'malas'))));
+    await espera(900); await foto('44-vencido');
+    await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto?.conferido);
+    confere('as malas têm loot', (await le(() => greedlock.jogo.aberto?.tipo)) === 'malas' && (await le(() => greedlock.jogo.aberto.grade.pilhas.length)) > 0);
+    await foto('45-malas'); await p.keyboard.press('KeyE');
+
+    await cena({ corpo: { x: 0, z: -3 }, dele: { situacao: 'morto' }, jogador: { saude: 40 } });
+    await p.keyboard.press('Digit3');
+    confere('3 usa o curativo do kit: 50 de saúde', await quando(() => greedlock.jogo.jogador.saude === 90) && (await p.$eval('#atalhos', (e) => e.textContent)).includes('×'));
+
+    await p.evaluate(async () => { const { peca } = await import('/src/regras/itens.ts'); const j = greedlock.jogo.jogador; j.equipado.fogo = peca('fogo', 'C'); j.tiros = 6; });
+    await cena({ corpo: { x: 0, z: -2 }, giro: 0, dele: { x: 0.35, z: -9, giro: 0, espera: 60 } });
+    await p.keyboard.press('Digit2'); await p.mouse.down({ button: 'right' }); await espera(700);
+    await le(() => { const j = greedlock.jogo, c = j.ombro.camera.position, i = j.inimigo; j.ombro.giro = Math.atan2(-(i.x - c.x), -(i.z - c.z)); j.ombro.inclinacao = -0.06; });
+    await espera(300); await foto('46-mira');
+    await clica();
+    confere('um tiro da Garrucha o derruba (42 contra 40)', await quando(() => greedlock.jogo.inimigo.situacao === 'morto') && (await le(() => greedlock.jogo.jogador.tiros)) === 5);
+    await p.mouse.up({ button: 'right' }); await p.keyboard.press('Digit1');
+
+    // esconderijo
+    await le(() => { greedlock.jogo.quartos[0].aberta = true; });
+    await cena({ corpo: { x: -4.6, z: -2.7 }, giro: Math.PI, dele: { situacao: 'morto', z: -60 } }); await espera(500);
+    await p.keyboard.down('KeyE');
+    confere('segurar E no guarda-roupa esconde', await quando(() => greedlock.jogo.escondido)); await p.keyboard.up('KeyE');
+    await espera(300); await foto('47-escondido');
+    await p.keyboard.press('KeyE');
+    confere('E sai', await quando(() => !greedlock.jogo.escondido));
+
+    // as duas regras
+    await cena({ corpo: { x: 0, z: -2 }, giro: 0, dele: { situacao: 'morto', z: -60 }, atencao: { base: 0, pico: 0, sanidade: 100, aviso: 0 } });
+    await le(() => { for (const q of greedlock.jogo.quartos) { q.aberta = false; q.visitas = 0; } }); await espera(500);
+    await le(() => { const j = greedlock.jogo; Object.assign(j.corpo, { x: -1.2, z: -4.2 }); }); await espera(200);
+    await p.keyboard.press('KeyE'); await espera(500);
+    await le(() => { Object.assign(greedlock.jogo.corpo, { x: 0, z: 4 }); });
+    confere('esquecer a porta aberta quebra a regra', await quando(() => greedlock.jogo.atencao.sanidade === 80));
+    await foto('48-regra');
+    await le(() => { greedlock.jogo.quartos[0].visitas = 1; Object.assign(greedlock.jogo.corpo, { x: -4, z: -4.2 }); });
+    confere('entrar de novo no mesmo quarto também', await quando(() => greedlock.jogo.atencao.sanidade === 46));
+
+    for (const [nome, base] of [['49-atento', 50], ['50-auge', 90]]) {
+      await cena({ corpo: { x: 0, z: -0.5 }, giro: 0, dele: { situacao: 'morto', z: -60 }, atencao: { base, pico: 0, sanidade: 100, aviso: 0 } });
+      await espera(3000); await foto(nome);
+    }
+    confere('no auge aparecem portas que não estavam ali', await le(() => greedlock.jogo.cenario.intrusas.visible));
+
+    await cena({ corpo: { x: 0, z: -4 }, giro: 0, dele: { x: 0, z: -5.3, giro: Math.PI, situacao: 'persegue' }, jogador: { saude: 5 } });
+    confere('sem saúde, morre', await quando(() => !greedlock.jogo.vivo));
+    await espera(1300); await foto('51-morte');
+    confere('a tela de morte aparece', await quando(() => !document.querySelector('#capa').classList.contains('oculta') && document.querySelector('#titulo').textContent === 'Você morreu'));
+    await foto('52-tela-de-morte');
   }
 
   if (roda('medir')) {

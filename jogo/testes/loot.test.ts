@@ -149,7 +149,7 @@ describe('recipientes', () => {
     expect(faz(5)).toEqual(faz(5));
     expect(faz(5)).not.toEqual(faz(6));
     for (let s = 0; s < 200; s++) for (const r of faz(s)) for (const { item: i } of r.grade.pilhas)
-      if (!i.peca) expect(itensDoTema(r.tipo as keyof typeof TEMAS)).toContain(i);
+      if (!i.peca && !i.uso) expect(itensDoTema(r.tipo as keyof typeof TEMAS)).toContain(i);
   });
   it('as chances por nível seguem a D-85, e as de equipamento, a D-173', () => {
     const media = (n: Nivel) => n === 'C' || n === 'B' ? Object.entries(QUANTIDADE[n]).reduce((s, [q, w]) => s + (Number(q) * w) / 100, 0) : 1;
@@ -159,6 +159,7 @@ describe('recipientes', () => {
       const rs = novosRecipientes();
       espalharLoot(rs, r, 18, 0);
       for (const { item: i, n } of rs.flatMap((x) => x.grade.pilhas)) {
+        if (i.uso) continue;
         const c = i.peca ? 'peca' : i.nivel;
         // itens fechados vêm sozinhos: cada um vale por um sorteio
         conta[c] = (conta[c] ?? 0) + n * (i.tema === 'Itens fechados' ? media(i.nivel as Nivel) : 1);

@@ -1,0 +1,125 @@
+import type { Ponto } from './geometria';
+import { DANO, DANO_DO_TIRO, PROTECAO, type Item } from './itens';
+import { guardar, tirar, type Jogador } from './mochila';
+import { gastarFolego, type Corpo } from './movimento';
+
+export const GOLPE = { duracao: 0.55, impacto: 0.2, alcance: 1.55, arco: 1.05, folego: 0.14 };
+export const ESQUIVA = { duracao: 0.3, velocidade: 7.5, protege: 0.28, folego: 0.22, descanso: 0.25 };
+export const TIRO = { intervalo: 0.45, recarga: 2, carregador: 6 };
+export const CURATIVO = { duracao: 1.5, saude: 50 };
+
+/** O que o personagem está fazendo. Os tempos são o quanto falta para acabar. */
+export interface Luta {
+  golpe: number; bateu: boolean;
+  esquiva: number; descanso: number; dx: number; dz: number;
+  tiro: number; recarga: number; curativo: number;
+  /** De 1 a 0 depois de levar um golpe, para a tela e a animação. */
+  ferido: number;
+}
+export const novaLuta = (): Luta => ({ golpe: 0, bateu: true, esquiva: 0, descanso: 0, dx: 0, dz: 0, tiro: 0, recarga: 0, curativo: 0, ferido: 0 });
+
+const ocupado = (l: Luta) => l.golpe > 0 || l.esquiva > 0 || l.recarga > 0 || l.curativo > 0;
+
+export function golpear(l: Luta, c: Corpo): boolean {
+  if (ocupado(l) || !gastarFolego(c, GOLPE.folego)) return false;
+  l.golpe = GOLPE.duracao;
+  l.bateu = false;
+  return true;
+}
+
+/** Um passo rápido para onde o personagem anda; parado, para trás (D-147). Interrompe a cura e a recarga. */
+export function esquivar(l: Luta, c: Corpo, frente: number, lado: number, giro: number): boolean {
+  if (l.esquiva > 0 || l.descanso > 0 || l.golpe > GOLPE.duracao - GOLPE.impacto || !gastarFolego(c, ESQUIVA.folego)) return false;
+  if (!frente && !lado) frente = -1;
+  const t = Math.hypot(frente, lado);
+  l.dx = (lado * Math.cos(giro) - frente * Math.sin(giro)) / t;
+  l.dz = (-lado * Math.sin(giro) - frente * Math.cos(giro)) / t;
+  l.esquiva = ESQUIVA.duracao;
+  l.golpe = l.recarga = l.curativo = 0;
+  return true;
+}
+export const intocavel = (l: Luta): boolean => l.esquiva > ESQUIVA.duracao - ESQUIVA.protege;
+
+/** Avança os tempos. Diz o que terminou neste passo. */
+export function atualizarLuta(l: Luta, j: Jogador, dt: number): { impacto: boolean; curou: boolean; recarregou: boolean } {
+  const r = { impacto: false, curou: false, recarregou: false };
+  const desce = (v: number) => Math.max(0, v - dt);
+  l.golpe = desce(l.golpe);
+  if (!l.bateu && l.golpe <= GOLPE.duracao - GOLPE.impacto) { l.bateu = true; r.impacto = true; }
+  if (l.esquiva > 0) { l.esquiva = desce(l.esquiva); if (l.esquiva === 0) l.descanso = ESQUIVA.descanso; } else l.descanso = desce(l.descanso);
+  l.tiro = desce(l.tiro);
+  l.ferido = Math.max(0, l.ferido - dt * 1.6);
+  if (l.curativo > 0) {
+    l.curativo = desce(l.curativo);
+    if (l.curativo === 0 && gastarItem(j, 'curativo')) { j.saude = Math.min(100, j.saude + CURATIVO.saude); r.curou = true; }
+  }
+  if (l.recarga > 0) {
+    l.recarga = desce(l.recarga);
+    if (l.recarga === 0) { carregar(j); r.recarregou = true; }
+  }
+  return r;
+}
+
+const usavel = (uso: NonNullable<Item['uso']>, nome: string): Item =>
+  ({ id: `uso/${uso}`, tema: 'Uso', tipo: nome, curto: nome, nome: uso === 'curativo' ? `Recupera ${CURATIVO.saude} de saúde` : `Caixa com ${TIRO.carregador} tiros`, largura: 1, altura: 1, nivel: 'Kit', valor: 0, uso });
+/** Ocupam 1 espaço cada (D-131, D-155). */
+export const ITEM_CURATIVO = usavel('curativo', 'Curativo');
+export const ITEM_MUNICAO = usavel('municao', 'Munição');
+
+export const quantos = (j: Jogador, uso: NonNullable<Item['uso']>): number =>
+  j.mochila.pilhas.reduce((s, p) => s + (p.item.uso === uso ? p.n : 0), 0);
+function gastarItem(j: Jogador, uso: NonNullable<Item['uso']>): boolean {
+  const p = j.mochila.pilhas.find((o) => o.item.uso === uso);
+  if (!p) return false;
+  if (--p.n === 0) tirar(j.mochila, p);
+  return true;
+}
+/** Tiros fora do carregador: os soltos e os das caixas. */
+export const reserva = (j: Jogador): number => j.municao + quantos(j, 'municao') * TIRO.carregador;
+function carregar(j: Jogador): void {
+  const falta = TIRO.carregador - j.tiros;
+  while (j.municao < falta && gastarItem(j, 'municao')) j.municao += TIRO.carregador;
+  const vai = Math.min(falta, j.municao);
+  j.municao -= vai;
+  j.tiros += vai;
+}
+export function recarregar(l: Luta, j: Jogador): boolean {
+  if (ocupado(l) || !j.equipado.fogo || j.tiros >= TIRO.carregador || reserva(j) === 0) return false;
+  l.recarga = TIRO.recarga;
+  return true;
+}
+export function curar(l: Luta, j: Jogador): boolean {
+  if (ocupado(l) || j.saude >= 100 || quantos(j, 'curativo') === 0) return false;
+  l.curativo = CURATIVO.duracao;
+  return true;
+}
+export function atirar(l: Luta, j: Jogador): boolean {
+  if (ocupado(l) || l.tiro > 0 || !j.equipado.fogo || j.tiros === 0) return false;
+  j.tiros--;
+  l.tiro = TIRO.intervalo;
+  return true;
+}
+
+export const danoDoGolpe = (j: Jogador): number => DANO[j.equipado.corpo?.peca?.nivel ?? 'Kit'];
+export const danoDoTiro = (j: Jogador): number => DANO_DO_TIRO[j.equipado.fogo?.peca?.nivel ?? 'Kit'];
+
+/** O golpe do inimigo. Devolve o dano sofrido, já sem o que a roupa evita (D-130). */
+export function sofrer(j: Jogador, l: Luta, dano: number): number {
+  if (intocavel(l) || j.saude <= 0) return 0;
+  const sofrido = dano * (1 - PROTECAO[j.equipado.protecao?.peca?.nivel ?? 'Kit'] / 100);
+  j.saude = Math.max(0, j.saude - sofrido);
+  l.ferido = 1;
+  l.curativo = l.recarga = 0;
+  return sofrido;
+}
+
+/** O alvo está ao alcance e na frente? `arco` é o desvio máximo, em radianos. */
+export function alcanca(de: Ponto, giro: number, alvo: Ponto, alcance: number, arco: number): boolean {
+  const dx = alvo.x - de.x;
+  const dz = alvo.z - de.z;
+  const d = Math.hypot(dx, dz);
+  if (d > alcance) return false;
+  return d < 0.35 || (-Math.sin(giro) * dx - Math.cos(giro) * dz) / d >= Math.cos(arco);
+}
+
+export const darKit = (j: Jogador): void => { guardar(j.mochila, { item: ITEM_CURATIVO, n: 1 }); };

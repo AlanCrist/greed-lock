@@ -131,13 +131,14 @@ export interface Jogador {
   equipado: Record<Classe, Item | null>;
   mochila: Mochila;
   naMao: 'corpo' | 'fogo';
-  tiros: number; municao: number; curativos: number;
+  /** Tiros no carregador e tiros soltos. As caixas de munição ficam na mochila. */
+  tiros: number; municao: number;
 }
 /** O kit grátis não tem arma de fogo (D-155). */
 export const novoJogador = (): Jogador => ({
   saude: 100,
   equipado: { corpo: peca('corpo', 'Kit'), fogo: null, protecao: peca('protecao', 'Kit'), ferramenta: peca('ferramenta', 'Kit'), mochila: peca('mochila', 'Kit') },
-  mochila: novaMochila(GRADE.Kit), naMao: 'corpo', tiros: 0, municao: 0, curativos: 0,
+  mochila: novaMochila(GRADE.Kit), naMao: 'corpo', tiros: 0, municao: 0,
 });
 
 /** A mochila só troca se o que está nela couber na outra. */

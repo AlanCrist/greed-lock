@@ -9,6 +9,8 @@
   </head>
   <body>
     <canvas id="tela"></canvas>
+    <div id="efeitos"><i></i></div>
+    <div id="mira" hidden></div>
     <div id="acao" aria-live="polite"></div>
     <div id="aviso" role="status"></div>
     <div id="hud">
@@ -24,19 +26,24 @@
     <div id="medidor" hidden></div>
     <div id="capa">
       <main>
-        <h1>Greedlock</h1>
+        <h1 id="titulo">Greedlock</h1>
         <p id="convite">Clique para entrar no hotel</p>
         <dl>
           <dt>W A S D</dt><dd>andar</dd>
           <dt>Shift</dt><dd>correr</dd>
           <dt>C</dt><dd>agachar e levantar</dd>
-          <dt>E</dt><dd>abrir portas e vasculhar</dd>
+          <dt>E</dt><dd>abrir, vasculhar; segurar no guarda-roupa: esconder-se</dd>
+          <dt>Botão esquerdo</dt><dd>atacar ou atirar</dd>
+          <dt>Botão direito</dt><dd>mirar com a arma de fogo</dd>
+          <dt>Espaço</dt><dd>esquivar</dd>
+          <dt>1 2 3</dt><dd>arma de perto, de fogo, curativo</dd>
+          <dt>R</dt><dd>recarregar</dd>
           <dt>Tab</dt><dd>mochila</dd>
           <dt>M</dt><dd>ampliar o mapa</dd>
           <dt>Q</dt><dd>trocar o lado do ombro</dd>
           <dt>Esc</dt><dd>pausar</dd>
         </dl>
-        <small>Protótipo, etapa 2. Use fones: o som tem direção.</small>
+        <small id="nota">Protótipo, etapa 3. Use fones: o som tem direção.</small>
       </main>
     </div>
     <script type="module" src="/src/main.ts"></script>

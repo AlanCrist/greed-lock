@@ -1,18 +1,22 @@
 import * as T from 'three';
 import type { Ponto } from '../regras/geometria';
+import type { NivelDaAtencao } from '../regras/atencao';
 import type { Lampada } from './cenario';
+import { LUMINOSO } from './quadrinho';
 
 const VAGAS = 6;
 
 /** Só as lâmpadas mais próximas acendem. O custo é fixo, qualquer que seja o tamanho do hotel. */
 export class Luzes {
   private vagas: { luz: T.PointLight; lampada?: Lampada }[];
+  private ceu = new T.HemisphereLight(0xa89a88, 0x30261f, 2);
+  private escuro = 0;
   private sombra = new T.DirectionalLight(0xffb866, 0.5);
 
   constructor(cena: T.Scene, private lampadas: readonly Lampada[]) {
     this.vagas = Array.from({ length: VAGAS }, () => ({ luz: new T.PointLight(0xffd3a0, 0, 8.5, 1.6) }));
     cena.add(...this.vagas.map((v) => v.luz));
-    cena.add(new T.HemisphereLight(0xa89a88, 0x30261f, 2));
+    cena.add(this.ceu);
     cena.fog = new T.FogExp2(0x1c110b, 0.045);
     cena.background = new T.Color(0x1c110b);
     const s = this.sombra;
@@ -25,7 +29,11 @@ export class Luzes {
   }
 
   /** `visiveis`: áreas que o jogador pode ver de onde está. */
-  atualizar(p: Ponto, visiveis: ReadonlySet<string>, dt: number): void {
+  atualizar(p: Ponto, visiveis: ReadonlySet<string>, nivel: NivelDaAtencao, tempo: number, dt: number): void {
+    // os sinais da atenção (D-153): no atento, luzes falham; no auge, quase tudo se apaga
+    this.escuro += ((nivel === 'auge' ? 1 : nivel === 'atento' ? 0.3 : 0) - this.escuro) * (1 - Math.exp(-dt * 1.5));
+    this.ceu.intensity = 2 - this.escuro * 1.25;
+    LUMINOSO.color.setScalar(1 - this.escuro * 0.72);
     const quer = this.lampadas
       .filter((l) => visiveis.has(l.area))
       .map((l) => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) }))
@@ -40,10 +48,19 @@ export class Luzes {
         v.lampada = espera.shift();
         if (v.lampada) v.luz.position.set(v.lampada.x, v.lampada.y, v.lampada.z);
       }
-      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca : 0;
-      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * 9));
+      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca * falha(v.lampada, nivel, tempo) : 0;
+      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * (nivel === 'calmo' ? 9 : 22)));
     }
     this.sombra.position.set(p.x + 0.7, 2.95, p.z + 0.5);
     this.sombra.target.position.set(p.x, 0, p.z);
   }
+}
+
+/** Quanto a lâmpada acende agora, de 0 a 1. Cada uma falha a seu tempo, e algumas ficam apagadas. */
+function falha(l: Lampada, nivel: NivelDaAtencao, t: number): number {
+  if (nivel === 'calmo') return 1;
+  const sorte = Math.abs(Math.sin(l.x * 12.9 + l.z * 78.2) * 43758.5) % 1;
+  if (sorte < (nivel === 'auge' ? 0.65 : 0.25)) return 0;
+  const pisca = Math.sin(t * 1.3 + sorte * 40) > 0.72 && Math.sin(t * 31 + sorte * 9) > -0.2;
+  return pisca ? 0.1 : nivel === 'auge' ? 0.45 : 0.9;
 }

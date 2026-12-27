@@ -13,6 +13,8 @@ export class CameraDoOmbro {
   private desvio = OMBRO;
   private recuo = DISTANCIA;
   private cabeca = 1.62;
+  /** De 0 a 1: aproxima para mirar. */
+  mira = 0;
 
   constructor(readonly camera: T.PerspectiveCamera) {}
 
@@ -22,10 +24,13 @@ export class CameraDoOmbro {
   }
 
   /** Devolve a distância até a cabeça: perto demais, o personagem precisa sumir. */
-  atualizar(x: number, z: number, agachado: boolean, caixas: readonly Caixa[], dt: number): number {
+  atualizar(x: number, z: number, agachado: boolean, mirando: boolean, caixas: readonly Caixa[], dt: number): number {
     const suave = 1 - Math.exp(-dt * 10);
     this.cabeca += ((agachado ? 1.12 : 1.62) - this.cabeca) * suave;
     this.desvio += (this.lado * OMBRO - this.desvio) * suave;
+
+    this.mira += (Number(mirando) - this.mira) * suave;
+    const maximo = DISTANCIA * (1 - this.mira * 0.4);
 
     const e = new T.Euler(this.inclinacao, this.giro, 0, 'YXZ');
     const cabeca = new T.Vector3(x, this.cabeca, z);
@@ -34,7 +39,7 @@ export class CameraDoOmbro {
     const pivo = cabeca.clone().addScaledVector(lateral, abre);
     pivo.y += 0.12;
     const tras = new T.Vector3(0, 0, 1).applyEuler(e);
-    const livre = distanciaLivre(pivo, tras, DISTANCIA, caixas, FOLGA);
+    const livre = distanciaLivre(pivo, tras, maximo, caixas, FOLGA);
     this.recuo = livre < this.recuo ? livre : this.recuo + (livre - this.recuo) * (1 - Math.exp(-dt * 6));
     this.camera.position.copy(pivo).addScaledVector(tras, this.recuo);
     this.camera.rotation.copy(e);

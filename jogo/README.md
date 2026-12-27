@@ -15,8 +15,8 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | Etapa | O que entra | Situação |
 |---|---|---|
 | 1. Base | Saguão, quatro quartos, andar, câmera, portas, luz sob a porta | Aprovada (D-178) |
-| 2. Loot | Recipientes, mochila, equipamento achado, minimapa, HUD | Em avaliação |
-| 3. Perigo | Mensageiro, combate com esquiva, atenção do lugar, duas regras do hotel | A fazer |
+| 2. Loot | Recipientes, mochila, equipamento achado, minimapa, HUD | Aprovada (D-179 a D-186) |
+| 3. Perigo | Mensageiro, combate com esquiva, atenção do lugar, duas regras do hotel | Em avaliação |
 | 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | A fazer |
 
 Os modelos são provisórios até a etapa 4 responder se a escolha entre continuar e voltar é divertida.
@@ -39,7 +39,7 @@ Os modelos são provisórios até a etapa 4 responder se a escolha entre continu
 npm run build             # tipos e versão publicável
 npm test                  # regras
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, perigo ou medir
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
 

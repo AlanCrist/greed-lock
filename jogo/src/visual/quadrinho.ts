@@ -8,7 +8,8 @@ faixas.needsUpdate = true;
 
 const TINTA = new T.MeshToonMaterial({ vertexColors: true, gradientMap: faixas });
 const CONTORNO = new T.MeshBasicMaterial({ color: 0x050403, side: T.BackSide });
-const LUMINOSO = new T.MeshBasicMaterial({ vertexColors: true });
+/** Um só material para tudo o que brilha: escurecê-lo apaga todas as cúpulas de uma vez. */
+export const LUMINOSO = new T.MeshBasicMaterial({ vertexColors: true });
 
 export interface Opcoes { giro?: [number, number, number]; escala?: [number, number, number]; traco?: number; luminoso?: boolean }
 

@@ -10,6 +10,8 @@ export interface Item {
   largura: number; altura: number;
   nivel: Nivel | 'Kit'; valor: number;
   /** Só em equipamento (D-170). */
+  /** Curativo e munição: vão na mochila e se gastam. */
+  uso?: 'curativo' | 'municao';
   peca?: { classe: Classe; nivel: NivelDaPeca };
 }
 

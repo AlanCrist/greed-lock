@@ -5,6 +5,7 @@ export const TECLAS = {
   frente: 'KeyW', tras: 'KeyS', esquerda: 'KeyA', direita: 'KeyD',
   correr: 'ShiftLeft', agachar: 'KeyC', usar: 'KeyE', ombro: 'KeyQ', medidor: 'F3',
   mochila: 'Tab', mapa: 'KeyM', arma1: 'Digit1', arma2: 'Digit2', curativo: 'Digit3',
+  esquiva: 'Space', recarregar: 'KeyR',
 } as const;
 type Acao = keyof typeof TECLAS;
 

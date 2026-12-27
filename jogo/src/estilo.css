@@ -8,9 +8,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0806; col
 #capa { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 5, 3, .72); cursor: pointer; text-align: center; }
 #capa.oculta { display: none; }
 #capa main { background: #efe4c6; color: #1a120b; border: 7px solid #000; padding: 26px 52px 24px; box-shadow: 12px 12px 0 #000; }
-#capa h1 { margin: 0; font-size: 60px; letter-spacing: 1px; }
+#capa h1 { margin: 0; font-size: 48px; letter-spacing: 1px; }
 #capa p { margin: 4px 0 20px; color: #9a2a2a; font-size: 22px; }
-#capa dl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; margin: 0 0 18px; text-align: left; }
+#capa dl { display: grid; grid-template-columns: auto auto; gap: 4px 18px; margin: 0 0 14px; text-align: left; }
 #capa dt { text-align: right; }
 #capa dd { margin: 0; font-weight: normal; }
 #capa small { font-weight: normal; }
@@ -85,3 +85,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0806; col
 #certeza div { display: flex; justify-content: center; gap: 16px; margin-top: 20px; }
 #certeza button { font: inherit; color: #fff; padding: 10px 20px; border: 4px solid #000; border-radius: 9px; background: #4a4038; }
 #certeza button[data-resposta=sim] { background: #a3282d; }
+
+/* dor, delírio e esconderijo: só cobrem a tela, sem custo para a placa de vídeo */
+#efeitos { --dor: 0; --delirio: 0; --usando: 0; position: fixed; inset: 0; pointer-events: none; }
+#efeitos::before, #efeitos::after { content: ''; position: absolute; inset: 0; }
+#efeitos::before { background: radial-gradient(ellipse at center, transparent 45%, #a00f14); opacity: var(--dor); }
+#efeitos::after { background: radial-gradient(ellipse at 40% 45%, transparent 30%, #3a1466 75%, #0b3a3a); opacity: calc(var(--delirio) * .75); }
+#efeitos i { position: absolute; left: 50%; top: 58%; width: 160px; height: 10px; margin-left: -80px; border: 3px solid #000; opacity: calc(var(--usando) * 100); background: linear-gradient(90deg, #ffe066 calc(var(--usando) * 100%), #1a1714 0); }
+#efeitos.escondido { background: repeating-linear-gradient(#0a0604 0 26px, rgba(10, 6, 4, .1) 30px 66px, #0a0604 70px); }
+#mira { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -6px; border: 3px solid #000; border-radius: 50%; background: #fff; pointer-events: none; }
+#capa main { max-width: 620px; }

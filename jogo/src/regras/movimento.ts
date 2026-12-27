@@ -53,12 +53,31 @@ export function mover(c: Corpo, cmd: Comando, giro: number, dt: number, solidos:
   c.vx += ((l * cos - f * sen) * alvo - c.vx) * mistura;
   c.vz += ((-l * sen - f * cos) * alvo - c.vz) * mistura;
 
-  // cada eixo se resolve sozinho: encostar em uma parede faz deslizar, e não travar
-  const partes = Math.max(1, Math.ceil((rapidez(c) * dt) / PASSO));
-  for (let i = 0; i < partes; i++) {
-    const nx = c.x + (c.vx * dt) / partes;
-    if (livre({ x: nx, z: c.z }, solidos)) c.x = nx; else c.vx = 0;
-    const nz = c.z + (c.vz * dt) / partes;
-    if (livre({ x: c.x, z: nz }, solidos)) c.z = nz; else c.vz = 0;
-  }
+  const livrou = deslocar(c, c.vx * dt, c.vz * dt, solidos);
+  if (!livrou.x) c.vx = 0;
+  if (!livrou.z) c.vz = 0;
 }
+
+/** Cada eixo se resolve sozinho: encostar em uma parede faz deslizar, e não travar. */
+export function deslocar(p: Ponto, dx: number, dz: number, solidos: readonly Caixa[]): { x: boolean; z: boolean } {
+  const partes = Math.max(1, Math.ceil(Math.hypot(dx, dz) / PASSO));
+  const foi = { x: true, z: true };
+  for (let i = 0; i < partes; i++) {
+    const nx = p.x + dx / partes;
+    if (livre({ x: nx, z: p.z }, solidos)) p.x = nx; else foi.x = false;
+    const nz = p.z + dz / partes;
+    if (livre({ x: p.x, z: nz }, solidos)) p.z = nz; else foi.z = false;
+  }
+  return foi;
+}
+
+/** Golpes e esquivas gastam de uma vez (D-148). Exausto, não dá. */
+export function gastarFolego(c: Corpo, quanto: number): boolean {
+  if (c.exausto || c.folego <= 0) return false;
+  c.folego = Math.max(0, c.folego - quanto);
+  c.descanso = 0;
+  if (c.folego === 0) c.exausto = true;
+  return true;
+}
+/** Até onde o movimento se ouve, em metros. */
+export const RAIO_DO_BARULHO = { agachado: 0.8, andando: 3.2, correndo: 8 };

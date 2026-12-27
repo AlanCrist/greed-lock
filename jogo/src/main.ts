@@ -19,7 +19,7 @@ renderer.shadowMap.enabled = true;
 const som = new Som();
 const entrada = new Entrada(tela, (ativa) => {
   capa.classList.toggle('oculta', ativa);
-  convite.textContent = 'Pausado. Clique para continuar';
+  convite.textContent = jogo.vivo ? 'Pausado. Clique para continuar' : 'Clique para uma nova expedição';
   if (ativa) som.ligar(); else som.pausar();
 });
 // ?semente=7 repete a mesma expedição
@@ -28,9 +28,13 @@ const jogo = new Jogo(entrada, som, semente);
 const hud = new Hud();
 const mapa = new Minimapa(el<HTMLCanvasElement>('mapa'));
 const aviso = el('aviso');
-capa.addEventListener('click', () => void entrada.prender().then((ok) => {
+capa.addEventListener('click', () => {
+  // sem garagem ainda, morrer recomeça a expedição do zero (etapa 4)
+  if (!jogo.vivo) { location.reload(); return; }
+  void entrada.prender().then((ok) => {
   if (!ok) convite.textContent = 'O navegador pede um instante. Clique de novo';
-}));
+  });
+});
 
 /** Em placas fracas, baixa a resolução antes de deixar o jogo lento. */
 const ESCALAS = [1, 0.85, 0.7];
@@ -46,6 +50,31 @@ function ajustar(): void {
 addEventListener('resize', ajustar);
 ajustar();
 
+const efeitos = el('efeitos');
+const mira = el('mira');
+let morreuEm = 0;
+let efeitoAtual = '';
+function telaDoCorpo(): void {
+  const { luta: l, atencao: a, jogador: j } = jogo;
+  const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.recarga > 0 ? 1 - l.recarga / 2 : Math.min(1, jogo.segurando);
+  const dor = Math.max(l.ferido, j.saude < 30 ? 0.35 : 0);
+  const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), !!jogo.escondido].join();
+  if (chave !== efeitoAtual) {
+    efeitoAtual = chave;
+    efeitos.style.setProperty('--dor', dor.toFixed(2));
+    efeitos.style.setProperty('--delirio', Math.min(1, a.aviso * 0.8 + (1 - a.sanidade / 100) * 0.4).toFixed(2));
+    efeitos.style.setProperty('--usando', usando.toFixed(2));
+    efeitos.classList.toggle('escondido', !!jogo.escondido);
+  }
+  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || !!jogo.escondido || !jogo.vivo;
+  if (!jogo.vivo && !morreuEm) morreuEm = performance.now();
+  if (morreuEm && performance.now() - morreuEm > 2200 && document.pointerLockElement) {
+    el('titulo').textContent = 'Você morreu';
+    el('nota').textContent = 'O hotel ficou com a mochila e com tudo o que você usava.';
+    document.exitPointerLock();
+  }
+}
+
 let textoAtual = '';
 function painel(): void {
   const t = entrada.ativa ? jogo.acao : '';
@@ -54,6 +83,7 @@ function painel(): void {
     acao.innerHTML = t && `<kbd>E</kbd>${t}`;
   }
   hud.atualizar(jogo.jogador);
+  telaDoCorpo();
   jogo.painel.atualizar();
   mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande);
   const fala = performance.now() < jogo.aviso.ate ? jogo.aviso.texto : '';

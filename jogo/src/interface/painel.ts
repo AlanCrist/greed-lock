@@ -204,7 +204,7 @@ export class Painel {
   }
 
   private miolo(item: Item, n: number): string {
-    return `<b>${item.nivel}</b>${item.peca ? icone(item) : `<span>${texto(item.curto)}</span>`}${n > 1 ? `<em>×${n}</em>` : ''}`;
+    return `<b>${item.nivel}</b>${item.peca || item.uso ? icone(item) : `<span>${texto(item.curto)}</span>`}${n > 1 ? `<em>×${n}</em>` : ''}`;
   }
 
   private desenharGrade(lado: Lado, casa: number): string {
