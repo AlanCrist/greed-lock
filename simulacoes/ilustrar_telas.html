@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- HUD, mapa e telas, desenhados sobre saida/toon-novo-corredor.png. Parâmetro: ?luz=nome da tela -->
+<meta charset="utf-8"><style>body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style><canvas id="c" width="1280" height="720"></canvas>
+<script>
+const t=new URLSearchParams(location.search).get('luz'),g=document.getElementById('c').getContext('2d'),W=1280,H=720;
+const COR={C:'#8b8f94',B:'#3f9a55',A:'#3b76d6',S:'#8b4fc4','S+':'#d9a520'};
+const tx=(s,x,y,z=22,c='#fff',a='left',f='bold',o=1)=>{g.font=`${f} ${z}px Arial`;g.textAlign=a;g.lineJoin='round';if(o){g.lineWidth=z/5;g.strokeStyle='#000';g.strokeText(s,x,y)}g.fillStyle=c;g.fillText(s,x,y)};
+const cx=(x,y,w,h,c,b='#000',l=4,r=0)=>{g.beginPath();g.roundRect(x,y,w,h,r);if(c){g.fillStyle=c;g.fill()}if(l){g.lineWidth=l;g.strokeStyle=b;g.stroke()}};
+const barra=(x,y,w,h,v,c)=>{cx(x,y,w,h,'#1a1714');cx(x+3,y+3,(w-6)*v,h-6,c,'',0);cx(x,y,w,h,null)};
+const coracao=(x,y,s,c='#d8343a')=>{g.beginPath();g.moveTo(x,y+s*.9);g.bezierCurveTo(x-s*1.3,y,x-s*.7,y-s*.8,x,y-s*.15);g.bezierCurveTo(x+s*.7,y-s*.8,x+s*1.3,y,x,y+s*.9);g.lineWidth=5;g.strokeStyle='#000';g.stroke();g.fillStyle=c;g.fill()};
+const pistola=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);g.beginPath();g.moveTo(0,0);g.lineTo(92,0);g.lineTo(92,20);g.lineTo(42,22);g.lineTo(34,56);g.lineTo(10,56);g.lineTo(14,22);g.lineTo(0,20);g.closePath();g.lineWidth=5;g.strokeStyle='#000';g.stroke();g.fillStyle='#c9ced3';g.fill();g.restore()};
+const pe=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);for(const[l,c]of[[14,'#000'],[7,'#d8343a']]){g.lineWidth=l;g.lineCap='round';g.strokeStyle=c;g.beginPath();g.moveTo(0,40);g.lineTo(62,6);g.quadraticCurveTo(76,0,74,16);g.stroke()}g.restore()};
+const curativo=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);cx(0,0,44,34,'#f4efe6','#000',4,6);g.fillStyle='#d8343a';g.fillRect(18,6,8,22);g.fillRect(11,13,22,8);g.restore()};
+const slot=(x,y,n,des,q,sel)=>{cx(x,y,84,70,'rgba(20,17,14,.75)',sel?'#ffe066':'#000',sel?5:4,8);des();tx(n,x+8,y+20,16);if(q)tx(q,x+77,y+63,17,'#fff','right')};
+const vida=(x,y,v=.72)=>{coracao(x+16,y+12,17);barra(x+44,y,230,26,v,'#d8343a')};
+const arma=()=>{pistola(1010,612,1.1);tx('4',1172,664,56,'#fff','right');tx('/ 12',1182,664,30,'#d0c8bc')};
+const atalhos=()=>{slot(486,632,'1',()=>pe(500,654,.7));slot(580,632,'2',()=>pistola(596,658,.6),'',1);slot(674,632,'3',()=>curativo(695,650),'×2')};
+
+// planta da entrada do hotel. m: marcas
+function planta(x,y,k,m={}){g.save();g.translate(x,y);g.scale(k,k);const p=(a,b,w,h,n,c='#d8c9a4')=>{cx(a,b,w,h,c,'#241a12',4);if(n&&!m.semNome)tx(n,a+w/2,b+h/2+7,18,'#241a12','center','bold',0)};
+ p(0,60,190,170,'Saguão');p(210,60,170,170,'Restaurante');g.fillStyle='#d8c9a4';g.fillRect(186,130,28,34);g.fillRect(376,130,30,34);p(404,128,400,40,'','#c4b088');
+ for(let i=0;i<8;i++){const c=i%4,b=i<4,ex=!(i==3||i==7),xx=404+c*100,yy=b?28:168;if(!ex){g.setLineDash([8,7]);cx(xx+4,yy+3,92,94,null,'#8a7a60',3);g.setLineDash([]);tx('?',xx+50,yy+58,26,'#8a7a60','center','bold',0);continue}
+  p(xx,yy,100,100,'',m.visitados&&[0,1,4].includes(i)?'#a89878':'#e6dabb');tx(String(101+i),xx+50,yy+44,20,'#241a12','center','bold',0);if(m.visitados&&[0,1,4].includes(i))tx('✕',xx+50,yy+76,26,'#9a2a2a','center','bold',0);g.fillStyle='#8a4a28';g.fillRect(xx+38,b?124:164,24,8)}
+ const pin=(a,b,s,c)=>{g.beginPath();g.arc(a,b,17,0,7);g.fillStyle=c;g.fill();g.lineWidth=4;g.strokeStyle='#000';g.stroke();tx(s,a,b+7,20,'#fff','center','bold',0)};
+ if(m.pontos){pin(30,205,'↗','#2f7a4a');pin(295,205,'$','#b8860b')}
+ g.save();g.translate(560,148);g.beginPath();g.moveTo(16,0);g.lineTo(-11,-11);g.lineTo(-5,0);g.lineTo(-11,11);g.closePath();g.fillStyle='#d8343a';g.fill();g.lineWidth=3;g.strokeStyle='#000';g.stroke();g.restore();g.restore()}
+function papel(x,y,w,h){cx(x+8,y+10,w,h,'rgba(0,0,0,.5)','',0);cx(x,y,w,h,'#efe4c6','#000',6)}
+
+// itens da mochila: coluna, linha, largura, altura, nível, nome, quantidade
+const IT=[[0,0,2,3,'B','Mala'],[2,0,2,2,'A','Telefone'],[4,0,1,3,'A','Vinho'],[5,0,1,1,'S+','Sineta'],[6,0,1,1,'C','Xícara','×3'],[5,1,2,2,'S','Roupão'],[2,2,2,1,'C','Toalha','×2'],[0,3,1,1,'','$'],[1,3,1,1,'','Balas'],[2,3,1,1,'','Curat.']];
+function grade(x,y,z,nc=7,nl=6){for(let i=0;i<nc;i++)for(let j=0;j<nl;j++)cx(x+i*z,y+j*z,z,z,'#2c241c','#5a4a38',2);
+ for(const[a,b,w,h,n,s,q]of IT){const X=x+a*z+3,Y=y+b*z+3,w2=w*z-6,h2=h*z-6;cx(X,Y,w2,h2,n?COR[n]:'#4a3f33','#000',4,6);tx(s,X+w2/2,Y+h2/2+6,Math.min(z*.27,w*z/s.length*1.25),'#fff','center');if(n)tx(n,X+6,Y+z*.27,z*.24);if(q)tx(q,X+w2-6,Y+h2-7,z*.25,'#fff','right')}}
+
+const T={
+'hud-a':()=>{vida(36,580);tx('72',318,602,22);barra(80,616,230,22,.55,'#e0a52e');tx('Fôlego',40,634,0.1);barra(80,648,230,22,.85,'#6fb7d6');for(const[s,y]of[['F',634],['S',667]])tx(s,52,y,22,'#fff','center');arma();atalhos();tx('Pistola, nível B',1010,596,18);cx(1036,28,210,150,'rgba(239,228,198,.92)','#000',5);g.save();g.beginPath();g.rect(1039,31,204,144);g.clip();planta(872,38,.48,{semNome:1,pontos:1});g.restore();tx('$ 12.400',1246,214,26,'#ffe066','right');tx('Corredor 100',36,56,24)},
+'hud-b':()=>{vida(36,650);arma();atalhos();barra(486,612,272,12,.55,'#e0a52e');tx('só aparece ao gastar fôlego',622,600,17,'#ffe066','center')},
+'hud-c':()=>{g.globalAlpha=.35;arma();g.globalAlpha=1;coracao(52,662,20);tx('a vida aparece ao mudar; o resto some em segundos',84,670,19,'#ffe066')},
+'mapa-a':()=>{T['hud-b']();cx(1010,28,236,190,'#efe4c6','#000',6);g.save();g.beginPath();g.rect(1013,31,230,184);g.clip();planta(760,20,.66,{semNome:1});g.restore();tx('sempre na tela',1128,246,18,'#ffe066','center')},
+'mapa-b':()=>{g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,H);papel(150,110,980,480);tx('Entrada',190,166,34,'#241a12','left','bold',0);planta(232,215,1,{});tx('desenha-se conforme o jogador explora',640,560,20,'#6a5a40','center','bold',0);tx('M  fechar        o tempo continua correndo',640,650,22,'#ffe066','center')},
+'mapa-c':()=>{g.save();g.translate(770,330);g.rotate(.05);cx(-290,-190,580,380,'#3a241a','#000',8);cx(-262,-162,524,324,'#efe4c6','#000',4);tx('PLANTA DO HOTEL',0,-118,28,'#241a12','center','bold',0);planta(-242,-90,.6,{semNome:1});tx('EM CASO DE INCÊNDIO, NÃO CORRA',0,140,18,'#9a2a2a','center','bold',0);g.restore();tx('E  ler a planta na parede',770,590,24,'#ffe066','center')},
+'marcas-a':()=>M({}),'marcas-b':()=>M({pontos:1}),'marcas-c':()=>M({pontos:1,visitados:1}),
+'mochila-a':()=>{vida(36,650);cx(690,30,560,660,'rgba(28,22,17,.95)','#000',6,10);tx('Mochila, nível B',716,78,28);tx('18 livres',1224,78,20,'#d0c8bc','right');grade(716,100,72);tx('Telefone de mármore e latão',716,574,22);tx('Nível A   $ 500',716,604,20,'#9cc0ff');tx('Clique: mover    Botão direito: largar',716,660,18,'#ffe066')},
+'mochila-b':()=>{cx(0,0,W,H,'#1c1611','',0);tx('Mochila, nível B',60,80,34);grade(60,110,86);cx(700,110,520,516,'#2c241c','#000',5,8);tx('Equipado',726,154,26);['Arma: Pé de cabra, B','Arma de fogo: Pistola, B','Proteção: B','Ferramenta: B'].forEach((s,i)=>{cx(726,176+i*66,468,54,COR.B,'#000',4,6);tx(s,744,211+i*66,21)});tx('Valor total   $ 18.606',726,492,24,'#ffe066');tx('O corredor não aparece: não se vê quem chega',726,560,19,'#ff9a8a')}};
+function M(m){cx(0,0,W,H,'#2a211a','',0);papel(150,90,980,470);tx('Entrada',190,146,34,'#241a12','left','bold',0);planta(232,195,1,m);const l=m.visitados?'↗ saída   $ ponto de venda   ✕ quarto visitado':m.pontos?'↗ saída   $ ponto de venda':'só a estrutura já explorada';tx(l,640,640,24,'#ffe066','center')}
+const P=[['Pé de cabra','B','2.400'],['Pistola','B','2.400'],['Proteção','B','2.400'],['Mochila 7×6','B','2.200'],['Caixa de 6 tiros','','1.500'],['Curativo','','500']];
+const icone=(i,x,y)=>{if(i==0)pe(x,y,1);if(i==1)pistola(x,y,.9);if(i==2){g.beginPath();g.moveTo(x+8,y);g.lineTo(x+70,y);g.lineTo(x+62,y+56);g.lineTo(x+16,y+56);g.closePath();g.lineWidth=5;g.strokeStyle='#000';g.stroke();g.fillStyle='#5f7a8a';g.fill()}if(i==3){cx(x+12,y,56,58,'#a8682f','#000',5,10);cx(x+22,y+28,36,22,'#6a3f1c','#000',3,4)}if(i==4)for(let k=0;k<3;k++)cx(x+12+k*20,y+8,14,44,'#d9a520','#000',4,6);if(i==5)curativo(x+8,y+4,1.4)};
+T['tela-a']=()=>{cx(0,0,W,H,'#3a2418','',0);papel(110,40,1060,640);g.font='italic bold 42px Georgia';g.textAlign='left';g.fillStyle='#241a12';g.fillText('Catálogo de encomendas',160,112);g.fillStyle='#9a7a3a';g.fillRect(160,130,960,4);P.forEach(([n,l,p],i)=>{const x=170+i%2*490,y=165+(i/2|0)*160;icone(i,x,y+14);g.font='bold 26px Georgia';g.fillStyle='#241a12';g.textAlign='left';g.fillText(n,x+120,y+38);g.font='22px Georgia';g.fillText((l?'Nível '+l+'  ·  ':'')+'$ '+p,x+120,y+70);if(l)cx(x+120,y+84,60,8,COR[l],'#000',2)});g.font='italic 24px Georgia';g.fillStyle='#7a2630';g.fillText('Saldo: $ 48.200',160,650)};
+T['tela-b']=()=>{cx(0,0,W,H,'#f2d25c','',0);g.fillStyle='rgba(200,120,30,.35)';for(let i=0;i<64;i++)for(let j=0;j<36;j++){g.beginPath();g.arc(i*20+(j%2)*10,j*20,4,0,7);g.fill()}cx(40,24,300,72,'#fff','#000',6);tx('LOJA',190,78,46,'#000','center','bold',0);cx(930,24,310,72,'#000','#000',0);tx('$ 48.200',1085,75,38,'#ffe066','center');P.forEach(([n,l,p],i)=>{const x=40+i%3*408,y=120+(i/3|0)*290;cx(x,y,384,268,l?COR[l]:'#e9dcc0','#000',8);g.save();g.translate(x+100,y+52);g.scale(1.9,1.9);icone(i,0,0);g.restore();cx(x,y+206,384,62,'#fff','#000',8);tx(n,x+16,y+246,24,'#000','left','bold',0);tx('$ '+p,x+368,y+246,24,'#000','right','bold',0);if(l){cx(x,y,56,48,'#000','#000',0);tx(l,x+28,y+34,28,'#fff','center')}})};
+T['tela-c']=()=>{cx(0,0,W,H,'#14171b','',0);tx('Loja',60,84,38,'#fff','left','bold',0);tx('$ 48.200',1220,84,30,'#fff','right','bold',0);P.forEach(([n,l,p],i)=>{const y=120+i*92;cx(60,y,1160,78,'#20252b','',0,10);cx(60,y,8,78,l?COR[l]:'#59626c','',0,4);g.save();g.translate(94,y+14);g.scale(.8,.8);icone(i,0,0);g.restore();tx(n,210,y+48,24,'#fff','left','normal',0);tx(l,760,y+48,24,l?COR[l]:'#fff','left','bold',0);tx('$ '+p,1190,y+48,24,'#fff','right','normal',0)})};
+
+// versões finais, conforme as respostas da entrevista 31
+const machado=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);cx(0,0,9,96,'#8a5a34','#000',4,3);cx(-22,4,36,30,'#d8343a','#000',4,4);cx(-32,2,12,34,'#c9ced3','#000',4,3);g.restore()};
+const chave=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);cx(12,0,12,58,'#c9ced3','#000',4,3);cx(8,34,20,36,'#d9a520','#000',4,5);g.restore()};
+const colete=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);g.beginPath();g.moveTo(8,0);g.lineTo(24,0);g.lineTo(37,18);g.lineTo(50,0);g.lineTo(66,0);g.lineTo(72,64);g.lineTo(2,64);g.closePath();g.lineWidth=5;g.strokeStyle='#000';g.stroke();g.fillStyle='#5f7a8a';g.fill();for(const v of[30,46]){g.fillStyle='#39505f';g.fillRect(8,v,58,7)}g.restore()};
+const bolsa=(x,y,k=1)=>{g.save();g.translate(x,y);g.scale(k,k);cx(0,0,56,62,'#a8682f','#000',5,12);cx(10,30,36,24,'#6a3f1c','#000',4,5);g.restore()};
+const mini=()=>{cx(1010,24,240,190,'#efe4c6','#000',6);g.save();g.beginPath();g.rect(1013,27,234,184);g.clip();planta(860,22,.64,{semNome:1,pontos:1});g.restore()};
+T['hud-final']=()=>{pistola(36,632,1.05);tx('4',204,684,54);tx('/ 12',240,684,30,'#d0c8bc');atalhos();barra(486,612,272,12,.55,'#e0a52e');vida(966,652);mini()};
+T['mochila-final']=()=>{cx(500,24,756,672,'rgba(28,22,17,.96)','#000',6,10);tx('Mochila, nível B',716,70,28);tx('Valor total  $ 26.606',1236,70,22,'#ffe066','right');tx('Equipado',524,70,24);
+ [['Corpo a corpo','B',(x,y)=>pe(x+42,y+26,.95)],['De fogo','B',(x,y)=>pistola(x+36,y+30,.95)],['Proteção','B',(x,y)=>colete(x+44,y+18,.85)],['Ferramenta','C',(x,y)=>chave(x+58,y+14,.88)],['Mochila','B',(x,y)=>bolsa(x+50,y+16,.92)]].forEach(([n,l,d],i)=>{const y=88+i*118;cx(524,y,164,110,COR[l],'#000',5,8);d(524,y);tx(l,534,y+24,20);tx(n,606,y+101,17,'#fff','center')});
+ const z=72,X=720,Y=88;for(let i=0;i<7;i++)for(let j=0;j<6;j++)cx(X+i*z,Y+j*z,z,z,'#2c241c','#5a4a38',2);
+ for(const[a,b,w,h,n,s,q]of IT){const x=X+a*z+3,y=Y+b*z+3,w2=w*z-6,h2=h*z-6;cx(x,y,w2,h2,n?COR[n]:'#4a3f33','#000',4,6);tx(s=='$'?'$ 5.000':s,x+w2/2,y+h2/2+6,s=='$'?16:Math.min(19,w*z/s.length*1.25),'#fff','center');if(n)tx(n,x+6,y+20,17);if(q)tx(q,x+w2-6,y+h2-7,18,'#fff','right')}
+ cx(X+5*z+3,Y+3*z+3,z-6,3*z-6,COR.A,'#ffe066',5,6);machado(X+5*z+39,Y+3*z+48,1.05);tx('A',X+5*z+10,Y+3*z+24,18);
+ tx('Machado, nível A',720,562,24);tx('achado no hotel',930,562,18,'#d0c8bc');tx('Venda  $ 3.000',720,594,21,'#ffe066');tx('Na loja  $ 9.000',890,594,18,'#d0c8bc');tx('Melhor que o equipado: dano 22 → 35',720,624,19,'#9fe0a8');tx('Duplo clique: equipar     Botão direito: largar',720,672,18,'#ffe066')};
+const im=new Image();im.onload=()=>{g.drawImage(im,0,0);T[t]();document.title='pronto'};im.src='saida/toon-novo-corredor.png';
+</script>

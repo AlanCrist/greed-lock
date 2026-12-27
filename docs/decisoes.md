@@ -143,3 +143,38 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-137 | O depósito tem 60, 120, 250 e 500 espaços, conforme o nível | Entrevista 25 |
 | D-138 | Chaves não ocupam espaço na mochila | Entrevista 25 |
 | D-139 | A concepção da primeira versão está encerrada | Entrevista 25 |
+| D-140 | ~~O estilo visual é low poly: formas simples e cores lisas, com o clima criado pela luz e pela sombra~~ **Substituída pela D-163** | Entrevista 26 |
+| D-141 | A luz do hotel muda com a profundidade: quente na entrada, fria no meio e vermelha no fundo. O vermelho não pode atrapalhar as cores das raridades (D-78) | Entrevista 26 |
+| D-142 | O jogo roda só em computador, com teclado e mouse. Detalha a D-01 | Entrevista 26 |
+| D-143 | O progresso fica salvo no navegador, sem conta, e o jogador pode exportar uma cópia em arquivo | Entrevista 26 |
+| D-144 | A câmera fica próxima, sobre o ombro, e se aproxima em espaços apertados. Uma tecla alterna o lado do ombro. Detalha a D-03 | Entrevista 27 |
+| D-145 | O personagem pode agachar, para andar em silêncio e usar cobertura, e se esconder em guarda-roupas. O esconderijo não é garantido: o inimigo procura e às vezes acha | Entrevista 27 |
+| D-146 | Há armas corpo a corpo e armas de fogo, com munição. As regras e o equilíbrio das armas de fogo ainda serão definidos (Q-75) | Entrevista 27 |
+| D-147 | A defesa no combate é a esquiva, um passo rápido que gasta fôlego. Não há bloqueio | Entrevista 27 |
+| D-148 | Correr, esquivar e atacar gastam fôlego | Entrevista 27 |
+| D-149 | Durante a expedição, a tela mostra saúde, mapa, arma selecionada com a munição no carregador e no total, e atalhos. A atenção do lugar continua sem indicador (D-20). O formato será definido na entrevista 31 (Q-67, Q-76 e Q-77) | Pedido do autor após a entrevista 27 |
+| D-150 | O personagem leva duas armas: uma corpo a corpo e uma de fogo. A de fogo é a saída de emergência: a munição é cara e ocupa espaço na mochila, e cada tiro eleva muito a atenção do lugar. Altera a D-44 e detalha a D-146 | Entrevista 28 |
+| D-151 | O jogador anda pela casa, com a mesma câmera do hotel | Entrevista 28 |
+| D-152 | A casa é uma garagem transformada em oficina. Começa quase vazia, e cada compra aparece nela | Entrevista 28 |
+| D-153 | A atenção do lugar tem três níveis, mostrados por luz, espaço e som: calmo; atento, com luzes que falham e passos distantes; e no auge, com escuridão, portas que não estavam ali e silêncio. Detalha a D-20 | Entrevista 28 |
+| D-154 | O som é direcional: o jogador ouve de que lado vem o perigo | Entrevista 28 |
+| D-155 | Os números das armas de fogo estão aprovados como base para os testes, conforme a [avaliação](avaliacoes/armas-de-fogo.md) | Entrevista 29 |
+| D-156 | Os personagens têm proporções levemente estilizadas, com cabeça e mãos um pouco maiores | Entrevista 29 |
+| D-157 | Os personagens humanos têm rosto completo, com olhos, sobrancelhas, nariz e boca | Entrevista 29 |
+| D-158 | O jogador escolhe o catador entre algumas aparências e compra roupas, adereços e personalizações da mochila. Só mochila, roupas e adereços aparecem no personagem; a proteção, como um colete, não aparece | Entrevista 29 |
+| D-159 | Os inimigos são humanos com um detalhe errado: o Mensageiro tem braços longos demais e nenhum rosto, a Camareira é alta demais, e o Hóspede tem a cabeça virada para trás | Entrevista 29 |
+| D-160 | A figura que compra é uma versão mais velha do catador. Detalha a D-94 e revela parte do mistério da D-103 | Entrevista 29 |
+| D-161 | O hotel é impecável: limpo e arrumado, como se alguém esperasse hóspedes | Entrevista 29 |
+| D-162 | Os modelos combinam corpo e animações prontos, adaptados, com móveis e itens feitos sob medida, em parte por código | Entrevista 29 |
+| D-163 | O estilo visual é de quadrinho: contornos pretos e sombras em faixas. Substitui a D-140 | Entrevista 30 |
+| D-164 | O hotel é dos anos 1920 e 1930, com objetos de várias épocas, deixados por hóspedes. O catálogo não muda | Entrevista 30 |
+| D-165 | A figura que compra fica na sombra até o jogador chegar ao fundo; depois, o rosto aparece. Ela acompanha a aparência escolhida pelo jogador. Detalha a D-160 | Entrevista 30 |
+| D-166 | Algumas roupas e personalizações são compradas, e outras só se acham no hotel. Nenhuma dá vantagem. Detalha a D-158 | Entrevista 30 |
+| D-167 | A HUD mostra sempre a arma com a munição, à esquerda, os atalhos, no centro, e a saúde, à direita. O fôlego só aparece ao ser gasto, e a sanidade não tem barra. Detalha a D-149 | Entrevista 31 |
+| D-168 | Há um minimapa no canto da tela. Ele se desenha conforme o jogador explora e marca saídas e pontos de venda já vistos, mas não quartos visitados nem inimigos. Detalha a D-149 | Entrevista 31 |
+| D-169 | A mochila abre em parte da tela, com o corredor visível, o valor total dela e o equipamento em uso desenhado, e não só escrito | Entrevista 31 |
+| D-170 | Equipamento também pode ser achado no hotel, levado na mochila e equipado. Vende por um terço do preço de compra. Chances e espaços na D-173 | Entrevista 31 |
+| D-171 | Os menus parecem páginas de quadrinho: cada item é um quadro, com a cor do nível no fundo | Entrevista 31 |
+| D-172 | As teclas padrão estão aprovadas, conforme a [entrevista 31](entrevistas/31-hud-mapa-e-telas.md). O jogador pode trocá-las | Entrevista 31 |
+| D-173 | Os números do equipamento achado estão aprovados como base para os testes, conforme a [avaliação](avaliacoes/equipamento-achado.md): 6% dos itens espalhados, só nos níveis C, B e A. Detalha a D-170 | Conversa após a entrevista 31 |
+| D-174 | A tecla M amplia o minimapa, com as mesmas marcas. Detalha a D-168 | Conversa após a entrevista 31 |

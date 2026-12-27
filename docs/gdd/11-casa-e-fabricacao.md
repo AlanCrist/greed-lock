@@ -3,6 +3,7 @@
 **Situação:** definido para a primeira versão.
 
 - A casa é a base de operações, e o que está nela fica protegido (D-08).
+- É uma garagem transformada em oficina, por onde o jogador anda com a mesma câmera do hotel. Começa quase vazia, e cada compra aparece nela (D-151, D-152).
 - Evolui com melhorias funcionais, pagas com o dinheiro trazido das expedições (D-09, D-10).
 - Começa com depósito e loja; depois vem a bancada; por fim, a mesa de coleção (D-92).
 - A primeira saída com vida libera a compra da bancada; chegar ao meio do hotel, a da mesa (D-105).

@@ -13,7 +13,7 @@ O lugar percebe o invasor e reage. Os quatro fatores de perigo formam um só est
 | Loot raro carregado | Acelera a subida |
 | Barulho | Causa picos locais e passageiros |
 
-Não há indicador na tela: o jogador lê a atenção no próprio ambiente (D-20), por exemplo em luzes, sons e portas que não estavam ali.
+Não há indicador na tela: o jogador lê a atenção no próprio ambiente (D-20), em três níveis de luz, espaço e som (D-153). Ver a [apresentação](16-apresentacao.md).
 
 ## Entrega
 
@@ -36,6 +36,14 @@ Os três tipos vêm da D-66. No hotel (D-91):
 - **Mensageiro** (fraco): anda carregando malas; vencê-lo rende o que ele leva.
 - **Camareira** (forte e lenta): percorre os corredores e entra em todo quarto de porta aberta.
 - **Hóspede** (atraído por barulho): fica nos quartos e sai quando ouve algo.
+
+## Movimento e combate
+
+- **Agachar:** anda devagar, com menos barulho, e usa móveis como cobertura (D-145).
+- **Esconder-se:** em guarda-roupas. O inimigo procura e às vezes acha (D-145).
+- **Armas:** corpo a corpo e de fogo, com munição (D-146, D-150).
+- **Esquivar:** um passo rápido, a única defesa ativa (D-147).
+- **Fôlego:** correr, esquivar e atacar gastam (D-148). Quem gasta tudo lutando não consegue fugir.
 
 ## Portas, cofres e a regra do lugar
 

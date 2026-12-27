@@ -9,6 +9,7 @@
 - A casa deve ficar completa por volta de 35 expedições (D-112).
 - Vende-se em poucos pontos, que mudam a cada visita, a uma figura estranha que pertence ao lugar (D-35, D-36, D-62). Os pontos ficam só em áreas comuns, e a figura não compra o kit grátis (D-104).
 - O dinheiro ocupa espaço na mochila (D-37) e se perde na morte (D-40).
+- Equipamento vende por um terço do preço de compra (D-170).
 - Cada item tem um preço fixo e próprio, maior conforme a raridade (D-29).
 - Exceção ao preço fixo: a encomenda recebida pelo telefone do hotel paga mais se for entregue na mesma expedição (D-90).
 - Caixas são montadas em casa com itens específicos e vendidas na expedição por um valor alto (D-38, D-41).

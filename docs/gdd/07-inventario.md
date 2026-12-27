@@ -6,7 +6,8 @@
 - Itens iguais empilham, até 3 no mesmo espaço (D-89).
 - A mochila equipada define o tamanho da grade (D-44): de 6×5 no kit grátis a 10×7 no nível S+ (D-95), passando por 7×5 (C), 7×6 (B), 8×6 (A) e 9×6 (S) (D-100).
 - Os itens não giram (D-96).
-- O tempo continua correndo com ela aberta (D-47).
+- O tempo continua correndo com ela aberta (D-47). Ela ocupa parte da tela, com o corredor visível, e mostra o valor total e o equipamento em uso (D-169).
+- Equipamento achado no hotel também pode ser levado nela (D-170).
 - A caixa da mesa de coleção não cabe na mochila (D-42).
 - Cada ferramenta de cofre ocupa espaço (D-83).
 - As chaves não ocupam espaço (D-138).

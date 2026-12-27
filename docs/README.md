@@ -2,7 +2,7 @@
 
 Jogo solo de extração em 3D para browser: entre em lugares que sumiram do mapa, pegue o que vale dinheiro e saia antes que o lugar perceba. A pasta do projeto se chama `game-exploration`.
 
-**Etapa atual:** a concepção da primeira versão está encerrada (D-139). Tecnologia, arquitetura e programação ainda não foram discutidas.
+**Etapa atual:** a primeira versão está definida em regras (D-139) e em visual, som, controles e interface (D-141 a D-174). O próximo passo é a parte técnica: tecnologia, arquitetura e programação ainda não foram discutidas.
 
 **Por onde começar:** [visão geral](gdd/01-visao-geral.md), [ciclo principal](gdd/04-ciclo-principal.md), [escopo inicial](gdd/15-escopo-inicial.md) e [mapa do hotel](mapas/hotel.md).
 
@@ -43,6 +43,7 @@ Um capítulo só é criado quando tem decisões que o sustentem.
 | 13 | [Sistemas complementares](gdd/13-sistemas-complementares.md) | definido |
 | 14 | [Diferenciais](gdd/14-diferenciais.md) | definido |
 | 15 | [Escopo inicial](gdd/15-escopo-inicial.md) | definido |
+| 16 | [Apresentação: visual, controles e salvamento](gdd/16-apresentacao.md) | definido |
 
 ## Como a documentação evolui
 
@@ -50,6 +51,8 @@ Um capítulo só é criado quando tem decisões que o sustentem.
 2. As respostas viram decisões (`D-NN`) em `decisoes.md`.
 3. Questões resolvidas saem de `questoes-abertas.md`; as novas entram.
 4. Os capítulos afetados do GDD são criados ou atualizados, citando as decisões.
+
+Alternativas visuais ou de design vêm com ilustração, para o autor comparar antes de escolher.
 
 Uma decisão revista não é apagada: é marcada como substituída, com o número da nova.
 
