@@ -4,6 +4,7 @@ import type { Comando } from './regras/movimento';
 export const TECLAS = {
   frente: 'KeyW', tras: 'KeyS', esquerda: 'KeyA', direita: 'KeyD',
   correr: 'ShiftLeft', agachar: 'KeyC', usar: 'KeyE', ombro: 'KeyQ', medidor: 'F3',
+  mochila: 'Tab', mapa: 'KeyM', arma1: 'Digit1', arma2: 'Digit2', curativo: 'Digit3',
 } as const;
 type Acao = keyof typeof TECLAS;
 
@@ -13,6 +14,7 @@ export class Entrada {
   ativa = false;
   private agachado = false;
   aoMoverMouse: (dx: number, dy: number) => void = () => {};
+  aoClicar: (botao: number, apertou: boolean) => void = () => {};
 
   constructor(private alvo: HTMLElement, aoMudar: (ativa: boolean) => void) {
     addEventListener('keydown', (e) => {
@@ -24,6 +26,9 @@ export class Entrada {
     addEventListener('keyup', (e) => this.apertadas.delete(e.code));
     addEventListener('blur', () => this.soltar());
     addEventListener('mousemove', (e) => { if (this.ativa) this.aoMoverMouse(e.movementX, e.movementY); });
+    addEventListener('mousedown', (e) => { if (this.ativa) this.aoClicar(e.button, true); });
+    addEventListener('mouseup', (e) => { if (this.ativa) this.aoClicar(e.button, false); });
+    addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       this.ativa = document.pointerLockElement === alvo;
       this.soltar();

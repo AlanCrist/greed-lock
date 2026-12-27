@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "catalogo": "node ferramentas/catalogo.mjs",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
     "test:navegador": "node testes/navegador.mjs"

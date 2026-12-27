@@ -10,7 +10,16 @@
   <body>
     <canvas id="tela"></canvas>
     <div id="acao" aria-live="polite"></div>
-    <div id="folego"><i></i></div>
+    <div id="aviso" role="status"></div>
+    <div id="hud">
+      <div id="arma"></div>
+      <div id="centro"><div id="folego"><i></i></div><div id="atalhos"></div></div>
+      <div id="saude"></div>
+    </div>
+    <div id="painel" hidden></div>
+    <canvas id="mapa" width="230" height="180"></canvas>
+    <div id="fantasma" class="item" hidden></div>
+    <div id="cursor" hidden><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 2v18l5-5 3 7 4-2-3-6h7z" fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg></div>
     <div id="medidor" hidden></div>
     <div id="capa">
       <main>
@@ -20,11 +29,13 @@
           <dt>W A S D</dt><dd>andar</dd>
           <dt>Shift</dt><dd>correr</dd>
           <dt>C</dt><dd>agachar e levantar</dd>
-          <dt>E</dt><dd>abrir e fechar portas</dd>
+          <dt>E</dt><dd>abrir portas e vasculhar</dd>
+          <dt>Tab</dt><dd>mochila</dd>
+          <dt>M</dt><dd>ampliar o mapa</dd>
           <dt>Q</dt><dd>trocar o lado do ombro</dd>
           <dt>Esc</dt><dd>pausar</dd>
         </dl>
-        <small>Protótipo, etapa 1. Use fones: o som tem direção.</small>
+        <small>Protótipo, etapa 2. Use fones: o som tem direção.</small>
       </main>
     </div>
     <script type="module" src="/src/main.ts"></script>

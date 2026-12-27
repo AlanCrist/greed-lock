@@ -11,7 +11,7 @@ export interface Parede { eixo: 'x' | 'z'; fixo: number; de: number; ate: number
 export interface Area { id: string; nome: string; x0: number; x1: number; z0: number; z1: number }
 export interface Quarto extends Area { numero: number; lado: -1 | 1; porta: Ponto }
 export interface Movel { tipo: TipoDeMovel; x: number; z: number; largura: number; profundidade: number; altura: number; lado: -1 | 1; quarto?: number }
-export type TipoDeMovel = 'balcao' | 'cama' | 'guardaRoupa' | 'criadoMudo' | 'frigobar' | 'sofa' | 'mesa' | 'corda' | 'coluna' | 'portaGiratoria' | 'vaso';
+export type TipoDeMovel = 'balcao' | 'cama' | 'guardaRoupa' | 'criadoMudo' | 'frigobar' | 'sofa' | 'mesa' | 'corda' | 'coluna' | 'portaGiratoria' | 'carrinho' | 'vaso';
 
 export const SAGUAO: Area = { id: 'saguao', nome: 'Saguão', x0: -6, x1: 6, z0: 0, z1: 10 };
 export const CORREDOR: Area = { id: 'corredor-100', nome: 'Corredor 100', x0: -2, x1: 2, z0: -14, z1: 0 };
@@ -60,6 +60,8 @@ const doQuarto = (q: Quarto): Movel[] => {
 export const MOVEIS: Movel[] = [
   { tipo: 'portaGiratoria', x: 0, z: 9.3, largura: 2.5, profundidade: 1.4, altura: 2.6, lado: 1 },
   { tipo: 'balcao', x: -4.4, z: 4, largura: 0.8, profundidade: 4, altura: 1.1, lado: 1 },
+  { tipo: 'carrinho', x: -4.9, z: 8.2, largura: 0.7, profundidade: 1.1, altura: 1, lado: -1 },
+  { tipo: 'carrinho', x: 5.35, z: 5.1, largura: 0.7, profundidade: 1.1, altura: 1, lado: 1 },
   { tipo: 'sofa', x: 4.9, z: 7.9, largura: 0.9, profundidade: 2.2, altura: 0.8, lado: 1 },
   { tipo: 'mesa', x: 3.6, z: 7.9, largura: 0.8, profundidade: 1.2, altura: 0.45, lado: 1 },
   { tipo: 'corda', x: 5.05, z: 2.4, largura: 0.12, profundidade: 2.8, altura: 1, lado: 1 },

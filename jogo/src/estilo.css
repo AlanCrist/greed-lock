@@ -2,11 +2,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0806; col
 #tela { display: block; width: 100vw; height: 100vh; }
 #acao { position: fixed; inset: auto 0 24% 0; text-align: center; font-size: 22px; color: #ffe066; text-shadow: 0 0 5px #000, 0 0 5px #000; pointer-events: none; }
 #acao kbd { font: inherit; color: #000; background: #ffe066; border: 3px solid #000; border-radius: 6px; padding: 1px 9px; margin-right: 8px; text-shadow: none; }
-#folego { position: fixed; left: 50%; bottom: 96px; width: 272px; height: 12px; margin-left: -136px; border: 3px solid #000; background: #1a1714; opacity: 0; transition: opacity .3s; }
 #folego.visivel { opacity: 1; }
 #folego i { display: block; height: 100%; background: #e0a52e; transform-origin: left; }
 #folego.exausto i { background: #d8343a; }
-#medidor { position: fixed; right: 14px; top: 10px; font-size: 14px; text-align: right; white-space: pre; text-shadow: 0 0 4px #000; }
 #capa { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 5, 3, .72); cursor: pointer; text-align: center; }
 #capa.oculta { display: none; }
 #capa main { background: #efe4c6; color: #1a120b; border: 7px solid #000; padding: 26px 52px 24px; box-shadow: 12px 12px 0 #000; }
@@ -16,3 +14,62 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0806; col
 #capa dt { text-align: right; }
 #capa dd { margin: 0; font-weight: normal; }
 #capa small { font-weight: normal; }
+#folego { width: 268px; height: 10px; border: 3px solid #000; background: #1a1714; opacity: 0; transition: opacity .3s; }
+#medidor { position: fixed; left: 14px; top: 10px; font-size: 14px; white-space: pre; text-shadow: 0 0 4px #000; }
+[hidden] { display: none !important; }
+
+#hud { position: fixed; inset: auto 24px 16px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; pointer-events: none; }
+#arma { display: flex; align-items: center; gap: 12px; font-size: 22px; text-shadow: 0 0 4px #000, 0 0 4px #000; }
+#arma svg { width: 76px; height: 64px; }
+#arma b { font-size: 44px; }
+#centro { display: grid; justify-items: center; gap: 6px; }
+#atalhos { display: flex; gap: 8px; }
+#atalhos div { position: relative; width: 74px; height: 62px; border: 4px solid #000; border-radius: 9px; background: rgba(36, 22, 16, .88); display: grid; place-items: center; }
+#atalhos .ativo { border-color: #ffe066; }
+#atalhos .falta svg { opacity: .3; }
+#atalhos svg { width: 44px; height: 44px; }
+#atalhos kbd { position: absolute; left: 7px; top: 3px; font: bold 15px Arial; }
+#atalhos small { position: absolute; right: 6px; bottom: 2px; font-size: 14px; }
+#saude { justify-self: end; display: flex; align-items: center; gap: 10px; }
+#saude svg { width: 32px; height: 32px; }
+#saude div { width: 220px; height: 20px; border: 4px solid #000; background: #1a1714; }
+#saude i { display: block; height: 100%; background: #d8343a; transform-origin: left; }
+#mapa { position: fixed; right: 24px; top: 20px; border: 6px solid #000; pointer-events: none; }
+#mapa.grande { right: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+#aviso { position: fixed; inset: 16% 0 auto 0; text-align: center; font-size: 22px; text-shadow: 0 0 5px #000, 0 0 5px #000; pointer-events: none; z-index: 3; }
+
+#painel { --escala: 1; }
+#painel section { position: fixed; background: rgba(28, 21, 17, .95); border: 7px solid #000; border-radius: 12px; }
+#painel h2 { margin: 0; font-size: 23px; }
+#bolsa { right: 20px; top: 50%; transform: translateY(-50%) scale(var(--escala)); transform-origin: right center; display: flex; gap: 26px; padding: 18px 22px; }
+#bolsa header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 10px; width: 504px; }
+#bolsa strong { color: #ffe066; }
+#equipado { width: 160px; display: grid; gap: 7px; align-content: start; }
+.peca { position: relative; height: 96px; border: 4px solid #000; border-radius: 9px; text-align: center; }
+.peca svg { height: 58px; margin-top: 8px; }
+.peca span { position: absolute; inset: auto 0 4px; font-size: 15px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.peca b, .item b { position: absolute; left: 6px; top: 2px; font-size: 16px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#grade { position: relative; outline: 2px solid #5c4a30; background: repeating-linear-gradient(90deg, #5c4a30 0 1px, transparent 1px var(--casa)), repeating-linear-gradient(#5c4a30 0 1px, transparent 1px var(--casa)), #2b2420; }
+.item { position: absolute; box-sizing: border-box; border: 4px solid #000; border-radius: 7px; display: grid; place-items: center; overflow: hidden; text-align: center; font-size: 13px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.item svg { max-width: 80%; max-height: 74%; }
+.item span { padding-top: 8px; }
+.item em { position: absolute; right: 5px; bottom: 1px; font-style: normal; font-size: 15px; }
+.item.sobre, #achados .sobre { border-color: #ffe066; }
+.item.saindo { opacity: .35; }
+#fantasma { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: .9; }
+#cursor { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; }
+#detalhe { min-height: 124px; width: 504px; padding-top: 12px; }
+#detalhe h3 { margin: 0 0 6px; font-size: 21px; }
+#detalhe small { margin-left: 10px; font-size: 15px; font-weight: normal; color: #cfc6b8; }
+#detalhe p { margin: 0 0 6px; font-size: 16px; }
+#detalhe .melhor { color: #8fe0a8; }
+#detalhe .ajuda { color: #ffe066; }
+#achados { left: 20px; top: 50%; transform: translateY(-50%) scale(var(--escala)); transform-origin: left center; width: 300px; padding: 14px 16px; }
+#achados ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; max-height: 480px; overflow: hidden; }
+#achados li { display: flex; align-items: center; gap: 10px; border: 4px solid #000; border-radius: 8px; padding: 7px 9px; font-size: 16px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#achados li span { flex: 1; }
+#achados li small { display: block; font-size: 13px; font-weight: normal; }
+#achados li i { font-style: normal; font-size: 15px; white-space: nowrap; }
+#achados p { margin: 12px 0 0; font-size: 16px; color: #ffe066; }
+#achados .busca { color: #cfc6b8; }
+#capa { z-index: 10; }

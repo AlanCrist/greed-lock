@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, MOVEIS, PORTA, QUARTOS, SAGUAO, type Movel } from '../regras/mapa';
 import { arrumado, type EstadoDoQuarto } from '../regras/quartos';
+import { TEMAS, type Recipiente } from '../regras/recipientes';
 import { Construtor, letreiro } from './quadrinho';
 
 const COR = { parede: 0x27433f, faixa: 0x305049, madeira: 0x5a3a2a, escura: 0x3a241a, ouro: 0xa8843c, creme: 0xe8e2d4, tapete: 0x5a2429, teto: 0xb7a88c, porta: 0x6a4030, painel: 0x4f2d20 };
@@ -14,18 +15,26 @@ export class Cenario {
   readonly lampadas: Lampada[] = [];
   private portas = new Map<number, { folha: T.Group; fresta: T.Mesh; feita: T.Group; desfeita: T.Group }>();
 
+  /** Partes que se abrem, na mesma ordem dos recipientes. `t` vai de 0, fechado, a 1. */
+  private tampas: { t: number; abrir: (t: number) => void }[] = [];
+  private montes = new Map<number, T.Group>();
+
   constructor() {
     const c = new Construtor();
     this.pisos(c);
     this.paredes(c);
     this.saguao(c);
-    for (const m of MOVEIS) this.movel(c, m);
+    for (const m of MOVEIS) {
+      this.movel(c, m);
+      if (m.tipo in TEMAS) this.tampa(m);
+    }
     this.arandelas(c);
     this.quartos(c);
     c.montar(this.grupo, false);
   }
 
-  atualizar(es: readonly EstadoDoQuarto[]): void {
+  atualizar(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], dt: number): void {
+    this.atualizarRecipientes(es, rs, dt);
     for (const e of es) {
       const p = this.portas.get(e.quarto.numero)!;
       const suave = e.abertura * e.abertura * (3 - 2 * e.abertura);
@@ -35,6 +44,73 @@ export class Cenario {
       // a cama só muda quando ninguém pode ver
       if (pronto) { p.feita.visible = true; p.desfeita.visible = false; }
     }
+  }
+
+  private atualizarRecipientes(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], dt: number): void {
+    const noChao = new Set<number>();
+    for (const r of rs) {
+      if (r.tipo === 'chao') {
+        noChao.add(r.id);
+        if (!this.montes.has(r.id)) this.montes.set(r.id, this.monte((r.caixa.x0 + r.caixa.x1) / 2, (r.caixa.z0 + r.caixa.z1) / 2));
+        continue;
+      }
+      const p = this.tampas[r.id]!;
+      // o hotel arruma o quarto e fecha tudo (D-161)
+      const quarto = es.find((e) => e.quarto.numero === r.quarto);
+      const alvo = r.aberto && !(quarto && arrumado(quarto)) ? 1 : 0;
+      if (p.t === alvo) continue;
+      p.t += Math.max(-dt * 4, Math.min(dt * 4, alvo - p.t));
+      p.abrir(p.t * p.t * (3 - 2 * p.t));
+    }
+    for (const [id, g] of this.montes) {
+      if (noChao.has(id)) continue;
+      this.grupo.remove(g);
+      g.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+      this.montes.delete(id);
+    }
+  }
+
+  /** Trouxa provisória para o que foi largado. */
+  private monte(x: number, z: number): T.Group {
+    const g = new T.Group();
+    new Construtor().esfera(0.19, 0xa8682f, 0, 0.14, 0, { escala: [1, 0.8, 1] }).cilindro(0.09, 0.05, 0.1, 0x7a4a20, 0, 0.32, 0).montar(g, false);
+    g.position.set(x, 0, z);
+    this.grupo.add(g);
+    return g;
+  }
+
+  private tampa(m: Movel): void {
+    const { x, z, largura: l, profundidade: p, altura: a, lado } = m;
+    const parte = (px: number, py: number, pz: number, monta: (c: Construtor) => void): T.Group => {
+      const g = new T.Group();
+      g.position.set(px, py, pz);
+      const c = new Construtor();
+      monta(c);
+      c.montar(g, false);
+      this.grupo.add(g);
+      return g;
+    };
+    let abrir: (t: number) => void = () => {};
+    if (m.tipo === 'guardaRoupa') {
+      const folhas = [-1, 1].map((d) => parte(x + d * (l / 2 - 0.03), a / 2, z - p / 2 - 0.02, (c) => {
+        const f = l / 2 - 0.05;
+        c.caixa(f, a - 0.25, 0.04, COR.porta, (-d * f) / 2, 0, 0).esfera(0.03, COR.ouro, -d * (f - 0.08), 0, -0.04);
+      }));
+      abrir = (t) => folhas.forEach((f, i) => (f.rotation.y = (i ? -1 : 1) * t * 1.9));
+    } else if (m.tipo === 'frigobar') {
+      const g = parte(x - lado * (l / 2 + 0.03), a / 2, z + p / 2, (c) => c.caixa(0.06, a - 0.04, p, 0xc9c2ae, 0, 0, -p / 2).caixa(0.03, 0.3, 0.04, 0x8b8f94, -lado * 0.05, 0.12, -p + 0.1));
+      abrir = (t) => (g.rotation.y = lado * t * 1.8);
+    } else if (m.tipo === 'criadoMudo') {
+      const g = parte(x - lado * (l / 2), a * 0.65, z, (c) => c.caixa(0.04, 0.2, p - 0.08, COR.porta, 0, 0, 0).caixa(0.3, 0.14, p - 0.14, COR.escura, lado * 0.17, 0, 0, { traco: 0 }).esfera(0.025, COR.ouro, -lado * 0.04, 0, 0));
+      abrir = (t) => (g.position.x = x - lado * (l / 2 + t * 0.22));
+    } else if (m.tipo === 'balcao') {
+      const g = parte(x + l / 2 + 0.02, a - 0.28, z, (c) => c.caixa(0.05, 0.22, 0.8, COR.porta, 0, 0, 0).caixa(0.4, 0.16, 0.72, COR.escura, -0.22, 0, 0, { traco: 0 }).esfera(0.03, COR.ouro, 0.05, 0, 0));
+      abrir = (t) => (g.position.x = x + l / 2 + 0.02 + t * 0.3);
+    } else if (m.tipo === 'carrinho') {
+      const g = parte(x + lado * 0.25, 0.78, z, (c) => c.caixa(0.5, 0.1, 0.72, 0x7a3b3b, -lado * 0.25, 0.05, 0).caixa(0.04, 0.05, 0.16, COR.ouro, -lado * 0.51, 0.02, 0));
+      abrir = (t) => (g.rotation.z = -lado * t * 1.5);
+    }
+    this.tampas.push({ t: 0, abrir });
   }
 
   private pisos(c: Construtor): void {
@@ -138,15 +214,15 @@ export class Cenario {
         c.caixa(0.1, 1.15, p + 0.1, COR.madeira, x + lado * (l / 2 - 0.03), 0.58, z);
         break;
       case 'criadoMudo':
-        c.caixa(l, a, p, COR.madeira, x, a / 2, z).esfera(0.025, COR.ouro, x - lado * (l / 2 + 0.01), a * 0.65, z);
+        c.caixa(l, a, p, COR.madeira, x, a / 2, z);
         c.cilindro(0.03, 0.07, 0.24, COR.ouro, x, a + 0.12, z).cilindro(0.09, 0.16, 0.18, 0xffe8c0, x, a + 0.31, z, { luminoso: true });
         break;
       case 'guardaRoupa':
         c.caixa(l, a, p, COR.painel, x, a / 2, z).caixa(l + 0.1, 0.08, p + 0.08, COR.escura, x, a, z);
-        for (const d of [-1, 1]) c.caixa(l / 2 - 0.08, a - 0.3, 0.03, COR.porta, x + (d * l) / 4, a / 2, z - p / 2).esfera(0.03, COR.ouro, x + d * 0.07, a / 2, z - p / 2 - 0.04);
+        c.caixa(l - 0.12, a - 0.25, 0.02, 0x120b07, x, a / 2, z - p / 2, { traco: 0 }).caixa(l - 0.12, 0.04, 0.03, COR.madeira, x, a * 0.62, z - p / 2 - 0.005, { traco: 0 });
         break;
       case 'frigobar':
-        c.caixa(l, a, p, 0xc9c2ae, x, a / 2, z).caixa(0.03, 0.3, 0.04, 0x8b8f94, x - lado * (l / 2 + 0.02), a * 0.65, z - 0.2);
+        c.caixa(l, a, p, 0xc9c2ae, x, a / 2, z).caixa(0.02, a - 0.12, p - 0.1, 0xe4eeee, x - lado * (l / 2 + 0.002), a / 2, z, { traco: 0 }).caixa(0.03, 0.03, p - 0.1, 0x8b8f94, x - lado * (l / 2 + 0.006), a / 2, z, { traco: 0 });
         break;
       case 'sofa':
         c.caixa(l, 0.42, p, 0x7a2b30, x, 0.21, z).caixa(0.25, a, p, 0x7a2b30, x + l / 2 - 0.12, a / 2, z);
@@ -167,6 +243,15 @@ export class Cenario {
         for (const g of [0.5, 2.07]) c.caixa(l - 0.3, a - 0.25, 0.05, 0x5f7f80, x, (a - 0.2) / 2, z + 0.55, { giro: [0, g, 0] });
         c.cilindro(0.06, 0.06, a - 0.2, COR.ouro, x, (a - 0.2) / 2, z + 0.55);
         break;
+      case 'carrinho':
+        c.caixa(l, 0.08, p, COR.ouro, x, 0.22, z).caixa(l - 0.06, 0.03, p - 0.06, COR.tapete, x, 0.27, z);
+        for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+          c.esfera(0.08, 0x1a1412, x + dx * (l / 2 - 0.08), 0.09, z + dz * (p / 2 - 0.1));
+          c.cilindro(0.02, 0.02, 1.4, COR.ouro, x + dx * (l / 2 - 0.03), 0.95, z + dz * (p / 2 - 0.03), { traco: 0.008 });
+        }
+        for (const dz of [-1, 1]) c.caixa(l, 0.04, 0.04, COR.ouro, x, 1.65, z + dz * (p / 2 - 0.03), { traco: 0.008 });
+        c.caixa(0.52, 0.22, 0.85, 0x5a4a2c, x, 0.4, z).caixa(0.5, 0.26, 0.72, 0x7a3b3b, x, 0.64, z).caixa(0.44, 0.02, 0.64, 0x1c0f0c, x, 0.772, z, { traco: 0 });
+        break;
       case 'vaso':
         c.cilindro(0.2, 0.13, 0.5, 0x3f6a8a, x, 0.25, z);
         for (let i = 0; i < 6; i++) c.caixa(0.06, 0.75, 0.02, 0x3f6a3a, x + Math.cos(i) * 0.1, 0.8, z + Math.sin(i) * 0.1, { giro: [Math.sin(i) * 0.5, i, -Math.cos(i) * 0.5], traco: 0.008 });
@@ -177,8 +262,8 @@ export class Cenario {
   private quartos(c: Construtor): void {
     QUARTOS.forEach((q, i) => {
       const { lado, porta } = q;
-      for (const d of [-1, 1]) c.caixa(ESPESSURA + 0.1, PORTA.altura, 0.1, COR.ouro, porta.x, PORTA.altura / 2, porta.z + d * (PORTA.largura / 2 + 0.05));
-      c.caixa(ESPESSURA + 0.1, 0.1, PORTA.largura + 0.2, COR.ouro, porta.x, PORTA.altura + 0.05, porta.z);
+      for (const d of [-1, 1]) c.caixa(ESPESSURA + 0.1, PORTA.altura, 0.1, COR.ouro, porta.x, PORTA.altura / 2, porta.z + d * (PORTA.largura / 2 + 0.035));
+      c.caixa(ESPESSURA + 0.1, 0.1, PORTA.largura + 0.2, COR.ouro, porta.x, PORTA.altura + 0.035, porta.z);
       const cx = (q.x0 + q.x1) / 2;
       c.cilindro(0.3, 0.2, 0.14, 0xffe8c0, cx, ALTURA - 0.1, porta.z, { luminoso: true });
       this.lampadas.push({ x: cx, y: 2.5, z: porta.z, area: q.id, forca: 9 });

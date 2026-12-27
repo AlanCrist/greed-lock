@@ -24,6 +24,10 @@ export function encosta(p: Ponto, raio: number, c: Caixa, altura = 1.8): boolean
   return dx * dx + dz * dz < raio * raio;
 }
 
+/** Do ponto até a borda da caixa, vista de cima. Dentro dela, zero. */
+export const distanciaDaCaixa = (p: Ponto, c: Caixa): number =>
+  Math.hypot(p.x - Math.max(c.x0, Math.min(p.x, c.x1)), p.z - Math.max(c.z0, Math.min(p.z, c.z1)));
+
 /** Distância livre a partir de um ponto, em uma direção unitária, até a primeira caixa (com folga). */
 export function distanciaLivre(o: Ponto3, d: Ponto3, maximo: number, caixas: readonly Caixa[], folga = 0): number {
   let livre = maximo;

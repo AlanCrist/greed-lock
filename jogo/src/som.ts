@@ -29,6 +29,8 @@ export class Som {
     fonte.start(t, 0, duracao);
   }
   passo(x: number, z: number, barulho: number): void { this.tocar(x, 0, z, 0.15 + barulho * 0.7, 420, 0.13); }
+  item(x: number, z: number): void { this.tocar(x, 1, z, 0.35, 1500, 0.09); }
+  achado(x: number, z: number): void { this.tocar(x, 1, z, 0.25, 700, 0.12); }
   porta(x: number, z: number, abrindo: boolean): void {
     this.tocar(x, 1, z, 0.8, abrindo ? 900 : 300, abrindo ? 0.3 : 0.16);
   }

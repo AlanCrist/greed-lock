@@ -1,0 +1,21 @@
+import type { Classe, Item } from '../regras/itens';
+
+const svg = (corpo: string) => `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${corpo}</g></svg>`;
+/** Desenhos do equipamento (D-169). */
+export const ICONES: Record<Classe | 'curativo' | 'coracao', string> = {
+  corpo: svg('<path d="M12 54 44 20" stroke-width="12"/><path d="M12 54 44 20q6-8 12 0v8" fill="none" stroke-width="12"/><path d="M12 54 44 20q6-8 12 0v8" fill="none" stroke="#d8343a" stroke-width="6"/>'),
+  fogo: svg('<path fill="#c9cdd2" d="M6 16h52v14H34l-4 6H26l4 18H16l-2-24H6z"/>'),
+  protecao: svg('<path fill="#5f7a8c" d="M14 8h10l8 12 8-12h10l4 48H10z"/><path d="M14 38h36M13 47h38"/>'),
+  ferramenta: svg('<path fill="#c9cdd2" d="M28 6h8v26h-8z"/><rect fill="#e0a52e" x="24" y="32" width="16" height="26" rx="4"/>'),
+  mochila: svg('<rect fill="#a8682f" x="12" y="8" width="40" height="48" rx="10"/><rect fill="#7a4a20" x="19" y="34" width="26" height="16" rx="4"/><path d="M12 24h40"/>'),
+  curativo: svg('<rect fill="#f4efe6" x="8" y="14" width="48" height="36" rx="7"/><path stroke="none" fill="#d8343a" d="M28 20h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/>'),
+  coracao: svg('<path fill="#d8343a" d="M32 56C4 36 8 10 22 10c6 0 10 6 10 10 0-4 4-10 10-10 14 0 18 26-10 46z"/>'),
+};
+
+const CORPO_A_CORPO: Record<string, string> = {
+  Kit: svg('<path d="M10 56 52 10" stroke-width="10"/><path d="M10 56 52 10" stroke="#b98a55" stroke-width="5"/>'),
+  C: svg('<path fill="#b98a55" d="m10 52 24-26L46 8q6-4 10 0t0 10L38 32 14 56z"/>'),
+  A: svg('<path d="M20 58 40 12" stroke-width="10"/><path d="M20 58 40 12" stroke="#a8682f" stroke-width="5"/><path fill="#d8343a" d="m30 8 14 6-6 16-14-6z"/><path fill="#c9cdd2" d="m30 8-6 16q-8-1-14-8 8-9 20-8z"/>'),
+};
+/** Desenho de uma peça: as armas de perto mudam com o nível. */
+export const icone = (i: Item): string => (i.peca!.classe === 'corpo' ? CORPO_A_CORPO[i.nivel] : undefined) ?? ICONES[i.peca!.classe];

@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { Entrada } from './entrada';
 import { Jogo } from './jogo';
+import { Hud } from './interface/hud';
+import { Minimapa } from './interface/minimapa';
 import { Som } from './som';
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -20,7 +22,12 @@ const entrada = new Entrada(tela, (ativa) => {
   convite.textContent = 'Pausado. Clique para continuar';
   if (ativa) som.ligar(); else som.pausar();
 });
-const jogo = new Jogo(entrada, som);
+// ?semente=7 repete a mesma expedição
+const semente = Number(new URLSearchParams(location.search).get('semente')) || Date.now();
+const jogo = new Jogo(entrada, som, semente);
+const hud = new Hud();
+const mapa = new Minimapa(el<HTMLCanvasElement>('mapa'));
+const aviso = el('aviso');
 capa.addEventListener('click', () => void entrada.prender().then((ok) => {
   if (!ok) convite.textContent = 'O navegador pede um instante. Clique de novo';
 }));
@@ -46,6 +53,11 @@ function painel(): void {
     textoAtual = t;
     acao.innerHTML = t && `<kbd>E</kbd>${t}`;
   }
+  hud.atualizar(jogo.jogador);
+  jogo.painel.atualizar();
+  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande);
+  const fala = performance.now() < jogo.aviso.ate ? jogo.aviso.texto : '';
+  if (aviso.textContent !== fala) aviso.textContent = fala;
   const c = jogo.corpo;
   folego.classList.toggle('visivel', c.folego < 1);
   folego.classList.toggle('exausto', c.exausto);
