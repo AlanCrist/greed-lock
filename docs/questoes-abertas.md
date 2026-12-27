@@ -7,7 +7,7 @@ As regras da primeira versão estão encerradas (D-139). O visual, o som, os con
 - **Q-74** Quais são os detalhes finos dos personagens: visual de cada nível de roupa, animações e sons?
 - **Q-83** Como são as telas da bancada, das mesas de coleção e de abertura, das opções e dos avisos? Seguem o estilo da D-171.
 - **Q-68** Quais são as melhorias visuais da casa, e quanto custam? (D-116)
-- **Q-69** Qual é a lista de músicas e efeitos sonoros?
+- **Q-69** Qual é a lista de músicas e efeitos sonoros? Os sons da etapa 1 do protótipo são sintéticos e básicos: a direção foi aprovada, e trocá-los por sons melhores é melhoria futura.
 - **Q-70** Quais recursos de acessibilidade e idiomas haverá? Na mochila, a letra do nível já acompanha a cor (D-169).
 
 ## Exploração e perigo

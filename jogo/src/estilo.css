@@ -1,0 +1,18 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0806; color: #fff; font: bold 18px Arial, sans-serif; }
+#tela { display: block; width: 100vw; height: 100vh; }
+#acao { position: fixed; inset: auto 0 24% 0; text-align: center; font-size: 22px; color: #ffe066; text-shadow: 0 0 5px #000, 0 0 5px #000; pointer-events: none; }
+#acao kbd { font: inherit; color: #000; background: #ffe066; border: 3px solid #000; border-radius: 6px; padding: 1px 9px; margin-right: 8px; text-shadow: none; }
+#folego { position: fixed; left: 50%; bottom: 96px; width: 272px; height: 12px; margin-left: -136px; border: 3px solid #000; background: #1a1714; opacity: 0; transition: opacity .3s; }
+#folego.visivel { opacity: 1; }
+#folego i { display: block; height: 100%; background: #e0a52e; transform-origin: left; }
+#folego.exausto i { background: #d8343a; }
+#medidor { position: fixed; right: 14px; top: 10px; font-size: 14px; text-align: right; white-space: pre; text-shadow: 0 0 4px #000; }
+#capa { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 5, 3, .72); cursor: pointer; text-align: center; }
+#capa.oculta { display: none; }
+#capa main { background: #efe4c6; color: #1a120b; border: 7px solid #000; padding: 26px 52px 24px; box-shadow: 12px 12px 0 #000; }
+#capa h1 { margin: 0; font-size: 60px; letter-spacing: 1px; }
+#capa p { margin: 4px 0 20px; color: #9a2a2a; font-size: 22px; }
+#capa dl { display: grid; grid-template-columns: auto auto; gap: 6px 18px; margin: 0 0 18px; text-align: left; }
+#capa dt { text-align: right; }
+#capa dd { margin: 0; font-weight: normal; }
+#capa small { font-weight: normal; }

@@ -1,0 +1,49 @@
+import * as T from 'three';
+import type { Ponto } from '../regras/geometria';
+import type { Lampada } from './cenario';
+
+const VAGAS = 6;
+
+/** Só as lâmpadas mais próximas acendem. O custo é fixo, qualquer que seja o tamanho do hotel. */
+export class Luzes {
+  private vagas: { luz: T.PointLight; lampada?: Lampada }[];
+  private sombra = new T.DirectionalLight(0xffb866, 0.5);
+
+  constructor(cena: T.Scene, private lampadas: readonly Lampada[]) {
+    this.vagas = Array.from({ length: VAGAS }, () => ({ luz: new T.PointLight(0xffd3a0, 0, 8.5, 1.6) }));
+    cena.add(...this.vagas.map((v) => v.luz));
+    cena.add(new T.HemisphereLight(0xa89a88, 0x30261f, 2));
+    cena.fog = new T.FogExp2(0x1c110b, 0.045);
+    cena.background = new T.Color(0x1c110b);
+    const s = this.sombra;
+    s.castShadow = true;
+    s.shadow.mapSize.set(512, 512);
+    Object.assign(s.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.1, far: 5 });
+    s.shadow.bias = -0.004;
+    s.shadow.normalBias = 0.03;
+    cena.add(s, s.target);
+  }
+
+  /** `visiveis`: áreas que o jogador pode ver de onde está. */
+  atualizar(p: Ponto, visiveis: ReadonlySet<string>, dt: number): void {
+    const quer = this.lampadas
+      .filter((l) => visiveis.has(l.area))
+      .map((l) => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, VAGAS)
+      .map((x) => x.l);
+    const emUso = new Set(this.vagas.map((v) => v.lampada));
+    const espera = quer.filter((l) => !emUso.has(l));
+    for (const v of this.vagas) {
+      const fica = v.lampada !== undefined && quer.includes(v.lampada);
+      if (!fica && v.luz.intensity < 0.05) {
+        v.lampada = espera.shift();
+        if (v.lampada) v.luz.position.set(v.lampada.x, v.lampada.y, v.lampada.z);
+      }
+      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca : 0;
+      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * 9));
+    }
+    this.sombra.position.set(p.x + 0.7, 2.95, p.z + 0.5);
+    this.sombra.target.position.set(p.x, 0, p.z);
+  }
+}

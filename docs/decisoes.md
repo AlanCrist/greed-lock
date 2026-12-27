@@ -180,3 +180,5 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-174 | A tecla M amplia o minimapa, com as mesmas marcas. Detalha a D-168 | Conversa após a entrevista 31 |
 | D-175 | O autor não programa nem monta cenas: o Claude constrói o jogo. A tecnologia é escolhida por eficácia para isso, e não por linguagem | Conversa sobre a parte técnica |
 | D-176 | O jogo é feito em Three.js com TypeScript, tudo por código, conforme a [avaliação](avaliacoes/engine.md) | Conversa sobre a parte técnica |
+| D-177 | O código separa as regras do visual: as regras não dependem do Three.js e têm testes automáticos. O protótipo sai em quatro etapas, cada uma jogável: base, loot, perigo e ciclo completo. Os modelos são provisórios até a etapa 4, conforme o [plano](../jogo/README.md) | Conversa sobre a parte técnica |
+| D-178 | Agachar alterna com um toque em C, sem manter pressionado. Correr também levanta o personagem. Câmera, velocidades, mouse e clima do hotel da etapa 1 estão aprovados. Detalha a D-172 | Avaliação da etapa 1 |
