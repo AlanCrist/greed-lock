@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, MOVEIS, PORTA, QUARTOS, SAGUAO, type Movel } from '../regras/mapa';
+import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, type Movel } from '../regras/mapa';
 import { arrumado, type EstadoDoQuarto } from '../regras/quartos';
 import { TEMAS, type Recipiente } from '../regras/recipientes';
 import { Construtor, letreiro } from './quadrinho';
@@ -30,6 +30,8 @@ export class Cenario {
   /** Placa de cada saída, acesa e apagada. */
   private placas: [T.Object3D, T.Object3D][] = [];
   private montes = new Map<number, T.Group>();
+  /** Cada guichê, aberto e fechado. */
+  private guiches: [T.Group, T.Group][] = [];
 
   constructor() {
     const c = new Construtor();
@@ -43,6 +45,7 @@ export class Cenario {
     this.arandelas(c);
     this.quartos(c);
     this.portasIntrusas();
+    for (const g of GUICHES) this.guiche(g);
     c.montar(this.grupo, false);
   }
 
@@ -129,6 +132,54 @@ export class Cenario {
     this.tampas.push({ t: 0, abrir });
   }
 
+  /** O guichê com a figura fica iluminado e com a placa acesa. Os outros, de persiana baixa. */
+  abrirGuiche(qual: number): void {
+    this.guiches.forEach(([aberto, fechado], i) => { aberto.visible = i === qual; fechado.visible = i !== qual; });
+    const g = GUICHES[qual]!;
+    this.lampadas.push({ x: g.x - Math.sin(g.giro) * 0.55, y: 2.1, z: g.z - Math.cos(g.giro) * 0.55, area: g.z < 0 ? CORREDOR.id : SAGUAO.id, forca: 5 });
+  }
+  /** Desenhado com a frente para -z, e depois virado para o lado certo. */
+  private guiche(g: { x: number; z: number; giro: number }): void {
+    const { largura: l, base, topo, fundo, balcao } = GUICHE;
+    const meio = (base + topo) / 2, face = -ESPESSURA / 2;
+    const novo = (monta: (c: Construtor) => void, placa?: T.Mesh) => {
+      const grupo = new T.Group();
+      const c = new Construtor();
+      monta(c);
+      c.montar(grupo, false);
+      if (placa) { placa.position.set(0, 2.47, face - 0.09); placa.rotation.y = Math.PI; grupo.add(placa); }
+      grupo.position.set(g.x, 0, g.z);
+      grupo.rotation.y = g.giro;
+      this.grupo.add(grupo);
+      return grupo;
+    };
+    const moldura = (c: Construtor) => {
+      for (const d of [-1, 1]) c.caixa(0.1, topo - base + 0.1, 0.08, COR.ouro, d * (l / 2 + 0.03), meio, face - 0.02);
+      c.caixa(l + 0.16, 0.1, 0.08, COR.ouro, 0, topo + 0.04, face - 0.02);
+      c.caixa(l + 0.24, 0.4, 0.08, COR.escura, 0, 2.47, face - 0.04);
+    };
+    const aberto = novo((c) => {
+      moldura(c);
+      // o interior: fundo, lados, teto e uma lâmpada
+      c.caixa(l + 0.1, topo, 0.04, 0x3d2418, 0, topo / 2, fundo - 0.02, { traco: 0 }).caixa(l, 0.04, fundo, 0x24140d, 0, topo + 0.02, fundo / 2, { traco: 0 });
+      for (const d of [-1, 1]) c.caixa(0.04, topo, fundo, 0x2f1b12, d * (l / 2 + 0.02), topo / 2, fundo / 2, { traco: 0 });
+      for (const y of [1.45, 1.8]) c.caixa(l, 0.03, 0.16, COR.madeira, 0, y, fundo - 0.12, { traco: 0.008 });
+      [0x39607a, 0x7a3b3b, 0xa8843c, 0x5f6a3a].forEach((cor, i) => c.caixa(0.13, 0.16, 0.1, cor, -0.42 + i * 0.28, i % 2 ? 1.55 : 1.9, fundo - 0.12, { traco: 0.008 }));
+      c.cilindro(0.05, 0.12, 0.1, 0xffe8c0, 0.36, topo - 0.1, 0.25, { luminoso: true });
+      // balcão, com a campainha e a gaveta de moedas
+      c.caixa(l + 0.16, 0.07, balcao + 0.24, COR.madeira, 0, base + 0.01, face - balcao / 2 + 0.1).caixa(l, base - 0.05, balcao, COR.painel, 0, (base - 0.05) / 2, face - balcao / 2);
+      c.cilindro(0.02, 0.08, 0.06, COR.ouro, 0.38, base + 0.08, face - 0.12).caixa(0.3, 0.05, 0.18, COR.ouro, -0.3, base + 0.07, face - 0.12);
+      for (let i = 0; i < 7; i++) for (const y of [2.29, 2.65]) c.esfera(0.028, 0xffefcf, -0.6 + i * 0.2, y, face - 0.09, { luminoso: true });
+    }, letreiro('VENDA', 1.15, 0.29, '#ffcf3f', '#3a1206'));
+    const fechado = novo((c) => {
+      moldura(c);
+      for (let i = 0; i < 10; i++) c.caixa(l, (topo - base) / 10 - 0.012, 0.05, i % 2 ? 0x4d5a5c : 0x435052, 0, base + ((i + 0.5) * (topo - base)) / 10, 0, { traco: 0.006 });
+      c.caixa(l + 0.1, 0.06, 0.12, COR.madeira, 0, base, face - 0.02);
+    }, letreiro('FECHADO', 1.15, 0.29, '#3a3532', '#8a817a'));
+    aberto.visible = false;
+    this.guiches.push([aberto, fechado]);
+  }
+
   private portasIntrusas(): void {
     const c = new Construtor();
     for (const lado of [-1, 1]) for (const z of [-5.95, -8.15]) {
@@ -170,7 +221,7 @@ export class Cenario {
       const z = (p.z0 + p.z1) / 2;
       const a = p.y1 - p.y0;
       c.caixa(l, a, d, COR.parede, x, (p.y0 + p.y1) / 2, z, { traco: 0 });
-      c.caixa(l + 0.06, 0.1, d + 0.06, COR.ouro, x, ALTURA - 0.05, z, { traco: 0.008 });
+      if (p.y1 === ALTURA) c.caixa(l + 0.06, 0.1, d + 0.06, COR.ouro, x, ALTURA - 0.05, z, { traco: 0.008 });
       if (p.y0 > 0) continue;
       // avança para os lados, e quase nada no comprimento: nos vãos, os batentes o cobrem
       const deitada = l > d;
@@ -181,6 +232,7 @@ export class Cenario {
       c.caixa(l1, 1, d1, COR.madeira, x, 0.5, z, { traco: 0 });
       c.caixa(l2, 0.12, d2, COR.escura, x, 0.06, z, { traco: 0 });
       c.caixa(l3, 0.06, d3, COR.ouro, x, 1.03, z, { traco: 0.008 });
+      if (p.y1 < ALTURA) continue;
       const tamanho = Math.max(l, d);
       const n = Math.floor(tamanho / 1.25);
       for (let i = 1; i < n; i++) {

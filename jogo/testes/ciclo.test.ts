@@ -6,13 +6,13 @@ import { encosta } from '../src/regras/geometria';
 import { deTexto, itemPorId, paraTexto, type Gravacao } from '../src/regras/gravacao';
 import { novoMensageiro } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
-import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
+import { GUICHES, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
 import { equipar, guardar, novaMochila } from '../src/regras/mochila';
 import { novoCorpo } from '../src/regras/movimento';
 import { novosQuartos } from '../src/regras/quartos';
-import { deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
+import { recipientePerto, deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
 import { SAIDAS, TROCA, atualizarSaidas, novasSaidas, saidaPerto } from '../src/regras/saidas';
-import { ITEM_DINHEIRO, PONTOS_DE_VENDA, cobrar, dinheiroEm, vender, vendavel } from '../src/regras/venda';
+import { ITEM_DINHEIRO, cobrar, dinheiroEm, guicheDe, novoComprador, vender, vendavel } from '../src/regras/venda';
 
 const pequeno = (nivel: string) => CATALOGO.find((i) => i.nivel === nivel && i.largura * i.altura === 1)!;
 const oferta = (id: string) => OFERTAS.find((o) => o.id === id)!;
@@ -51,11 +51,20 @@ describe('lugares', () => {
   it('as saídas e a figura ficam em áreas comuns, onde dá para chegar', () => {
     const livre = (p: { x: number; z: number }, r: number) => ![...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((c) => encosta(p, r, c));
     for (const s of SAIDAS) { expect(areaEm(s.ponto)?.id).toBe(s.area); expect(livre(s.ponto, 0.28)).toBe(true); expect(saidaPerto(s.ponto, s.frente)).toBe(SAIDAS.indexOf(s)); }
-    for (const p of PONTOS_DE_VENDA) {
-      expect(['saguao', 'corredor-100']).toContain(areaEm(p)?.id);
-      expect(livre(p, 0.3)).toBe(true);
-      expect(livre({ x: p.x - Math.sin(p.giro) * 0.9, z: p.z - Math.cos(p.giro) * 0.9 }, 0.28)).toBe(true);
+    const vistos = new Set<number>();
+    for (let s = 0; s < 40; s++) {
+      const r = novoComprador(0, sorteio(s));
+      const n = guicheDe(r), g = GUICHES[n]!;
+      vistos.add(n);
+      const frente = { x: g.x - Math.sin(g.giro) * 0.9, z: g.z - Math.cos(g.giro) * 0.9 };
+      expect(['saguao', 'corredor-100']).toContain(r.area);
+      expect(areaEm(frente)?.id).toBe(r.area);
+      expect(livre(frente, 0.28) && !encosta(frente, 0.28, r.caixa)).toBe(true);
+      expect(recipientePerto([r], frente, g.giro + Math.PI)).toBe(r);
+      // ninguém passa pelo vão
+      expect(livre(g, 0.28)).toBe(false);
     }
+    expect(vistos.size).toBe(GUICHES.length);
   });
   it('a saída muda com aviso, e na primeira expedição nunca', () => {
     const s = novasSaidas(false, sorteio(1));
@@ -75,13 +84,13 @@ describe('garagem', () => {
   it('comprar põe em uso no lugar do kit; depois, vai para a mochila', () => {
     const c = novaCasa();
     expect(comprar(c, oferta('mochila-C'))).toBe('sem dinheiro');
-    c.dinheiro = 5000;
+    c.dinheiro = 15000;
     expect(comprar(c, oferta('mochila-C'))).toBe('em uso');
     expect([c.jogador.mochila.largura, c.jogador.mochila.altura, quantos(c.jogador, 'curativo')]).toEqual([7, 5, 1]);
     expect(comprar(c, oferta('corpo-B'))).toBe('em uso');
     expect(comprar(c, oferta('corpo-C'))).toBe('na mochila');
     expect(comprar(c, oferta('curativo'))).toBe('na mochila');
-    expect(c.dinheiro).toBe(5000 - 400 - 2400 - 450 - 500);
+    expect(c.dinheiro).toBe(15000 - 1300 - 8000 - 1500 - 500);
   });
   it('dá para tirar a peça de uso e guardar, e o kit não ocupa lugar', () => {
     const c = novaCasa();

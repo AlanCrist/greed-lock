@@ -8,6 +8,7 @@ import { Minimapa } from './interface/minimapa';
 import { estadoDoMapa } from './regras/atencao';
 import { morrer, novaCasa, voltar, type Resumo } from './regras/casa';
 import type { Gravacao } from './regras/gravacao';
+import { SAIDAS } from './regras/saidas';
 import { Som } from './som';
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -213,10 +214,17 @@ function telaDoHotel(jogo: Jogo): void {
   telaDoCorpo(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
   mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas.ativa, jogo.lugarDaFigura);
-  const quebrada = performance.now() < jogo.regra.ate ? jogo.regra.texto : '';
+  const quebrada = performance.now() < jogo.regra.ate && !(jogo.regra.espera && jogo.painelAberto) ? jogo.regra.texto : '';
   if (quebrada !== regraAtual) {
     regraAtual = quebrada;
-    regra.innerHTML = quebrada && `<b>${jogo.regra.titulo}</b><span>${quebrada}</span>`;
+    regra.classList.toggle('saida', jogo.regra.saida !== undefined);
+    regra.innerHTML = quebrada && `<b>${jogo.regra.titulo}</b><span>${jogo.regra.saida === undefined ? '' : '<i>▲</i>'}${quebrada}</span>`;
+  }
+  // a seta aponta para a saída enquanto o aviso está na tela
+  if (quebrada && jogo.regra.saida !== undefined) {
+    const { ponto } = SAIDAS[jogo.regra.saida]!;
+    const dx = ponto.x - jogo.corpo.x, dz = ponto.z - jogo.corpo.z, g = jogo.ombro.giro;
+    regra.style.setProperty('--seta', `${Math.atan2(dx * Math.cos(g) - dz * Math.sin(g), -dx * Math.sin(g) - dz * Math.cos(g)).toFixed(2)}rad`);
   }
   telaDaBatida(jogo);
   if (jogo.fim) encerrar(jogo.fim);

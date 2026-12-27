@@ -1,6 +1,6 @@
-import { caixa, type Ponto } from './geometria';
+import type { Caixa, Ponto } from './geometria';
 import type { Item } from './itens';
-import { areaEm } from './mapa';
+import { GUICHES, areaEm, balcaoDoGuiche } from './mapa';
 import { guardar, novaMochila, tirar, type Mochila, type Pilha } from './mochila';
 import { GRADES, type Recipiente, type Sorteio } from './recipientes';
 
@@ -11,13 +11,18 @@ export const ITEM_DINHEIRO: Item = { id: 'uso/dinheiro', tema: 'Uso', tipo: 'Din
 export const vendavel = (i: Item): boolean => i.valor > 0 && !i.uso;
 export const dinheiroEm = (m: Mochila): number => m.pilhas.reduce((s, p) => s + (p.item.uso === 'dinheiro' ? p.n : 0), 0);
 
-/** Um ponto de venda na entrada, em um destes lugares, que muda a cada visita (D-35, D-119). `giro`: para onde a figura olha. */
-export const PONTOS_DE_VENDA: (Ponto & { giro: number })[] = [
-  { x: 4.5, z: 0.6, giro: Math.PI }, { x: -3.2, z: 9.4, giro: 0 }, { x: -1.55, z: -1, giro: -Math.PI / 2 },
-];
+/** Um ponto de venda na entrada, em um dos guichês, que muda a cada visita (D-35, D-119, D-203). */
 export function novoComprador(id: number, r: Sorteio): Recipiente {
-  const p = PONTOS_DE_VENDA[Math.floor(r() * PONTOS_DE_VENDA.length)]!;
-  return { id, tipo: 'comprador', caixa: caixa(p.x, p.z, 0.6, 0.6, 1.8), area: areaEm(p)!.id, grade: novaMochila(GRADES.comprador), ocultos: [], progresso: 0, conferido: true, aberto: false };
+  const g = GUICHES[Math.floor(r() * GUICHES.length)]!;
+  const balcao = balcaoDoGuiche(g);
+  return { id, tipo: 'comprador', caixa: balcao, area: areaEm(centro(balcao))!.id, grade: novaMochila(GRADES.comprador), ocultos: [], progresso: 0, conferido: true, aberto: false };
+}
+const centro = (c: Caixa): Ponto => ({ x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2 });
+/** O guichê em que a figura está. Pelo mais próximo: as gravações antigas a têm fora dele. */
+export function guicheDe(comprador: Recipiente): number {
+  const p = centro(comprador.caixa);
+  const d = GUICHES.map((g) => Math.hypot(g.x - p.x, g.z - p.z));
+  return d.indexOf(Math.min(...d));
 }
 
 /** Troca o que está sobre a mesa por dinheiro na mochila. Não vende se o dinheiro não couber. */

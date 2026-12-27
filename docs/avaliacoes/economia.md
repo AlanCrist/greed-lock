@@ -1,6 +1,6 @@
 # Avaliação: economia da primeira versão
 
-**Situação:** segunda versão, refeita com a D-109 a D-112. Aprovada como base para os testes (D-113). Depois, o quarto S passou a 10 itens e o S+ a 20, com quartos por profundidade (D-118); o efeito está no [mapa do hotel](../mapas/hotel.md).
+**Situação:** segunda versão, refeita com a D-109 a D-112. Aprovada como base para os testes (D-113). Depois, o quarto S passou a 10 itens e o S+ a 20, com quartos por profundidade (D-118); o efeito está no [mapa do hotel](../mapas/hotel.md). **Preços, chances da entrada e valores do nível C mudaram depois (D-200, D-201), e as simulações abaixo não os incluem.**
 
 Toda a renda vem da venda de itens (D-107). As contagens são de **expedições**, cada uma de 10 a 20 minutos.
 

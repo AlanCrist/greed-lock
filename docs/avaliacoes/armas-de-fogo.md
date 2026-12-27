@@ -1,6 +1,6 @@
 # Avaliação: armas de fogo
 
-**Situação:** aprovada como base para os testes (D-155).
+**Situação:** aprovada como base para os testes (D-155). Depois, os preços subiram (D-201) e o tiro C passou de 42 para 30 (D-202).
 
 A D-150 deu ao personagem uma segunda arma. Ela precisa ser uma saída de emergência, sem substituir a luta de perto nem tornar a Camareira fácil.
 

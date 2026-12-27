@@ -202,3 +202,9 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-196 | Quando o Mensageiro bate na porta do quarto em que o jogador está, um aviso aparece na tela, sobre a porta. Detalha a D-188 | Segunda avaliação da etapa 3 |
 | D-197 | A dificuldade de evitar o Mensageiro e a sensação dos golpes estão aprovadas para a entrada do hotel. As partes seguintes devem ser mais difíceis | Segunda avaliação da etapa 3 |
 | D-198 | Quem está com 50% de sanidade ou menos ainda pode sair, mas o hotel fica com parte do loot. Altera a D-195 e responde a Q-88 | Conversa após a etapa 3 |
+| D-199 | O protótipo passa a ter seis etapas. A 5 é descer no hotel: o resto da entrada e o meio, com a Camareira, o Hóspede, quartos com chave, itens fechados e novos tipos de arma. O fundo e o cofre final vêm depois da aprovação do meio. A 6 é o visual, com personagens, ambientes e imagens dos itens feitos no Blender, a partir de uma amostra. As melhorias da D-191 passam para a etapa 6. Altera a D-177 e a D-191 | Avaliação da etapa 4 |
+| D-200 | Na entrada não saem itens S nem S+, e o A é mais raro. O nível C vale cerca do dobro, para sustentar o começo do jogo, e o loot caro fica para o fundo. Altera a D-85 e a D-113 | Avaliação da etapa 4 |
+| D-201 | O equipamento da loja é difícil de conseguir: cerca de 1.500 (C), 8.000 (B) e 30.000 (A) por peça. Altera a D-113 e a D-155 | Avaliação da etapa 4 |
+| D-202 | A arma de fogo C não mata o Mensageiro com um tiro só: são dois. Altera a D-155 | Avaliação da etapa 4 |
+| D-203 | A figura que compra fica em um guichê na parede, com balcão e uma placa acesa de "VENDA". Os outros guichês ficam fechados. Detalha a D-35 e a D-36 | Avaliação da etapa 4 |
+| D-204 | Um aviso grande na tela diz qual saída está aberta, na chegada e a cada troca, sem depender do mapa. Detalha a D-34 | Avaliação da etapa 4 |

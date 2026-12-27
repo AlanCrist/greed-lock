@@ -1,6 +1,6 @@
 # Avaliação: equipamento achado no hotel
 
-**Situação:** aprovado como base para os testes (D-173).
+**Situação:** aprovado como base para os testes (D-173). Depois, os preços da loja subiram e os de venda não (D-201).
 
 Pela D-170, o jogador pode achar equipamento, equipá-lo, levá-lo para casa ou vendê-lo por um terço do preço de compra.
 

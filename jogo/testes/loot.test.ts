@@ -32,7 +32,7 @@ describe('mochila', () => {
     const m = novaMochila([6, 5]);
     expect(guardar(m, { item: lata, n: 4 })).toBe(0);
     expect(m.pilhas.map((p) => p.n)).toEqual([3, 1]);
-    expect(valorTotal(m)).toBe(40);
+    expect(valorTotal(m)).toBe(4 * lata.valor);
   });
   it('não deixa itens saírem da grade nem se sobreporem', () => {
     const m = novaMochila([6, 5]);
@@ -151,7 +151,7 @@ describe('recipientes', () => {
     for (let s = 0; s < 200; s++) for (const r of faz(s)) for (const { item: i } of r.grade.pilhas)
       if (!i.peca && !i.uso) expect(itensDoTema(r.tipo as keyof typeof TEMAS)).toContain(i);
   });
-  it('as chances por nível seguem a D-85, e as de equipamento, a D-173', () => {
+  it('as chances por nível seguem a D-200, sem S nem S+ na entrada, e as de equipamento, a D-173', () => {
     const media = (n: Nivel) => n === 'C' || n === 'B' ? Object.entries(QUANTIDADE[n]).reduce((s, [q, w]) => s + (Number(q) * w) / 100, 0) : 1;
     const conta: Record<string, number> = {};
     const r = sorteio(1);
@@ -165,7 +165,7 @@ describe('recipientes', () => {
         conta[c] = (conta[c] ?? 0) + n * (i.tema === 'Itens fechados' ? media(i.nivel as Nivel) : 1);
       }
     }
-    const porSorteio = (c: string) => conta[c]! / (18 * 4000);
+    const porSorteio = (c: string) => (conta[c] ?? 0) / (18 * 4000);
     expect(porSorteio('peca')).toBeCloseTo(0.06, 2);
     for (const n of NIVEIS) expect(Math.abs((100 * porSorteio(n)) / media(n) / 0.94 - CHANCES[n]), n).toBeLessThan(0.8);
   });

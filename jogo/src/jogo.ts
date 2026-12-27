@@ -7,14 +7,14 @@ import { GOLPE, ESQUIVA, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, dan
 import { explorar } from './regras/exploracao';
 import { caixa, distanciaDaCaixa, distanciaLivre, type Caixa } from './regras/geometria';
 import { MENSAGEIRO, atualizarInimigo, ferir, novoMensageiro, type EventoDoInimigo, type Ruido } from './regras/inimigo';
-import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, CORREDOR, ESCONDERIJOS, INICIO, PISO_E_TETO, SAGUAO, areaEm, type Esconderijo } from './regras/mapa';
+import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, CORREDOR, ESCONDERIJOS, GUICHES, INICIO, PISO_E_TETO, SAGUAO, VAOS_DOS_GUICHES, areaEm, balcaoDoGuiche, type Esconderijo } from './regras/mapa';
 import type { EstadoDaExpedicao } from './regras/expedicao';
 import { guardar, valorTotal, type Jogador, type Pilha } from './regras/mochila';
 import { RAIO_DO_BARULHO, barulho, deslocar, mover, rapidez } from './regras/movimento';
 import { atualizarQuartos, novosQuartos, portaPerto, portasFechadas, usarPorta, type EstadoDoQuarto, type Evento } from './regras/quartos';
 import { ALCANCE_DO_RECIPIENTE, NOMES, deixarCalmantes, deixarMalas, espalharLoot, largar, novosRecipientes, recipientePerto, sorteio, vasculhar, type Recipiente, type Sorteio } from './regras/recipientes';
 import { SAIDAS, TROCA, atualizarSaidas, novasSaidas, saidaPerto } from './regras/saidas';
-import { SANIDADE_PARA_SAIR, cobrar, dinheiroEm, novoComprador, vender } from './regras/venda';
+import { SANIDADE_PARA_SAIR, cobrar, dinheiroEm, guicheDe, novoComprador, vender } from './regras/venda';
 import type { Som } from './som';
 import { Figura } from './visual/figura';
 import { Cenario } from './visual/cenario';
@@ -26,7 +26,7 @@ import { Personagem } from './visual/personagem';
 const PASSO = 1 / 60;
 const FIXOS: Caixa[] = [...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS];
 /** Móveis baixos não empurram a câmera. */
-const DA_CAMERA: Caixa[] = [...CAIXAS_DAS_PAREDES, ...PISO_E_TETO, ...CAIXAS_DOS_MOVEIS.filter((m) => m.y1 > 1.5)];
+const DA_CAMERA: Caixa[] = [...CAIXAS_DAS_PAREDES, ...VAOS_DOS_GUICHES, ...PISO_E_TETO, ...CAIXAS_DOS_MOVEIS.filter((m) => m.y1 > 1.5)];
 /** Segurar E por mais que isto, no guarda-roupa, é se esconder; um toque vasculha. */
 const SEGURAR = 0.35;
 /** A porta de saída demora: quem está sendo perseguido precisa de folga. */
@@ -53,7 +53,8 @@ export class Jogo extends Local {
   mirando = false;
   mapaGrande = false;
   /** A regra quebrada, dita com todas as letras (D-194). */
-  regra = { titulo: '', texto: '', ate: 0 };
+  /** `saida`: o aviso é sobre ela, e uma seta a aponta. `espera`: só aparece com o painel fechado. */
+  regra: { titulo: string; texto: string; ate: number; saida?: number; espera?: boolean } = { titulo: '', texto: '', ate: 0 };
   private sorte: Sorteio;
   private ruidos: Ruido[] = [];
   private tempo: number;
@@ -90,8 +91,11 @@ export class Jogo extends Local {
       this.recipientes.push(novoComprador(this.recipientes.length, this.sorte));
     }
     this.saidas = retomar?.saidas ?? novasSaidas(casa.contas.expedicoes <= 1, this.sorte);
-    const { x0, x1, z0, z1 } = this.comprador.caixa;
-    this.figura = new Figura((x0 + x1) / 2, (z0 + z1) / 2);
+    const guiche = guicheDe(this.comprador);
+    const g = GUICHES[guiche]!;
+    this.comprador.caixa = balcaoDoGuiche(g);
+    this.figura = new Figura(g.x + Math.sin(g.giro) * 0.58, g.z + Math.cos(g.giro) * 0.58, g.giro);
+    this.cenario.abrirGuiche(guiche);
     this.cena.add(this.figura.grupo);
     this.cena.add(this.cenario.grupo, this.personagem.grupo, this.corpoDele.grupo, this.impactos.grupo);
     entrada.aoMoverMouse = (dx, dy) => { if (this.painelAberto) this.painel.mover(dx, dy); else if (this.vivo) this.ombro.olhar(dx, dy); };
@@ -111,7 +115,7 @@ export class Jogo extends Local {
     const { corpo, quartos, recipientes, atencao, luta, inimigo, saidas, tempo } = this;
     return { corpo, quartos, recipientes, vistas: [...this.vistas], atencao, luta, inimigo, saidas, giro: this.ombro.giro, tempo };
   }
-  /** Os móveis e a figura, que também ocupa lugar. */
+  /** Os móveis e o balcão da figura. */
   private get fixos(): Caixa[] { return [...FIXOS, this.comprador.caixa]; }
 
   private alvo(): Alvo {
@@ -315,17 +319,21 @@ export class Jogo extends Local {
     }
   }
 
+  private anunciou = false;
   /** A saída que vai se fechar avisa antes (D-34). */
   private andarSaidas(): void {
     const evento = atualizarSaidas(this.saidas, this.sorte, PASSO);
-    if (!evento) return;
     const { ativa } = this.saidas;
     const s = SAIDAS[ativa]!;
+    const aberta = () => { this.regra = { ate: performance.now() + 9000, titulo: `Saída aberta: ${s.nome}`, texto: `Fica ${s.onde}`, saida: ativa, espera: true }; };
+    // ao chegar, já se sabe por onde sair (D-204)
+    if (!this.anunciou) { this.anunciou = true; aberta(); }
+    if (this.regra.espera && this.painelAberto) this.regra.ate += PASSO * 1000;
+    if (!evento) return;
     this.som.mudaSaida(s.ponto.x, s.ponto.z, evento === 'troca');
     const outra = SAIDAS[1 - ativa]!;
-    this.regra = evento === 'avisa'
-      ? { ate: performance.now() + 6000, titulo: 'A saída vai mudar', texto: `A ${s.nome} se fecha em ${TROCA.aviso} segundos. Depois, abre a ${outra.nome}` }
-      : { ate: performance.now() + 6000, titulo: 'A saída mudou', texto: `Agora se sai pela ${s.nome}` };
+    if (evento === 'troca') aberta();
+    else this.regra = { ate: performance.now() + 9000, titulo: 'A saída vai mudar', texto: `A ${s.nome} se fecha em ${TROCA.aviso} segundos. Depois, abre a ${outra.nome}, ${outra.onde}`, saida: 1 - ativa };
   }
   private vezDele(): void {
     const { inimigo: i, corpo: c, luta: l } = this;

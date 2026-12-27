@@ -5,7 +5,8 @@ export const ALTURA = 3;
 export const ESPESSURA = 0.2;
 export const PORTA = { largura: 1.1, altura: 2.25 };
 
-export interface Vao { em: number; largura: number; altura: number }
+/** `altura` é o topo do vão; `base`, onde ele começa, quando não é no piso. */
+export interface Vao { em: number; largura: number; altura: number; base?: number }
 /** Parede reta, paralela a um dos eixos. `em` dos vãos é a coordenada no eixo da parede. */
 export interface Parede { eixo: 'x' | 'z'; fixo: number; de: number; ate: number; vaos: Vao[] }
 export interface Area { id: string; nome: string; x0: number; x1: number; z0: number; z1: number }
@@ -31,12 +32,17 @@ export const QUARTOS: Quarto[] = LINHAS.flatMap((z, i) =>
 export const AREAS: Area[] = [SAGUAO, CORREDOR, ...QUARTOS];
 
 const portas = LINHAS.map((em): Vao => ({ em, largura: PORTA.largura, altura: PORTA.altura }));
+/** Guichês de venda, embutidos nas paredes das áreas comuns (D-203). `giro`: para onde o guichê olha. */
+export const GUICHE = { largura: 1.1, base: 1, topo: 2.15, fundo: 1.1, balcao: 0.25 };
+export const GUICHES: (Ponto & { giro: number })[] = [{ x: 4.4, z: 0, giro: Math.PI }, { x: -3, z: 10, giro: 0 }, { x: -2, z: -0.75, giro: -Math.PI / 2 }];
+const guiche = (em: number): Vao => ({ em, largura: GUICHE.largura, altura: GUICHE.topo, base: GUICHE.base });
+
 export const PAREDES: Parede[] = [
-  { eixo: 'x', fixo: 10, de: -6, ate: 6, vaos: [] },
+  { eixo: 'x', fixo: 10, de: -6, ate: 6, vaos: [guiche(-3)] },
   { eixo: 'z', fixo: -6, de: 0, ate: 10, vaos: [] },
   { eixo: 'z', fixo: 6, de: 0, ate: 10, vaos: [] },
-  { eixo: 'x', fixo: 0, de: -7, ate: 7, vaos: [{ em: 0, largura: 2.8, altura: 2.6 }] },
-  { eixo: 'z', fixo: -2, de: -14, ate: 0, vaos: portas },
+  { eixo: 'x', fixo: 0, de: -7, ate: 7, vaos: [{ em: 0, largura: 2.8, altura: 2.6 }, guiche(4.4)] },
+  { eixo: 'z', fixo: -2, de: -14, ate: 0, vaos: [...portas, guiche(-0.75)] },
   { eixo: 'z', fixo: 2, de: -14, ate: 0, vaos: portas },
   { eixo: 'x', fixo: -14, de: -2, ate: 2, vaos: [] },
   ...([-1, 1] as const).flatMap((lado): Parede[] => {
@@ -94,6 +100,7 @@ function caixasDaParede(p: Parede): Caixa[] {
     const a = v.em - v.largura / 2;
     const b = v.em + v.largura / 2;
     saida.push(pedaco(cursor, a), pedaco(a, b, ALTURA - v.altura, v.altura));
+    if (v.base) saida.push(pedaco(a, b, v.base));
     cursor = b;
   }
   saida.push(pedaco(cursor, p.ate));
@@ -102,6 +109,17 @@ function caixasDaParede(p: Parede): Caixa[] {
 
 export const CAIXAS_DAS_PAREDES: Caixa[] = PAREDES.flatMap(caixasDaParede);
 export const CAIXAS_DOS_MOVEIS: Caixa[] = MOVEIS.map((m) => caixa(m.x, m.z, m.largura, m.profundidade, m.altura));
+/** O balcão que avança do guichê para o lado de quem vende. */
+export function balcaoDoGuiche(g: Ponto & { giro: number }): Caixa {
+  const dx = -Math.round(Math.sin(g.giro)), dz = -Math.round(Math.cos(g.giro));
+  const sai = ESPESSURA / 2 + GUICHE.balcao / 2;
+  return caixa(g.x + dx * sai, g.z + dz * sai, dx ? GUICHE.balcao : GUICHE.largura, dz ? GUICHE.balcao : GUICHE.largura, GUICHE.base);
+}
+/** Os vãos dos guichês, por onde a câmera não passa. */
+export const VAOS_DOS_GUICHES: Caixa[] = GUICHES.map((g) => {
+  const deLado = Math.abs(Math.sin(g.giro)) > 0.5;
+  return caixa(g.x, g.z, deLado ? ESPESSURA : GUICHE.largura, deLado ? GUICHE.largura : ESPESSURA, GUICHE.topo - GUICHE.base, GUICHE.base);
+});
 /** Piso e teto só interessam à câmera. */
 export const PISO_E_TETO: Caixa[] = [caixa(0, -2, 40, 40, 1, -1), caixa(0, -2, 40, 40, 1, ALTURA)];
 

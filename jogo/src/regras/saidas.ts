@@ -2,9 +2,9 @@ import type { Ponto } from './geometria';
 import type { Sorteio } from './recipientes';
 
 /** As duas saídas da entrada do hotel (D-119). `ponto` é onde o jogador fica para usá-la. */
-export const SAIDAS: { nome: string; ponto: Ponto; area: string; frente: number }[] = [
-  { nome: 'porta giratória', ponto: { x: 0, z: 8.2 }, area: 'saguao', frente: Math.PI },
-  { nome: 'porta de entregas', ponto: { x: -0.75, z: -13.35 }, area: 'corredor-100', frente: 0 },
+export const SAIDAS: { nome: string; onde: string; ponto: Ponto; area: string; frente: number }[] = [
+  { nome: 'porta giratória', onde: 'na entrada do Saguão', ponto: { x: 0, z: 8.2 }, area: 'saguao', frente: Math.PI },
+  { nome: 'porta de entregas', onde: 'no fundo do Corredor 100', ponto: { x: -0.75, z: -13.35 }, area: 'corredor-100', frente: 0 },
 ];
 /** Uma funciona por vez. De tempos em tempos ela se fecha, com aviso, e a outra se abre (D-17, D-34). */
 export interface Saidas { ativa: 0 | 1; falta: number; avisou: boolean }

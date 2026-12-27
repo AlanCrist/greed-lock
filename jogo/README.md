@@ -17,10 +17,11 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 1. Base | Saguão, quatro quartos, andar, câmera, portas, luz sob a porta | Aprovada (D-178) |
 | 2. Loot | Recipientes, mochila, equipamento achado, minimapa, HUD | Aprovada (D-179 a D-186) |
 | 3. Perigo | Mensageiro, combate com esquiva, atenção do lugar, duas regras do hotel, sanidade | Aprovada (D-187 a D-198) |
-| 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Em avaliação |
-| 5. Melhorias | Móveis de coleta, itens que empilham até 99, imagens dos itens, animações e sons (D-191) | A fazer |
+| 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Em avaliação, com os ajustes D-200 a D-204 |
+| 5. Descer no hotel | O resto da entrada e o meio: mais quartos, Camareira, Hóspede, quartos com chave, itens fechados, novas armas (D-199) | A fazer |
+| 6. Visual e melhorias | Personagens, ambientes e imagens dos itens no Blender, animações, sons, móveis de coleta (D-191, D-199) | A fazer |
 
-Os modelos são provisórios até a etapa 4 responder se a escolha entre continuar e voltar é divertida.
+Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final vêm depois de o meio ser aprovado.
 
 ## Como o código se divide (D-177)
 

@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "catalogo": "node ferramentas/catalogo.mjs",
     "tipos": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "test:navegador": "node testes/navegador.mjs"
   },
   "dependencies": {

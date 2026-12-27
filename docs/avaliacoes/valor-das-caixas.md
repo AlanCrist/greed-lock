@@ -1,6 +1,6 @@
 # Avaliação: valor das caixas
 
-**Situação:** aprovado como base para os testes (D-123 a D-125).
+**Situação:** aprovado como base para os testes (D-123 a D-125). As somas dos itens são anteriores ao aumento do nível C (D-200).
 
 ## Critério
 

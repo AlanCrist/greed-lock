@@ -6,7 +6,7 @@ import { Construtor } from './quadrinho';
 export class Figura {
   readonly grupo = new T.Group();
   private cabeca = new T.Group();
-  constructor(private x: number, private z: number) {
+  constructor(private x: number, private z: number, giro: number) {
     new Construtor()
       .cilindro(0.2, 0.34, 1.1, 0x15131a, 0, 0.6, 0)
       .capsula(0.21, 0.34, 0x1b1822, 0, 1.24, 0, { escala: [1.15, 1, 0.8] })
@@ -21,6 +21,7 @@ export class Figura {
     this.cabeca.position.y = 1.7;
     this.grupo.add(this.cabeca);
     this.grupo.position.set(x, 0, z);
+    this.grupo.rotation.y = giro;
   }
   atualizar(jogador: Ponto, tempo: number): void {
     const giro = Math.atan2(-(jogador.x - this.x), -(jogador.z - this.z));

@@ -17,8 +17,8 @@ export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'dep
   malas: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Recepção e equipe', 'Joia esquecida', 'Relógio de bolso'],
   carrinho: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Baú de viagem', 'Quadro'],
 };
-/** Chances por item na entrada (D-85) e de equipamento (D-173). */
-export const CHANCES: Record<Nivel, number> = { C: 55, B: 28, A: 12, S: 4, 'S+': 1 };
+/** Chances por item na entrada: S e S+ só saem do meio em diante (D-200). E de equipamento (D-173). */
+export const CHANCES: Record<Nivel, number> = { C: 65, B: 30, A: 5, S: 0, 'S+': 0 };
 export const CHANCE_DE_PECA = 0.06;
 const NIVEL_DA_PECA = { C: 75, B: 22, A: 3 };
 export const ITENS_NA_ENTRADA = 18;
