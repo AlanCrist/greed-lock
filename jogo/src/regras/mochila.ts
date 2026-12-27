@@ -25,10 +25,10 @@ export function lugarLivre(m: Mochila, item: Item): { x: number; y: number } | u
   return undefined;
 }
 
-/** Guarda o que couber e devolve quantos sobraram. Completa as pilhas antes de ocupar outro espaço. */
-export function guardar(m: Mochila, { item, n }: Pilha): number {
+/** `ocultas`: pilhas ainda não vasculhadas, em que não se empilha. Guarda o que couber e devolve quantos sobraram. Completa as pilhas antes de ocupar outro espaço. */
+export function guardar(m: Mochila, { item, n }: Pilha, ocultas: readonly PilhaNaGrade[] = []): number {
   for (const p of m.pilhas) {
-    if (p.item.id !== item.id) continue;
+    if (p.item.id !== item.id || ocultas.includes(p)) continue;
     const vai = Math.min(n, PILHA_MAXIMA - p.n);
     p.n += vai;
     n -= vai;
@@ -58,25 +58,72 @@ export function colocar(m: Mochila, { item, n }: Pilha, x: number, y: number): n
 
 export function tirar(m: Mochila, p: PilhaNaGrade): void { m.pilhas = m.pilhas.filter((o) => o !== p); }
 
-/** Muda de lugar dentro da mochila. */
-export function moverPilha(m: Mochila, p: PilhaNaGrade, x: number, y: number): void {
-  if (cabe(m, p.item, x, y, p)) { p.x = x; p.y = y; return; }
-  const alvo = pilhaEm(m, x, y);
-  if (!alvo || alvo === p || alvo.item.id !== p.item.id) return;
-  p.n = colocar(m, p, x, y);
-  if (p.n === 0) tirar(m, p);
+/** O que acontece ao soltar uma pilha em um espaço, na mesma grade ou em outra. */
+export interface Plano { tipo: 'mover' | 'juntar' | 'trocar'; trocas: { pilha: PilhaNaGrade; x: number; y: number }[] }
+
+/**
+ * Decide se dá para soltar ali (D-184). Sobre itens iguais, junta. Sobre outros, troca de lugar,
+ * desde que todos caibam. Sem plano, a borda fica vermelha e nada acontece.
+ */
+export function planejar(de: Mochila, p: PilhaNaGrade, para: Mochila, x: number, y: number, ocultas: readonly PilhaNaGrade[] = []): Plano | undefined {
+  const { item } = p;
+  if (x < 0 || y < 0 || x + item.largura > para.largura || y + item.altura > para.altura) return undefined;
+  const bate = (a: Item, ax: number, ay: number, b: Item, bx: number, by: number) =>
+    ax < bx + b.largura && bx < ax + a.largura && ay < by + b.altura && by < ay + a.altura;
+  const embaixo = para.pilhas.filter((o) => o !== p && bate(item, x, y, o.item, o.x, o.y));
+  if (!embaixo.length) return { tipo: 'mover', trocas: [] };
+  if (embaixo.some((o) => ocultas.includes(o))) return undefined;
+  if (embaixo.length === 1 && embaixo[0]!.item.id === item.id) {
+    return embaixo[0]!.n < PILHA_MAXIMA ? { tipo: 'juntar', trocas: [{ pilha: embaixo[0]!, x, y }] } : undefined;
+  }
+  // quem estava embaixo vai para o lugar de onde o item saiu: no canto dele ou na mesma posição relativa
+  for (const relativo of embaixo.length === 1 ? [false, true] : [true]) {
+    const trocas = embaixo.map((o) => ({ pilha: o, x: p.x + (relativo ? o.x - x : 0), y: p.y + (relativo ? o.y - y : 0) }));
+    const parados = de.pilhas.filter((o) => o !== p && !embaixo.includes(o));
+    const cabem = trocas.every((t, i) => t.x >= 0 && t.y >= 0 && t.x + t.pilha.item.largura <= de.largura && t.y + t.pilha.item.altura <= de.altura
+      && !parados.some((o) => bate(t.pilha.item, t.x, t.y, o.item, o.x, o.y))
+      && !(de === para && bate(t.pilha.item, t.x, t.y, item, x, y))
+      && !trocas.some((o, k) => k !== i && bate(t.pilha.item, t.x, t.y, o.pilha.item, o.x, o.y)));
+    if (cabem) return { tipo: 'trocar', trocas };
+  }
+  return undefined;
 }
 
-/** Passa os itens para outra grade. Mantém os lugares se der; senão, arruma do maior para o menor. */
+export function executar(plano: Plano, de: Mochila, p: PilhaNaGrade, para: Mochila, x: number, y: number): void {
+  if (plano.tipo === 'juntar') {
+    const alvo = plano.trocas[0]!.pilha;
+    const vai = Math.min(p.n, PILHA_MAXIMA - alvo.n);
+    alvo.n += vai;
+    p.n -= vai;
+    if (p.n === 0) tirar(de, p);
+    return;
+  }
+  for (const t of plano.trocas) {
+    if (de !== para) { tirar(para, t.pilha); de.pilhas.push(t.pilha); }
+    t.pilha.x = t.x;
+    t.pilha.y = t.y;
+  }
+  if (de !== para) { tirar(de, p); para.pilhas.push(p); }
+  p.x = x;
+  p.y = y;
+}
+
+/** Passa os itens para outra grade. Mantém os lugares se der; senão, arruma. */
 export function trocarGrade(m: Mochila, grade: readonly [number, number]): Mochila | undefined {
   const nova = novaMochila(grade);
   if (m.pilhas.every((p) => p.x + p.item.largura <= nova.largura && p.y + p.item.altura <= nova.altura)) {
     nova.pilhas = m.pilhas.map((p) => ({ ...p }));
     return nova;
   }
-  const area = (p: Pilha) => p.item.largura * p.item.altura;
-  for (const p of [...m.pilhas].sort((a, b) => area(b) - area(a))) if (guardar(nova, p) > 0) return undefined;
-  return nova;
+  return organizar(m.pilhas, grade);
+}
+
+/** Junta os iguais e põe lado a lado, do maior para o menor. */
+export function organizar(pilhas: readonly Pilha[], grade: readonly [number, number]): Mochila | undefined {
+  const nova = novaMochila(grade);
+  const area = ({ item }: Pilha) => item.largura * item.altura;
+  const ordem = [...pilhas].sort((a, b) => area(b) - area(a) || b.item.altura - a.item.altura || a.item.id.localeCompare(b.item.id));
+  return ordem.every((p) => guardar(nova, p) === 0) ? nova : undefined;
 }
 
 export interface Jogador {
@@ -93,18 +140,32 @@ export const novoJogador = (): Jogador => ({
   mochila: novaMochila(GRADE.Kit), naMao: 'corpo', tiros: 0, municao: 0, curativos: 0,
 });
 
-/** Equipa uma peça da mochila. A antiga vai para a mochila ou, sem espaço, é devolvida para ficar no chão (D-173). */
-export function equipar(j: Jogador, p: PilhaNaGrade): { ok: boolean; noChao?: Item } {
+/** A mochila só troca se o que está nela couber na outra. */
+export const podeEquipar = (j: Jogador, grade: Mochila, p: PilhaNaGrade): boolean => {
   const nova = p.item.peca;
-  if (!nova) return { ok: false };
-  const antes = j.mochila;
-  const resto: Mochila = { ...antes, pilhas: antes.pilhas.filter((o) => o !== p).map((o) => ({ ...o })) };
-  if (p.n > 1) resto.pilhas.push({ ...p, n: p.n - 1 });
-  const depois = nova.classe === 'mochila' ? trocarGrade(resto, GRADE[nova.nivel]) : resto;
-  if (!depois) return { ok: false };
+  return !!nova && (nova.classe !== 'mochila' || !!trocarGrade(grade === j.mochila ? semUma(grade, p) : j.mochila, GRADE[nova.nivel]));
+};
+const semUma = (m: Mochila, p: PilhaNaGrade): Mochila =>
+  ({ ...m, pilhas: m.pilhas.flatMap((o) => (o !== p ? [o] : o.n > 1 ? [{ ...o, n: o.n - 1 }] : [])) });
+
+/**
+ * Equipa uma peça da mochila ou de um recipiente. A antiga fica no lugar da nova;
+ * se não der, em outro espaço livre; e, sem nenhum, é devolvida para ficar no chão (D-173).
+ */
+export function equipar(j: Jogador, grade: Mochila, p: PilhaNaGrade, ocultas: readonly PilhaNaGrade[] = []): { ok: boolean; noChao?: Item } {
+  const nova = p.item.peca;
+  if (!nova || !podeEquipar(j, grade, p)) return { ok: false };
   const antiga = j.equipado[nova.classe];
-  j.mochila = depois;
+  let destino = grade;
+  if (nova.classe === 'mochila') {
+    const daMochila = grade === j.mochila;
+    j.mochila = trocarGrade(daMochila ? semUma(grade, p) : j.mochila, GRADE[nova.nivel])!;
+    if (daMochila) destino = j.mochila;
+  }
+  if (destino === grade) { if (p.n > 1) p.n--; else tirar(grade, p); }
   j.equipado[nova.classe] = p.item;
-  if (antiga && guardar(j.mochila, { item: antiga, n: 1 }) > 0) return { ok: true, noChao: antiga };
+  if (!antiga) return { ok: true };
+  if (cabe(destino, antiga, p.x, p.y)) destino.pilhas.push({ item: antiga, n: 1, x: p.x, y: p.y });
+  else if (guardar(destino, { item: antiga, n: 1 }, ocultas) > 0) return { ok: true, noChao: antiga };
   return { ok: true };
 }

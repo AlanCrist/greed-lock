@@ -142,15 +142,20 @@ export class Cenario {
       c.caixa(l, a, d, COR.parede, x, (p.y0 + p.y1) / 2, z, { traco: 0 });
       c.caixa(l + 0.06, 0.1, d + 0.06, COR.ouro, x, ALTURA - 0.05, z, { traco: 0.008 });
       if (p.y0 > 0) continue;
-      c.caixa(l + 0.03, 1, d + 0.03, COR.madeira, x, 0.5, z, { traco: 0 });
-      c.caixa(l + 0.07, 0.12, d + 0.07, COR.escura, x, 0.06, z, { traco: 0 });
-      c.caixa(l + 0.06, 0.06, d + 0.06, COR.ouro, x, 1.03, z, { traco: 0.008 });
-      const aoLongoDeX = l > d;
+      // avança para os lados, e quase nada no comprimento: nos vãos, os batentes o cobrem
+      const deitada = l > d;
+      const forro = (lado: number, ponta: number): [number, number] => (deitada ? [l + ponta, d + lado] : [l + lado, d + ponta]);
+      const [l1, d1] = forro(0.03, 0.01);
+      const [l2, d2] = forro(0.07, 0.024);
+      const [l3, d3] = forro(0.06, 0.018);
+      c.caixa(l1, 1, d1, COR.madeira, x, 0.5, z, { traco: 0 });
+      c.caixa(l2, 0.12, d2, COR.escura, x, 0.06, z, { traco: 0 });
+      c.caixa(l3, 0.06, d3, COR.ouro, x, 1.03, z, { traco: 0.008 });
       const tamanho = Math.max(l, d);
       const n = Math.floor(tamanho / 1.25);
       for (let i = 1; i < n; i++) {
         const s = -tamanho / 2 + (i * tamanho) / n;
-        c.caixa(aoLongoDeX ? 0.03 : l + 0.03, 1.75, aoLongoDeX ? d + 0.03 : 0.03, COR.ouro, x + (aoLongoDeX ? s : 0), 1.98, z + (aoLongoDeX ? 0 : s), { traco: 0 });
+        c.caixa(deitada ? 0.03 : l + 0.03, 1.75, deitada ? d + 0.03 : 0.03, COR.ouro, x + (deitada ? s : 0), 1.98, z + (deitada ? 0 : s), { traco: 0 });
       }
     }
   }

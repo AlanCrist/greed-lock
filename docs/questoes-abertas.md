@@ -25,10 +25,12 @@ As regras da primeira versão estão encerradas (D-139). O visual, o som, os con
 
 ## Melhorias pedidas, ainda por definir
 
-Pedido do autor durante a etapa 2 do protótipo. Nada disto está no jogo.
+Pedidos do autor durante a etapa 2 do protótipo. Nada disto está no jogo.
 
 - **Itens genéricos:** empilham até 99 no mesmo espaço. Uma unidade vale pouco, e 99 valem bastante. É uma exceção à pilha de 3 (D-89).
 - **Móveis de coleta:** estantes, roupeiros e outros. O jogador interage e recebe na hora um loot aleatório, sem abrir a tela do recipiente.
+
+- **Imagens dos itens:** os nomes na mochila e nos recipientes serão trocados por desenhos.
 
 Perguntas a responder:
 
@@ -46,10 +48,9 @@ Perguntas a responder:
 
 Já estão no protótipo, para avaliar jogando:
 
-- **S-94** Vasculhar revela um item a cada 0,6 segundo, e um recipiente vazio também leva esse tempo.
-- **S-95** A primeira expedição tem 18 itens, em 15 recipientes, com até 3 em cada. É o total que o [mapa](mapas/hotel.md) prevê para a entrada inteira.
-- **S-96** Cada equipamento tem nome próprio por nível, como Taco (C), Pé de cabra (B) e Machado (A).
-- **S-97** O minimapa mostra um quarto quando o jogador passa pela porta, e não quando entra, para não denunciar os quartos visitados (D-168).
+- **S-98** O nível C é marrom apagado, com letra branca (D-186).
+- **S-100** Quantidades (D-182, D-183): um item C vem com 1, 2 ou 3 unidades em 25%, 35% e 40% das vezes; um B, em 75%, 20% e 5%. Além dos 18 sorteios da entrada, há 24 só de nível C, e 60% dos C e B repetem algo que já saiu. O loot todo ocupa cerca de 59 espaços, para 30 da mochila inicial. Itens fechados vêm sozinhos.
+- **S-101** Grades (D-180): frigobar e criado-mudo 4×3, balcão 5×4, guarda-roupa 6×4 e carrinho 6×5.
 
 Já aprovadas: S-01 (D-12), S-02 (D-14), S-03 (D-15), S-04 (D-20), S-05 e S-07 (D-34), S-08 (D-48), S-09 (D-49, D-50), S-10 (D-67), S-12 (D-63), S-13 (D-69), S-14 (D-74), S-15 e S-16 (D-85), S-17 (D-87), S-18 (D-86), S-19 (D-91), S-20 (D-95, menos o giro), S-21 (D-92), S-22 (D-93), S-23 e S-24 (D-100), S-25 a S-32 (D-104 a D-106), S-33 e S-36 (D-113), S-34 (D-115), S-35 (D-116), S-37 (D-114), S-38 a S-43 (D-117 a D-122), S-44 a S-46 (D-123 a D-125), S-47 a S-51 (D-128 a D-132), S-53 (D-133), S-54 a S-58 (D-134 a D-138), S-59 (D-140, depois substituída), S-60 a S-62 (D-141 a D-143), S-63 e S-64 (D-144 e D-145), S-66 e S-67 (D-147 e D-148), S-68 (D-150), S-70 a S-72 (D-152 a D-154), S-73 (D-155), S-74 (D-156), S-77 (D-159), S-80 e S-81 (D-161 e D-162), S-83 e S-84 (D-164 e D-165), S-86 (D-167), S-88 (D-168), S-89 a S-91 (D-169, D-171 e D-172), S-92 (D-173), S-93 (D-176).
 

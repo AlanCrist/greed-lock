@@ -14,7 +14,8 @@ export class Entrada {
   ativa = false;
   private agachado = false;
   aoMoverMouse: (dx: number, dy: number) => void = () => {};
-  aoClicar: (botao: number, apertou: boolean) => void = () => {};
+  /** `quando`: hora do clique, e não a de quando o jogo o tratou. */
+  aoClicar: (botao: number, apertou: boolean, quando: number) => void = () => {};
 
   constructor(private alvo: HTMLElement, aoMudar: (ativa: boolean) => void) {
     addEventListener('keydown', (e) => {
@@ -26,8 +27,8 @@ export class Entrada {
     addEventListener('keyup', (e) => this.apertadas.delete(e.code));
     addEventListener('blur', () => this.soltar());
     addEventListener('mousemove', (e) => { if (this.ativa) this.aoMoverMouse(e.movementX, e.movementY); });
-    addEventListener('mousedown', (e) => { if (this.ativa) this.aoClicar(e.button, true); });
-    addEventListener('mouseup', (e) => { if (this.ativa) this.aoClicar(e.button, false); });
+    addEventListener('mousedown', (e) => { if (this.ativa) this.aoClicar(e.button, true, e.timeStamp); });
+    addEventListener('mouseup', (e) => { if (this.ativa) this.aoClicar(e.button, false, e.timeStamp); });
     addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       this.ativa = document.pointerLockElement === alvo;

@@ -3,9 +3,12 @@
 **Situação:** definido.
 
 - A mochila é uma grade, e cada item ocupa um formato (D-24). Encher a mochila obriga a escolher: largar vários itens comuns para caber um raro?
-- Itens iguais empilham, até 3 no mesmo espaço (D-89).
+- Itens iguais empilham, até 3 no mesmo espaço (D-89). Itens C e B podem vir em mais de uma unidade (D-182).
+- O loot de cada lugar usa uma grade igual, de tamanho fixo. Os itens começam cobertos e se revelam um a um (D-180).
 - A mochila equipada define o tamanho da grade (D-44): de 6×5 no kit grátis a 10×7 no nível S+ (D-95), passando por 7×5 (C), 7×6 (B), 8×6 (A) e 9×6 (S) (D-100).
 - Os itens não giram (D-96).
+- Soltar um item sobre outro troca os dois de lugar, se couberem; a borda verde ou vermelha avisa antes (D-184).
+- Arrastar para fora joga o item no limbo, com confirmação (D-185).
 - O tempo continua correndo com ela aberta (D-47). Ela ocupa parte da tela, com o corredor visível, e mostra o valor total e o equipamento em uso (D-169).
 - Equipamento achado no hotel também pode ser levado nela (D-170).
 - A caixa da mesa de coleção não cabe na mochila (D-42).

@@ -62,7 +62,7 @@ São **47 tipos e 199 itens**. Os valores são relativos, para comparar itens en
 |  |  | Bordada | C | 22 |
 |  |  | De seda | B | 80 |
 |  |  | Com as suas iniciais | A | 330 |
-| **Lençol** | 2×2 | Branco | C | 30 |
+| **Lençol** | 2×1 | Branco | C | 30 |
 |  |  | Listrado | C | 35 |
 |  |  | Floral | C | 38 |
 |  |  | De algodão fino | B | 130 |
@@ -72,10 +72,10 @@ São **47 tipos e 199 itens**. Os valores são relativos, para comparar itens en
 |  |  | Bordô | C | 17 |
 |  |  | Com o brasão do hotel | C | 35 |
 |  |  | De linho | B | 95 |
-| **Travesseiro** | 2×2 | De espuma | C | 20 |
+| **Travesseiro** | 2×1 | De espuma | C | 20 |
 |  |  | De plumas | C | 42 |
 |  |  | Com a marca de uma cabeça | B | 120 |
-| **Colcha** | 3×2 | Xadrez | C | 40 |
+| **Colcha** | 2×2 | Xadrez | C | 40 |
 |  |  | De lã cinza | B | 90 |
 |  |  | De retalhos | B | 130 |
 |  |  | Matelassê dourada | A | 460 |
@@ -125,7 +125,7 @@ São **47 tipos e 199 itens**. Os valores são relativos, para comparar itens en
 |  |  | Bilíngue | C | 18 |
 |  |  | De latão | B | 100 |
 |  |  | "Por favor, perturbe" | A | 350 |
-| **Abajur** | 2×2 | De cúpula bege | C | 40 |
+| **Abajur** | 1×2 | De cúpula bege | C | 40 |
 |  |  | De cúpula verde | B | 90 |
 |  |  | De vitral | B | 180 |
 |  |  | De vitral com libélulas | A | 520 |
@@ -202,7 +202,7 @@ São **47 tipos e 199 itens**. Os valores são relativos, para comparar itens en
 |  |  | De cristal | B | 92 |
 |  |  | Vermelha | B | 128 |
 |  |  | Rubi do salão | A | 430 |
-| **Bule** | 2×2 | Esmaltado | C | 34 |
+| **Bule** | 1×1 | Esmaltado | C | 34 |
 |  |  | De porcelana | B | 135 |
 |  |  | De prata | A | 490 |
 | **Castiçal** | 1×3 | De ferro | C | 40 |
@@ -243,17 +243,17 @@ Podem ser vendidos como estão ou abertos com ferramenta ou tempo. Abrir nunca r
 |  |  | De couro vermelho | B | 185 |
 |  |  | Rígida prateada | A | 500 |
 |  |  | De etiqueta em branco | S | 4000 |
-| **Frasqueira** | 2×2 | Xadrez | B | 120 |
+| **Frasqueira** | 2×1 | Xadrez | B | 120 |
 |  |  | De couro | A | 450 |
 |  |  | De laca | S | 3200 |
 | **Carta** | 1×1 | Envelope branco | C | 20 |
 |  |  | Envelope azul | C | 28 |
 |  |  | Com lacre vermelho | B | 100 |
 |  |  | Endereçada a você | A | 360 |
-| **Bolsa** | 2×2 | De pano | C | 30 |
+| **Bolsa** | 2×1 | De pano | C | 30 |
 |  |  | De noite | B | 140 |
 |  |  | De noite com pedrarias | A | 430 |
-| **Embrulho de presente** | 2×2 | Listrado | C | 32 |
+| **Embrulho de presente** | 1×1 | Listrado | C | 32 |
 |  |  | Estampado | B | 88 |
 |  |  | De laço dourado | A | 380 |
 | **Baú de viagem** | 3×3 | De madeira | A | 550 |

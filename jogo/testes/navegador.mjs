@@ -103,7 +103,8 @@ try {
   confere('entrou no 101', (await quarto(101)).dentro);
   await foto('8-quarto');
   await poe(-3.2, -4.2, -Math.PI / 2);
-  await segura('KeyW', 1300);
+  await segura('KeyW', 1600);
+  await p.waitForFunction(() => !greedlock.jogo.quartos[0].dentro, { timeout: 3000 }).catch(() => {});
   const fora = await quarto(101);
   confere('saiu e a visita contou', !fora.dentro && fora.visitas === 1, JSON.stringify(fora));
   await poe(-1.2, -4.2, Math.PI / 2);
@@ -128,52 +129,71 @@ try {
   }
 
   if (roda('loot')) {
+    // espera o painel mudar, e não um tempo fixo: um quadro lento atrasa tudo
+    const tecla = async (t) => {
+      const antes = await p.evaluate(() => greedlock.jogo.painelAberto);
+      await p.keyboard.press(t);
+      await p.waitForFunction((a) => greedlock.jogo.painelAberto !== a, { timeout: 4000 }, antes);
+      await espera(100);
+    };
     const estado = () => p.evaluate(() => { const j = greedlock.jogo; return {
-      painel: j.painelAberto, aberto: j.aberto?.tipo, naoVistos: j.aberto ? j.aberto.itens.length - Math.floor(j.aberto.visto) : 0, noRecipiente: j.aberto?.itens.length,
+      painel: j.painelAberto, aberto: j.aberto?.tipo, naoVistos: j.aberto?.ocultos.length, noRecipiente: j.aberto?.grade.pilhas.length,
       pilhas: j.jogador.mochila.pilhas.map((q) => [q.item.id, q.n, q.x, q.y]), grade: [j.jogador.mochila.largura, j.jogador.mochila.altura],
-      corpo: j.jogador.equipado.corpo.nivel, fogo: j.jogador.equipado.fogo?.nivel, chao: j.recipientes.filter((q) => q.tipo === 'chao').map((q) => q.itens.length), aviso: j.aviso.texto }; });
+      corpo: j.jogador.equipado.corpo.nivel, fogo: j.jogador.equipado.fogo?.nivel, chao: j.recipientes.filter((q) => q.tipo === 'chao').map((q) => q.grade.pilhas.length), aviso: j.aviso.texto }; });
     // o cursor do jogo é desenhado: o teste o põe no lugar e aperta o botão de verdade
     const aponta = (seletor, fx = 0.5, fy = 0.5) => p.evaluate((s, fx, fy) => {
       const b = document.querySelector(s).getBoundingClientRect();
       greedlock.jogo.painel.apontar(b.left + b.width * fx, b.top + b.height * fy);
     }, seletor, fx, fy);
-    const casa = async (x, y) => { const [l, a] = (await estado()).grade; await aponta('#grade', (x + 0.5) / l, (y + 0.5) / a); };
+    const casa = async (x, y) => { const [l, a] = (await estado()).grade; await aponta('#grade-mochila', (x + 0.5) / l, (y + 0.5) / a); };
+    const la = async (x, y) => { const [l, a] = await p.evaluate(() => [greedlock.jogo.aberto.grade.largura, greedlock.jogo.aberto.grade.altura]); await aponta('#grade-recipiente', (x + 0.5) / l, (y + 0.5) / a); };
+    const primeiro = () => p.evaluate(() => { const q = greedlock.jogo.aberto.grade.pilhas[0]; return [q.x, q.y]; });
+    const pronto = () => p.waitForFunction(() => greedlock.jogo.aberto?.conferido, { timeout: 8000 });
     const clica = async (button = 'left') => { await p.mouse.down({ button }); await espera(60); await p.mouse.up({ button }); await espera(120); };
+    const duplo = async () => { for (let i = 0; i < 2; i++) { await p.mouse.down(); await p.mouse.up(); } await espera(150); };
     const arrasta = async (de, para) => { await de(); await p.mouse.down(); await espera(60); await para(); await espera(120); await p.mouse.up(); await espera(120); };
 
     // conteúdo conhecido no guarda-roupa do 101
     await p.evaluate(async () => {
       const { CATALOGO, peca } = await import('/src/regras/itens.ts');
-      const i = (id) => ({ item: CATALOGO.find((c) => c.id === id), n: 1 });
+      const i = (id) => CATALOGO.find((c) => c.id === id);
       const j = greedlock.jogo;
-      j.recipientes.find((q) => q.tipo === 'guardaRoupa' && q.quarto === 101).itens = [i('Roupão/De seda do proprietário'), i('Toalha/Branca'), { item: peca('corpo', 'A'), n: 1 }];
-      j.recipientes.find((q) => q.tipo === 'criadoMudo' && q.quarto === 101).itens = [i('Joia esquecida/Tiara da última festa'), { item: peca('mochila', 'B'), n: 1 }, { item: peca('fogo', 'C'), n: 1 }];
-      j.recipientes.find((q) => q.tipo === 'frigobar' && q.quarto === 101).itens = [];
+      const enche = (tipo, itens) => {
+        const q = j.recipientes.find((o) => o.tipo === tipo && o.quarto === 101);
+        q.grade.pilhas = itens.map(([item, x, y, n = 1]) => ({ item, n, x, y }));
+        q.ocultos = [...q.grade.pilhas];
+      };
+      enche('guardaRoupa', [[i('Roupão/De seda do proprietário'), 0, 0], [i('Toalha/Branca'), 3, 0, 2], [peca('corpo', 'A'), 5, 1]]);
+      enche('criadoMudo', [[i('Joia esquecida/Tiara da última festa'), 0, 0], [peca('mochila', 'B'), 1, 0], [peca('fogo', 'C'), 0, 2]]);
+      enche('frigobar', []);
       j.quartos[0].aberta = true;
     });
     await foto('20-hud');
     await poe(-4.6, -2.7, Math.PI);
     confere('aparece o convite de vasculhar', (await p.$eval('#acao', (e) => e.textContent)).includes('Vasculhar: Guarda-roupa'));
-    await p.keyboard.press('KeyE'); await espera(250);
+    await tecla('KeyE'); await espera(250);
     let e = await estado();
-    confere('E abre, e os itens ainda não aparecem', e.painel && e.aberto === 'guardaRoupa' && e.naoVistos > 0);
-    await p.waitForFunction(() => greedlock.jogo.aberto.visto >= 3, { timeout: 8000 });
-    await espera(150);
-    confere('os três itens aparecem', (await p.$$('#achados li')).length === 3);
-    await aponta('[data-achado="0"]'); await espera(100);
+    confere('E abre, e os itens ficam cobertos', e.painel && e.aberto === 'guardaRoupa' && e.naoVistos > 0 && (await p.$$('.oculto')).length > 0);
+    await foto('28-vasculhando');
+    await la(5, 2); await duplo();
+    confere('não dá para pegar um item coberto', (await estado()).pilhas.length === 0);
+    await pronto(); await espera(150);
+    confere('os três itens aparecem', (await p.$$('.oculto')).length === 0 && (await p.$$('#achados .item')).length === 3);
+    await la(0, 0); await clica(); await espera(500);
+    confere('um clique só não pega', (await estado()).noRecipiente === 3);
     await foto('21-guarda-roupa');
-    await clica();
+    await duplo();
     e = await estado();
-    confere('clicar pega', e.pilhas.length === 1 && e.noRecipiente === 2, JSON.stringify(e.pilhas));
-    await arrasta(() => aponta('[data-achado="0"]'), () => casa(3, 4));
+    confere('duplo clique pega', e.pilhas.length === 1 && e.noRecipiente === 2, JSON.stringify(e.pilhas));
+    await arrasta(() => la(3, 0), () => casa(3, 4));
     e = await estado();
     confere('arrastar põe no espaço escolhido', e.pilhas.some((q) => q[0] === 'Toalha/Branca' && q[2] === 3 && q[3] === 4), JSON.stringify(e.pilhas));
-    await aponta('[data-achado="0"]'); await clica();
+    await la(5, 1); await duplo();
     await arrasta(() => casa(1, 1), () => casa(5, 1));
     e = await estado();
     confere('arrastar muda de lugar dentro da mochila', e.pilhas.some((q) => q[0].startsWith('Roupão') && q[2] === 4 && q[3] === 0), JSON.stringify(e.pilhas));
     const arma = e.pilhas.find((q) => q[0] === 'peca/corpo/A');
-    await casa(arma[2], arma[3]); await clica(); await clica();
+    await casa(arma[2], arma[3]); await duplo();
     e = await estado();
     confere('duplo clique equipa, e a antiga volta para a mochila', e.corpo === 'A' && e.pilhas.some((q) => q[0] === 'peca/corpo/Kit'));
     const velha = e.pilhas.find((q) => q[0] === 'peca/corpo/Kit');
@@ -183,40 +203,85 @@ try {
     confere('afastar-se fecha o painel', !(await estado()).painel);
 
     await poe(-5.8, -4.5, Math.PI / 2);
-    await p.keyboard.press('KeyE');
-    await p.waitForFunction(() => greedlock.jogo.aberto?.visto >= 3, { timeout: 8000 });
-    for (let i = 0; i < 3; i++) { await espera(150); await aponta('[data-achado="0"]'); await clica(); }
+    await tecla('KeyE');
+    await pronto();
+    for (let i = 0; i < 3; i++) { await espera(150); await la(...await primeiro()); await duplo(); }
     e = await estado();
     const nova = e.pilhas.find((q) => q[0] === 'peca/mochila/B');
-    await arrasta(() => casa(nova[2], nova[3]), () => aponta('#equipado'));
+    await arrasta(() => casa(nova[2], nova[3]), () => aponta('[data-classe="mochila"]'));
     e = await estado();
     confere('a mochila achada aumenta a grade', e.grade.join() === '7,6', e.grade.join('×'));
     const fogo = e.pilhas.find((q) => q[0] === 'peca/fogo/C');
-    await casa(fogo[2], fogo[3]); await clica(); await clica();
+    await casa(fogo[2], fogo[3]); await duplo();
     await p.keyboard.press('Digit2');
     confere('2 escolhe a arma de fogo achada', (await estado()).fogo === 'C' && await p.waitForFunction(() => document.querySelector('#arma').textContent.includes('0 / 0'), { timeout: 4000 }).then(() => true, () => false), JSON.stringify(await p.$eval('#arma', (x) => x.textContent)));
     await casa(0, 0); await foto('22-mochila-cheia');
-    await p.keyboard.press('KeyE'); await espera(200);
+    // loot, mochila e equipamento com conteúdo conhecido, para arrastar
+    await tecla('KeyE');
+    await p.evaluate(async () => {
+      const { CATALOGO, peca } = await import('/src/regras/itens.ts');
+      const i = (id) => CATALOGO.find((c) => c.id === id);
+      const m = greedlock.jogo.jogador.mochila;
+      m.pilhas = [{ item: i('Roupão/Branco'), n: 1, x: 0, y: 0 }, { item: i('Sabonete/Lavanda'), n: 2, x: 3, y: 0 }, { item: i('Sabonete/Rosas'), n: 1, x: 4, y: 1 }, { item: peca('corpo', 'C'), n: 1, x: 6, y: 0 }];
+      const g = greedlock.jogo.recipientes.find((q) => q.tipo === 'criadoMudo' && q.quarto === 101).grade;
+      g.pilhas = [{ item: i('Rádio/De madeira'), n: 1, x: 0, y: 0 }, { item: peca('protecao', 'B'), n: 1, x: 2, y: 0 }];
+    });
+    await tecla('KeyE');
+    const onde = async (id) => (await estado()).pilhas.find((q) => q[0] === id)?.slice(1).join();
+    const borda = () => p.$eval('#fantasma', (x) => x.style.borderColor);
+    await casa(0, 0); await p.mouse.down(); await casa(3, 0); await espera(200);
+    confere('borda verde quando cabe', (await borda()) === 'rgb(61, 220, 104)', await borda());
+    await foto('29-verde');
+    await p.mouse.up(); await espera(150);
+    confere('sobrepor troca os itens de lugar', (await onde('Roupão/Branco')) === '1,3,0' && (await onde('Sabonete/Lavanda')) === '2,0,0' && (await onde('Sabonete/Rosas')) === '1,1,1');
+    await casa(0, 0); await p.mouse.down(); await casa(3, 0); await espera(200);
+    confere('borda vermelha quando não cabe', (await borda()) === 'rgb(255, 59, 59)', await borda());
+    await foto('30-vermelho');
+    await p.mouse.up(); await espera(150);
+    confere('no vermelho nada acontece', (await onde('Sabonete/Lavanda')) === '2,0,0' && (await onde('Roupão/Branco')) === '1,3,0');
+    const usa = (c) => p.evaluate((c) => greedlock.jogo.jogador.equipado[c].nivel, c);
+    await arrasta(() => casa(6, 1), () => aponta('[data-classe="corpo"]'));
+    confere('arrastar sobre o equipado troca', (await usa('corpo')) === 'C' && (await onde('peca/corpo/A')) === '1,6,0');
+    await arrasta(() => aponta('[data-classe="corpo"]'), () => casa(6, 1));
+    confere('arrastar o equipado sobre outro também troca', (await usa('corpo')) === 'A' && (await onde('peca/corpo/C')) === '1,6,0');
+    await arrasta(() => la(2, 0), () => aponta('[data-classe="protecao"]'));
+    confere('troca direto do loot para o corpo', (await usa('protecao')) === 'B' && (await estado()).noRecipiente === 2);
+    const fora = () => p.evaluate(() => greedlock.jogo.painel.apontar(innerWidth * 0.36, 30));
+    const certeza = (tem) => p.waitForFunction((t) => !!document.querySelector('#certeza') === t, { timeout: 4000 }, tem).then(() => true, () => false);
+    const responde = async (qual) => { await certeza(true); await aponta(`[data-resposta="${qual}"]`); await clica(); return certeza(false); };
+    await arrasta(() => casa(1, 1), fora);
+    confere('fora dos quadros pede confirmação', (await certeza(true)) && (await onde('Sabonete/Rosas')) === '1,1,1');
+    await foto('31-limbo');
+    await responde('nao'); await casa(1, 1); await p.mouse.down(); await casa(2, 2);
+    const peso = await p.evaluate(() => new Promise((fim) => { const t = []; let u = performance.now(); const f = () => { const n = performance.now(); t.push(n - u); u = n; if (t.length < 90) requestAnimationFrame(f); else fim(t.reduce((a, b) => a + b) / t.length); }; requestAnimationFrame(f); }));
+    console.log(`      arrastando: ${peso.toFixed(1)} ms por quadro`);
+    await fora(); await espera(100); await p.mouse.up();
+    confere('cancelar mantém o item', (await responde('nao')) && (await onde('Sabonete/Rosas')) === '1,1,1');
+    await arrasta(() => casa(1, 1), fora); await responde('sim');
+    confere('confirmar joga no limbo', (await onde('Sabonete/Rosas')) === undefined && (await estado()).chao.length === 0);
+    await arrasta(() => la(0, 0), fora); await responde('sim');
+    confere('do loot também vai para o limbo', (await estado()).noRecipiente === 1);
+    await tecla('KeyE');
 
     await poe(-5.9, -1.95, Math.PI / 2 + 0.3);
-    await p.keyboard.press('KeyE'); await espera(900);
+    await tecla('KeyE'); await pronto(); await espera(150);
     confere('frigobar vazio avisa', (await p.$eval('#achados', (x) => x.textContent)).includes('Vazio'));
     await foto('23-frigobar');
-    await p.keyboard.press('Tab'); await espera(200);
+    await tecla('Tab'); await espera(200);
 
     await poe(-4, -4.6, Math.PI / 2);
-    await p.keyboard.press('Tab'); await espera(200);
+    await tecla('Tab'); await espera(200);
     const alguma = (await estado()).pilhas[0];
     await casa(alguma[2], alguma[3]); await clica('right');
-    await p.keyboard.press('Tab'); await espera(400);
+    await tecla('Tab'); await espera(400);
     confere('largar deixa um monte no chão', (await estado()).chao.join() === '1');
     await poe(-3.3, -4.6, Math.PI / 2); await foto('24-chao');
-    await p.keyboard.press('KeyE'); await espera(300);
-    await aponta('[data-achado="0"]'); await clica(); await p.keyboard.press('KeyE'); await espera(300);
+    await tecla('KeyE'); await espera(300);
+    await la(...await primeiro()); await duplo(); await tecla('KeyE'); await espera(300);
     confere('pegar de volta some com o monte', (await estado()).chao.length === 0);
 
-    await poe(-3.7, 4, Math.PI / 2 ); await p.keyboard.press('KeyE'); await espera(700); await foto('25-balcao'); await p.keyboard.press('KeyE');
-    await poe(-3.9, 7.7, 2 ); await p.keyboard.press('KeyE'); await espera(700); await foto('26-carrinho'); await p.keyboard.press('KeyE');
+    await poe(-3.7, 4, Math.PI / 2 ); await tecla('KeyE'); await espera(700); await foto('25-balcao'); await tecla('KeyE');
+    await poe(-3.9, 7.7, 2 ); await tecla('KeyE'); await espera(700); await foto('26-carrinho'); await tecla('KeyE');
     await poe(0, -5, 0); await p.keyboard.press('KeyM'); await espera(300); await foto('27-mapa'); await p.keyboard.press('KeyM');
   }
 

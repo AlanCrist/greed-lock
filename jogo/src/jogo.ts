@@ -4,10 +4,10 @@ import { Painel } from './interface/painel';
 import { explorar } from './regras/exploracao';
 import { distanciaDaCaixa, type Caixa } from './regras/geometria';
 import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, CORREDOR, INICIO, PISO_E_TETO, SAGUAO, areaEm } from './regras/mapa';
-import { colocar, equipar, guardar, moverPilha, novoJogador, tirar, type Pilha, type PilhaNaGrade } from './regras/mochila';
+import { equipar, executar, guardar, novoJogador, planejar, podeEquipar, tirar, type Mochila, type Pilha, type PilhaNaGrade, type Plano } from './regras/mochila';
 import { barulho, mover, novoCorpo, rapidez } from './regras/movimento';
 import { atualizarQuartos, novosQuartos, portaPerto, portasFechadas, usarPorta, type EstadoDoQuarto, type Evento } from './regras/quartos';
-import { ALCANCE_DO_RECIPIENTE, NOMES, devolver, espalharLoot, largar, novosRecipientes, recipientePerto, retirar, sorteio, vasculhar, vistos, type Recipiente } from './regras/recipientes';
+import { ALCANCE_DO_RECIPIENTE, NOMES, devolver, espalharLoot, largar, novosRecipientes, recipientePerto, sorteio, vasculhar, visivel, type Recipiente } from './regras/recipientes';
 import type { Som } from './som';
 import { CameraDoOmbro } from './visual/camera';
 import { Cenario } from './visual/cenario';
@@ -18,6 +18,8 @@ const PASSO = 1 / 60;
 const FIXOS: Caixa[] = [...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS];
 /** Móveis baixos não empurram a câmera. */
 const DA_CAMERA: Caixa[] = [...CAIXAS_DAS_PAREDES, ...PISO_E_TETO, ...CAIXAS_DOS_MOVEIS.filter((m) => m.y1 > 1.5)];
+/** Onde um item pode estar com o painel aberto. */
+export type Lado = 'mochila' | 'recipiente';
 type Alvo = { porta: EstadoDoQuarto; recipiente?: undefined } | { porta?: undefined; recipiente: Recipiente };
 
 export class Jogo {
@@ -34,6 +36,8 @@ export class Jogo {
   painelAberto = false;
   mapaGrande = false;
   aberto: Recipiente | undefined;
+  /** Último item que apareceu, para a animação. */
+  revelado: { pilha: PilhaNaGrade; quando: number } | undefined;
   aviso = { texto: '', ate: 0 };
   /** Sobe quando a mochila ou um recipiente muda: diz à interface quando redesenhar. */
   versao = 0;
@@ -48,7 +52,7 @@ export class Jogo {
     espalharLoot(this.recipientes, sorteio(semente));
     this.cena.add(this.cenario.grupo, this.personagem.grupo);
     entrada.aoMoverMouse = (dx, dy) => { if (this.painelAberto) this.painel.mover(dx, dy); else this.ombro.olhar(dx, dy); };
-    entrada.aoClicar = (botao, apertou) => { if (this.painelAberto) this.painel.botao(botao, apertou); };
+    entrada.aoClicar = (botao, apertou, quando) => { if (this.painelAberto) this.painel.botao(botao, apertou, quando); };
   }
 
   private alvo(): Alvo | undefined {
@@ -97,7 +101,12 @@ export class Jogo {
     const r = this.aberto;
     if (!r) return;
     if (r.area !== areaEm(this.corpo)?.id || distanciaDaCaixa(this.corpo, r.caixa) > ALCANCE_DO_RECIPIENTE + 0.3) this.fechar();
-    else if (vasculhar(r, PASSO) && r.itens.length) this.som.achado(this.corpo.x, this.corpo.z);
+    else {
+      const pilha = vasculhar(r, PASSO);
+      if (!pilha) return;
+      this.revelado = { pilha, quando: performance.now() };
+      this.som.revelar(pilha.item.nivel);
+    }
   }
 
   usar(): void {
@@ -122,40 +131,62 @@ export class Jogo {
     this.limparChao();
   }
 
-  /** Do recipiente para a mochila: no espaço escolhido ou no primeiro livre. */
-  pegar(p: Pilha, onde?: { x: number; y: number }): void {
+  grade(lado: Lado): Mochila | undefined { return lado === 'mochila' ? this.jogador.mochila : this.aberto?.grade; }
+
+  /** Do recipiente para o primeiro espaço livre da mochila. */
+  pegar(p: PilhaNaGrade): void {
     const r = this.aberto;
-    if (!r || !vistos(r).includes(p)) return;
-    const { mochila } = this.jogador;
-    const sobrou = onde ? colocar(mochila, p, onde.x, onde.y) : guardar(mochila, p);
-    if (sobrou === p.n) { this.avisar(onde ? 'Não cabe aí' : 'Não cabe na mochila'); return; }
-    if (sobrou) p.n = sobrou; else retirar(r, p);
+    if (!r || !visivel(r, p)) return;
+    const sobrou = guardar(this.jogador.mochila, p);
+    if (sobrou === p.n) { this.avisar('Não cabe na mochila'); return; }
+    if (sobrou) p.n = sobrou; else tirar(r.grade, p);
     this.mudou();
   }
 
-  arrumar(p: PilhaNaGrade, x: number, y: number): void { moverPilha(this.jogador.mochila, p, x, y); this.mudou(); }
+  /** O que aconteceria ao soltar ali: é o que define a borda verde ou vermelha (D-184). */
+  planejar(de: Lado, p: PilhaNaGrade, para: Lado, x: number, y: number): Plano | undefined {
+    const a = this.grade(de);
+    const b = this.grade(para);
+    return a && b && planejar(a, p, b, x, y, para === 'recipiente' ? this.aberto!.ocultos : []);
+  }
+  soltar(plano: Plano, de: Lado, p: PilhaNaGrade, para: Lado, x: number, y: number): void {
+    executar(plano, this.grade(de)!, p, this.grade(para)!, x, y);
+    this.mudou();
+  }
 
-  /** Da mochila para o recipiente aberto ou para o chão. */
+  /** Da mochila para o recipiente aberto, se couber, ou para o chão. */
   tirarDaMochila(p: PilhaNaGrade): void {
-    tirar(this.jogador.mochila, p);
-    this.deixar({ item: p.item, n: p.n });
+    const sobrou = this.aberto ? devolver(this.aberto, p) : (largar(this.recipientes, this.corpo, p), 0);
+    if (sobrou === p.n) { this.avisar('Não cabe nesse lugar'); return; }
+    if (sobrou) p.n = sobrou; else tirar(this.jogador.mochila, p);
     this.mudou();
   }
 
-  equiparPeca(p: PilhaNaGrade): void {
-    const { ok, noChao } = equipar(this.jogador, p);
+  /** Joga no limbo: o item deixa de existir (D-185). Quem chama já confirmou com o jogador. */
+  destruir(de: Lado, p: PilhaNaGrade): void {
+    const g = this.grade(de);
+    if (!g?.pilhas.includes(p)) return;
+    tirar(g, p);
+    this.mudou();
+  }
+
+  podeEquipar(de: Lado, p: PilhaNaGrade): boolean { const g = this.grade(de); return !!g && podeEquipar(this.jogador, g, p); }
+  equiparPeca(de: Lado, p: PilhaNaGrade): void {
+    const g = this.grade(de);
+    if (!g) return;
+    const { ok, noChao } = equipar(this.jogador, g, p, this.aberto?.ocultos);
     if (!ok) { this.avisar('Os itens não cabem nessa mochila'); return; }
     if (noChao) { this.deixar({ item: noChao, n: 1 }); this.avisar(`${noChao.tipo}: sem espaço, ficou para trás`); }
     this.mudou();
   }
 
-  private deixar(p: Pilha): void { if (this.aberto) devolver(this.aberto, p); else largar(this.recipientes, this.corpo, p); }
+  private deixar(p: Pilha): void { if (!this.aberto || devolver(this.aberto, p) > 0) largar(this.recipientes, this.corpo, p); }
   private mudou(): void { this.versao++; this.som.item(this.corpo.x, this.corpo.z); }
   private avisar(texto: string): void { this.aviso = { texto, ate: performance.now() + 1800 }; }
   private limparChao(): void {
     for (let i = this.recipientes.length - 1; i >= 0; i--) {
       const r = this.recipientes[i]!;
-      if (r.tipo === 'chao' && r.itens.length === 0) this.recipientes.splice(i, 1);
+      if (r.tipo === 'chao' && r.grade.pilhas.length === 0) this.recipientes.splice(i, 1);
     }
   }
 

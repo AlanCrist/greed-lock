@@ -26,9 +26,9 @@ Por item encontrado, base aprovada para teste (D-85):
 
 | C | B | A | S | S+ |
 |---|---|---|---|---|
-| Cinza | Verde | Azul | Roxo | Dourado |
+| Marrom apagado | Verde | Azul | Roxo | Dourado |
 
-(D-78)
+(D-78, D-186)
 
 ## Quartos com chave e cofres
 

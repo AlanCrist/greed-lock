@@ -1,5 +1,6 @@
 import type { Camera, Vector3Like } from 'three';
 import { Vector3 } from 'three';
+import type { Item } from './regras/itens';
 
 /** Som direcional (D-154), ainda sem arquivos: ruídos curtos, filtrados por tipo. */
 export class Som {
@@ -30,7 +31,33 @@ export class Som {
   }
   passo(x: number, z: number, barulho: number): void { this.tocar(x, 0, z, 0.15 + barulho * 0.7, 420, 0.13); }
   item(x: number, z: number): void { this.tocar(x, 1, z, 0.35, 1500, 0.09); }
-  achado(x: number, z: number): void { this.tocar(x, 1, z, 0.25, 700, 0.12); }
+  /** Um som por nível: quanto mais raro, mais notas e mais longo. Não tem direção: é um aviso para o jogador. */
+  revelar(nivel: Item['nivel']): void {
+    const notas: Record<Item['nivel'], number[]> = {
+      Kit: [220], C: [262], B: [392, 494], A: [440, 554, 659], S: [523, 659, 784, 1047], 'S+': [523, 659, 784, 1047, 1319, 1568],
+    };
+    const raro = nivel === 'S' || nivel === 'S+';
+    const intervalo = nivel === 'S+' ? 0.11 : 0.075;
+    notas[nivel].forEach((f, i, todas) => {
+      const ultima = i === todas.length - 1;
+      this.nota(f, i * intervalo, raro && ultima ? 1.6 : 0.22, raro ? 0.16 : 0.1);
+      if (nivel === 'S+') this.nota(f / 2, i * intervalo, ultima ? 1.8 : 0.3, 0.1);
+    });
+    if (nivel === 'S+') for (const f of [1047, 1319, 1568, 2093]) this.nota(f, 0.72, 2, 0.06);
+  }
+  private nota(frequencia: number, atraso: number, duracao: number, volume: number): void {
+    const { ctx } = this;
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + atraso;
+    const o = new OscillatorNode(ctx, { type: 'triangle', frequency: frequencia });
+    const g = new GainNode(ctx, { gain: 0 });
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + duracao);
+  }
   porta(x: number, z: number, abrindo: boolean): void {
     this.tocar(x, 1, z, 0.8, abrindo ? 900 : 300, abrindo ? 0.3 : 0.16);
   }

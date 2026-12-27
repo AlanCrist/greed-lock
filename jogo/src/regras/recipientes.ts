@@ -1,7 +1,7 @@
 import { caixa, distanciaDaCaixa, type Caixa, type Ponto } from './geometria';
 import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, peca, type Item, type Nivel } from './itens';
 import { MOVEIS, areaEm, type Movel } from './mapa';
-import type { Pilha } from './mochila';
+import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
 export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'chao';
 export const NOMES: Record<TipoDeRecipiente, string> = {
@@ -20,7 +20,19 @@ export const CHANCES: Record<Nivel, number> = { C: 55, B: 28, A: 12, S: 4, 'S+':
 export const CHANCE_DE_PECA = 0.06;
 const NIVEL_DA_PECA = { C: 75, B: 22, A: 3 };
 export const ITENS_NA_ENTRADA = 18;
-const LUGARES = 3;
+/** Itens C a mais, para empilhar e encher a mochila sem mexer nas chances dos raros (D-182). */
+export const COMUNS_A_MAIS = 24;
+const LUGARES = 6;
+/** Itens comuns vêm em mais de uma unidade, para empilhar (D-182). Chance de 1, 2 ou 3. */
+export const QUANTIDADE = { C: { '1': 25, '2': 35, '3': 40 }, B: { '1': 75, '2': 20, '3': 5 } };
+/** Chance de repetir um item C ou B que já saiu nesta expedição (D-182). */
+export const CHANCE_DE_REPETIR = 0.6;
+/** Quando repete, a chance de sair junto do igual, e não em outro lugar. */
+const CHANCE_DE_VIR_JUNTO = 0.6;
+/** Tamanho fixo da grade de cada lugar (D-180). A do chão cresce se precisar. */
+export const GRADES: Record<TipoDeRecipiente, [number, number]> = {
+  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], chao: [6, 4],
+};
 
 export const ALCANCE_DO_RECIPIENTE = 1;
 /** Segundos para reconhecer cada item: vasculhar custa tempo, e o tempo corre (D-47). */
@@ -28,9 +40,13 @@ export const TEMPO_POR_ITEM = 0.6;
 
 export interface Recipiente {
   id: number; tipo: TipoDeRecipiente; caixa: Caixa; area: string; quarto?: number;
-  itens: Pilha[];
-  /** Quantos itens já foram reconhecidos, com a fração do próximo. */
-  visto: number; aberto: boolean;
+  grade: Mochila;
+  /** Itens ainda não reconhecidos, na ordem em que vão aparecer. */
+  ocultos: PilhaNaGrade[];
+  /** Fração já vasculhada do próximo item. */
+  progresso: number;
+  /** Um lugar vazio também leva o tempo de um item até o jogador ter certeza. */
+  conferido: boolean; aberto: boolean;
 }
 
 export type Sorteio = () => number;
@@ -55,7 +71,7 @@ function porPeso<K extends string>(r: Sorteio, pesos: Record<K, number>): K {
 const guarda = (m: Movel): m is Movel & { tipo: keyof typeof TEMAS } => m.tipo in TEMAS;
 export const novosRecipientes = (): Recipiente[] => MOVEIS.filter(guarda).map((m, id) => ({
   id, tipo: m.tipo, caixa: caixa(m.x, m.z, m.largura, m.profundidade, m.altura), area: areaEm(m)!.id,
-  ...(m.quarto === undefined ? {} : { quarto: m.quarto }), itens: [], visto: 0, aberto: false,
+  ...(m.quarto === undefined ? {} : { quarto: m.quarto }), grade: novaMochila(GRADES[m.tipo]), ocultos: [], progresso: 0, conferido: false, aberto: false,
 }));
 
 export const itensDoTema = (tipo: keyof typeof TEMAS): Item[] =>
@@ -63,22 +79,51 @@ export const itensDoTema = (tipo: keyof typeof TEMAS): Item[] =>
 const POR_TEMA = Object.fromEntries((Object.keys(TEMAS) as (keyof typeof TEMAS)[]).map((t) =>
   [t, Object.fromEntries(NIVEIS.map((n) => [n, itensDoTema(t).filter((i) => i.nivel === n)]))])) as Record<keyof typeof TEMAS, Record<Nivel, Item[]>>;
 
+/** Guarda ainda oculto, com os iguais juntos e a grade arrumada (D-183). Falso se não couber. */
+export function esconder(r: Recipiente, p: Pilha): boolean {
+  const nova = organizar([...r.grade.pilhas, p], GRADES[r.tipo]);
+  if (!nova) return false;
+  r.grade = nova;
+  r.ocultos = [...nova.pilhas].sort((a, b) => a.y - b.y || a.x - b.x);
+  return true;
+}
+
 /** O nível sai primeiro, e só depois o recipiente que pode ter aquele nível: assim as chances da D-85 valem no total. */
-export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITENS_NA_ENTRADA): void {
+export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITENS_NA_ENTRADA, aMais = COMUNS_A_MAIS): void {
   const vagas = rs.filter((x) => x.tipo !== 'chao');
-  for (let i = 0; i < total; i++) {
-    const livres = vagas.filter((x) => x.itens.length < LUGARES);
-    if (r() < CHANCE_DE_PECA) {
+  const jaSairam: Item[] = [];
+  for (let i = 0; i < total + aMais; i++) {
+    const extra = i >= total;
+    const livres = vagas.filter((x) => x.grade.pilhas.length < LUGARES);
+    if (!extra && r() < CHANCE_DE_PECA) {
+      const item = peca(um(r, ORDEM_DAS_CLASSES), porPeso(r, NIVEL_DA_PECA));
       const onde = livres.filter((x) => x.tipo !== 'frigobar');
-      if (onde.length) um(r, onde).itens.push({ item: peca(um(r, ORDEM_DAS_CLASSES), porPeso(r, NIVEL_DA_PECA)), n: 1 });
+      while (onde.length && !esconder(onde.splice(Math.floor(r() * onde.length), 1)[0]!, { item, n: 1 }));
       continue;
     }
-    const nivel = porPeso(r, CHANCES);
-    const onde = livres.filter((x) => POR_TEMA[x.tipo as keyof typeof TEMAS][nivel].length > 0);
-    if (!onde.length) continue;
-    const escolhido = um(r, onde);
-    escolhido.itens.push({ item: um(r, POR_TEMA[escolhido.tipo as keyof typeof TEMAS][nivel]), n: 1 });
+    const nivel = extra ? 'C' : porPeso(r, CHANCES);
+    const comum = nivel === 'C' || nivel === 'B';
+    const repetidos = comum ? jaSairam.filter((x) => x.nivel === nivel) : [];
+    const repetido = repetidos.length && r() < CHANCE_DE_REPETIR ? um(r, repetidos) : undefined;
+    // se o repetido não tiver onde cair, sai outro item do mesmo nível
+    for (const so of repetido ? [repetido, undefined] : [undefined]) {
+      const item = colocarSorteado(livres, nivel, so, r);
+      if (item) { jaSairam.push(item); break; }
+    }
   }
+}
+
+function colocarSorteado(livres: readonly Recipiente[], nivel: Nivel, so: Item | undefined, r: Sorteio): Item | undefined {
+  const opcoes = (x: Recipiente) => POR_TEMA[x.tipo as keyof typeof TEMAS][nivel].filter((o) => !so || o === so);
+  const onde = livres.filter((x) => opcoes(x).length > 0);
+  while (onde.length) {
+    const comIgual = so && r() < CHANCE_DE_VIR_JUNTO ? onde.findIndex((x) => x.grade.pilhas.some((p) => p.item === so)) : -1;
+    const lugar = onde.splice(comIgual >= 0 ? comIgual : Math.floor(r() * onde.length), 1)[0]!;
+    const item = um(r, opcoes(lugar));
+    const n = (nivel === 'C' || nivel === 'B') && item.tema !== 'Itens fechados' ? Number(porPeso(r, QUANTIDADE[nivel])) : 1;
+    if (esconder(lugar, { item, n })) return item;
+  }
+  return undefined;
 }
 
 /** O recipiente ao alcance para onde o personagem olha, na mesma área: não se vasculha através da parede. */
@@ -99,31 +144,38 @@ export function recipientePerto(rs: readonly Recipiente[], p: Ponto, giro: numbe
   return melhor;
 }
 
-/** Anda com a busca. Devolve verdadeiro quando um item novo aparece. */
-export function vasculhar(r: Recipiente, dt: number): boolean {
-  const antes = Math.floor(r.visto);
-  // mesmo vazio, leva o tempo de um item até o jogador ter certeza
-  r.visto = Math.min(Math.max(1, r.itens.length), r.visto + dt / TEMPO_POR_ITEM);
-  return Math.floor(r.visto + 1e-9) > antes;
+/** Anda com a busca. Devolve a pilha que acabou de aparecer. */
+export function vasculhar(r: Recipiente, dt: number): PilhaNaGrade | undefined {
+  if (!r.ocultos.length && r.conferido) return undefined;
+  r.progresso += dt / TEMPO_POR_ITEM;
+  if (r.progresso < 1) return undefined;
+  r.progresso = 0;
+  const p = r.ocultos.shift();
+  r.conferido = r.ocultos.length === 0;
+  return p;
 }
-export const vistos = (r: Recipiente): Pilha[] => r.itens.slice(0, Math.floor(r.visto + 1e-9));
+export const visivel = (r: Recipiente, p: PilhaNaGrade): boolean => r.grade.pilhas.includes(p) && !r.ocultos.includes(p);
 
-export function retirar(r: Recipiente, p: Pilha): void {
-  const i = r.itens.indexOf(p);
-  if (i < 0) return;
-  r.itens.splice(i, 1);
-  r.visto = r.itens.length ? Math.max(0, r.visto - 1) : 1;
-}
-export function devolver(r: Recipiente, p: Pilha): void {
-  const vazio = r.itens.length === 0;
-  r.itens.unshift(p);
-  r.visto = vazio ? 1 : r.visto + 1;
+/** Põe no primeiro espaço livre. Devolve quantos sobraram. */
+export function devolver(r: Recipiente, p: Pilha): number {
+  let sobrou = guardar(r.grade, p, r.ocultos);
+  while (sobrou && r.tipo === 'chao') {
+    r.grade.altura++;
+    sobrou = guardar(r.grade, { item: p.item, n: sobrou }, r.ocultos);
+  }
+  return sobrou;
 }
 
 /** Larga no chão. Junta com o que já estiver ali. */
 export function largar(rs: Recipiente[], p: Ponto, pilha: Pilha): void {
   const area = areaEm(p)?.id ?? '';
-  const perto = rs.find((r) => r.tipo === 'chao' && r.area === area && distanciaDaCaixa(p, r.caixa) < 0.5);
-  if (perto) { devolver(perto, pilha); return; }
-  rs.push({ id: Math.max(-1, ...rs.map((r) => r.id)) + 1, tipo: 'chao', caixa: caixa(p.x, p.z, 0.4, 0.4, 0.35), area, itens: [pilha], visto: 1, aberto: true });
+  let monte = rs.find((r) => r.tipo === 'chao' && r.area === area && distanciaDaCaixa(p, r.caixa) < 0.5);
+  if (!monte) {
+    monte = {
+      id: Math.max(-1, ...rs.map((r) => r.id)) + 1, tipo: 'chao', caixa: caixa(p.x, p.z, 0.4, 0.4, 0.35), area,
+      grade: novaMochila(GRADES.chao), ocultos: [], progresso: 0, conferido: true, aberto: true,
+    };
+    rs.push(monte);
+  }
+  devolver(monte, pilha);
 }
