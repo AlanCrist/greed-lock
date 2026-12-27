@@ -1,0 +1,90 @@
+import { ITEM_CURATIVO, ITEM_MUNICAO, darKit } from './combate';
+import { caixa } from './geometria';
+import { CLASSES, GRADE, peca, type Classe, type Item, type NivelDaPeca } from './itens';
+import { guardar, novaMochila, novoJogador, trocarGrade, type Jogador, type Pilha } from './mochila';
+import type { Recipiente } from './recipientes';
+import { ITEM_DINHEIRO, dinheiroEm } from './venda';
+
+/** Depósito (D-137) e o preço para chegar a cada nível (D-113). Os níveis 3 e 4 ficam para quando houver o hotel inteiro. */
+export const DEPOSITO: { grade: [number, number]; preco: number }[] = [{ grade: [10, 6], preco: 0 }, { grade: [10, 12], preco: 10000 }];
+
+export interface Contas { expedicoes: number; voltas: number; mortes: number; trazido: number }
+/** O que está na garagem nunca se perde na morte (D-08). */
+export interface Casa { dinheiro: number; nivel: number; deposito: Recipiente; jogador: Jogador; contas: Contas }
+
+const doKit = (): Jogador => { const j = novoJogador(); darKit(j); return j; };
+export const novaCasa = (): Casa => ({
+  dinheiro: 0, nivel: 0, jogador: doKit(), contas: { expedicoes: 0, voltas: 0, mortes: 0, trazido: 0 },
+  deposito: { id: 0, tipo: 'deposito', caixa: caixa(-4.55, -1.2, 0.7, 3, 2.2), area: 'garagem', grade: novaMochila(DEPOSITO[0]!.grade), ocultos: [], progresso: 0, conferido: true, aberto: true },
+});
+
+/** Um produto da loja (D-43): equipamento até o nível A, curativo e munição. */
+export interface Oferta { id: string; item: Item; preco: number }
+const NA_LOJA: Classe[] = ['corpo', 'fogo', 'protecao', 'mochila'];
+export const OFERTAS: Oferta[] = [
+  ...NA_LOJA.flatMap((c) => (['C', 'B', 'A'] as NivelDaPeca[]).map((n) => ({ id: `${c}-${n}`, item: peca(c, n), preco: CLASSES[c].loja[n] }))),
+  { id: 'curativo', item: ITEM_CURATIVO, preco: 500 }, { id: 'municao', item: ITEM_MUNICAO, preco: 1500 },
+];
+
+/** Compra e põe em uso, se o lugar tiver só o kit; senão, na mochila ou no depósito. */
+export function comprar(casa: Casa, { item, preco }: Oferta): 'em uso' | 'na mochila' | 'no depósito' | 'sem dinheiro' | 'sem espaço' {
+  if (casa.dinheiro < preco) return 'sem dinheiro';
+  const j = casa.jogador;
+  const atual = item.peca && j.equipado[item.peca.classe];
+  let onde: 'em uso' | 'na mochila' | 'no depósito';
+  if (item.peca && (!atual || atual.nivel === 'Kit')) {
+    if (item.peca.classe === 'mochila') j.mochila = trocarGrade(j.mochila, GRADE[item.peca.nivel])!;
+    j.equipado[item.peca.classe] = item;
+    onde = 'em uso';
+  } else if (guardar(j.mochila, { item, n: 1 }) === 0) onde = 'na mochila';
+  else if (guardar(casa.deposito.grade, { item, n: 1 }) === 0) onde = 'no depósito';
+  else return 'sem espaço';
+  casa.dinheiro -= preco;
+  return onde;
+}
+
+export function melhorarDeposito(casa: Casa): boolean {
+  const novo = DEPOSITO[casa.nivel + 1];
+  if (!novo || casa.dinheiro < novo.preco) return false;
+  const { grade } = casa.deposito;
+  casa.deposito.grade = { largura: novo.grade[0], altura: novo.grade[1], pilhas: grade.pilhas };
+  casa.dinheiro -= novo.preco;
+  casa.nivel++;
+  return true;
+}
+
+/** Tira de uso e guarda no depósito, para não arriscar a peça. No lugar fica o kit. */
+export function desequipar(casa: Casa, classe: Classe): boolean {
+  const j = casa.jogador;
+  const p = j.equipado[classe];
+  if (!p || p.nivel === 'Kit') return false;
+  const menor = classe === 'mochila' ? trocarGrade(j.mochila, GRADE.Kit) : undefined;
+  if (classe === 'mochila' && !menor) return false;
+  if (guardar(casa.deposito.grade, { item: p, n: 1 }) > 0) return false;
+  if (menor) j.mochila = menor;
+  j.equipado[classe] = classe === 'fogo' ? null : peca(classe, 'Kit');
+  if (classe === 'fogo') j.naMao = 'corpo';
+  return true;
+}
+/** O kit é grátis e sem fim: trocado por outra peça, não ocupa espaço na garagem. */
+export function limparKit(casa: Casa): void {
+  for (const g of [casa.deposito.grade, casa.jogador.mochila]) g.pilhas = g.pilhas.filter((p) => !(p.item.peca && p.item.nivel === 'Kit'));
+}
+
+export interface Resumo { como: 'saiu' | 'morreu'; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
+/** Voltou vivo: o dinheiro sai da mochila para a garagem, e o resto continua nela até o jogador guardar. */
+export function voltar(casa: Casa, j: Jogador): number {
+  const n = dinheiroEm(j.mochila);
+  j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO);
+  casa.dinheiro += n;
+  casa.contas.trazido += n;
+  casa.contas.voltas++;
+  j.saude = 100;
+  casa.jogador = j;
+  return n;
+}
+/** Morreu: perde a mochila, o dinheiro e tudo o que usava (D-07, D-16, D-40). A garagem dá outro kit. */
+export function morrer(casa: Casa): void {
+  casa.contas.mortes++;
+  casa.jogador = doKit();
+}

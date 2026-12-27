@@ -1,0 +1,125 @@
+import type { Entrada } from './entrada';
+import { Local } from './local';
+import { OFERTAS, comprar, desequipar, limparKit, melhorarDeposito, type Casa } from './regras/casa';
+import { caixa, distanciaDaCaixa, type Caixa } from './regras/geometria';
+import { CLASSES, type Classe } from './regras/itens';
+import { guardar, type Pilha, type PilhaNaGrade } from './regras/mochila';
+import { barulho, mover, rapidez } from './regras/movimento';
+import type { Lado } from './local';
+import type { Som } from './som';
+import { Luzes } from './visual/luzes';
+import { Oficina } from './visual/oficina';
+import { Personagem } from './visual/personagem';
+
+const PASSO = 1 / 60;
+const IR = 0.7;
+const PAREDES: Caixa[] = [caixa(0, -4, 10, 0.2), caixa(0, 4, 10, 0.2), caixa(-5, 0, 0.2, 8), caixa(5, 0, 0.2, 8)];
+const PISO_E_TETO = [caixa(0, 0, 30, 30, 1, -1), caixa(0, 0, 30, 30, 1, 3)];
+const MESA = caixa(1.7, -3.4, 1.7, 0.75, 1.3);
+const PORTAO = caixa(0, 3.9, 3.3, 0.2);
+const MOVEIS = [MESA, caixa(4.3, 1.4, 0.85, 2, 0.5), caixa(4.5, -3.4, 0.6, 0.6, 0.9), caixa(-4.35, 3.2, 0.7, 0.7, 0.7)];
+const SEGUNDA = caixa(-4.55, 1.45, 0.7, 1.9, 2.2);
+type Alvo = 'deposito' | 'loja' | 'portao';
+const VAZIO = { golpe: 0, esquiva: 0, mira: false, ferido: 0, morto: false, arma: null };
+
+/** A base do jogador, por onde se anda com a mesma câmera (D-151). Aqui nada se perde. */
+export class Garagem extends Local {
+  readonly nome = 'garagem';
+  /** O jogador abriu o portão: a página começa a expedição. */
+  partiu = false;
+  private oficina = new Oficina(PAREDES);
+  private luzes = new Luzes(this.cena, this.oficina.lampadas);
+  private personagem = new Personagem();
+  private sobra = 0;
+  private tempo = 0;
+  private passadas = 0;
+
+  constructor(entrada: Entrada, som: Som, casa: Casa) {
+    super(entrada, som, casa, { x: 0, z: 2.4 });
+    this.cena.add(this.oficina.grupo, this.personagem.grupo);
+    entrada.aoMoverMouse = (dx, dy) => { if (this.painelAberto) this.painel.mover(dx, dy); else this.ombro.olhar(dx, dy); };
+    entrada.aoClicar = (botao, apertou, quando) => { if (this.painelAberto) this.painel.botao(botao, apertou, quando); };
+  }
+
+  private get solidos(): Caixa[] { return [...PAREDES, ...MOVEIS, this.casa.deposito.caixa, ...(this.casa.nivel ? [SEGUNDA] : [])]; }
+
+  private alvo(): Alvo | undefined {
+    const { corpo: c, ombro } = this;
+    const lugares: [Alvo, Caixa][] = [['deposito', this.casa.deposito.caixa], ['loja', MESA], ['portao', PORTAO]];
+    if (this.casa.nivel) lugares.push(['deposito', SEGUNDA]);
+    for (const [nome, b] of lugares) {
+      if (distanciaDaCaixa(c, b) > 1.1) continue;
+      const dx = Math.max(b.x0, Math.min(c.x, b.x1)) - c.x, dz = Math.max(b.z0, Math.min(c.z, b.z1)) - c.z;
+      if (-Math.sin(ombro.giro) * dx - Math.cos(ombro.giro) * dz > 0.3 * Math.hypot(dx, dz)) return nome;
+    }
+    return undefined;
+  }
+  get acao(): string {
+    if (this.painelAberto) return '';
+    const a = this.alvo();
+    return a === 'deposito' ? 'Abrir o depósito' : a === 'loja' ? 'Abrir a loja' : a === 'portao' ? 'Segure: ir para o hotel' : '';
+  }
+
+  quadro(dt: number): void {
+    this.comandos(dt);
+    this.sobra = Math.min(this.sobra + dt, 0.25);
+    const { corpo: c } = this;
+    while (this.sobra >= PASSO) {
+      this.sobra -= PASSO;
+      this.tempo += PASSO;
+      const cmd = this.entrada.comando();
+      if (this.painelAberto) Object.assign(cmd, { frente: 0, lado: 0 });
+      mover(c, cmd, this.ombro.giro, PASSO, this.solidos);
+    }
+    this.oficina.atualizar(this.casa);
+    this.personagem.atualizar(c.x, c.z, this.ombro.giro, rapidez(c), c.agachado, VAZIO, dt);
+    if (this.personagem.passadas !== this.passadas) { this.passadas = this.personagem.passadas; this.som.passo(c.x, c.z, barulho(c), true); }
+    const longe = this.ombro.atualizar(c.x, c.z, c.agachado, false, [...PAREDES, ...PISO_E_TETO, this.casa.deposito.caixa, ...(this.casa.nivel ? [SEGUNDA] : [])], dt);
+    this.personagem.grupo.visible = longe > 0.62;
+    this.luzes.atualizar(c, new Set(['garagem']), 'calmo', 0, this.tempo, dt);
+    this.som.ouvir(this.ombro.camera);
+  }
+
+  private comandos(dt: number): void {
+    const { entrada: e } = this;
+    if (e.tocou('mochila')) { if (this.painelAberto) this.fechar(); else this.painelAberto = true; }
+    if (e.tocou('ombro')) this.ombro.lado = this.ombro.lado === 1 ? -1 : 1;
+    if (e.tocou('usar')) {
+      if (this.painelAberto) { this.fechar(); return; }
+      const a = this.alvo();
+      if (a === 'deposito') { this.aberto = this.casa.deposito; this.painelAberto = true; this.som.porta(this.corpo.x, this.corpo.z, true); }
+      if (a === 'loja') { this.loja = this.painelAberto = true; this.som.clique(this.corpo.x, this.corpo.z); }
+      if (a === 'portao') this.segurando = 0.001;
+    }
+    if (!this.segurando) return;
+    if (!e.segura('usar') || this.alvo() !== 'portao') { this.segurando = 0; return; }
+    this.segurando += dt / IR;
+    if (this.segurando >= 1) { this.segurando = 0; this.partiu = true; }
+  }
+
+  protected override aoFechar(): void { this.loja = false; }
+  /** Sem nada aberto, o que sai da mochila vai para o depósito: na garagem nada fica no chão. */
+  protected override semRecipiente(p: Pilha): number { return guardar(this.casa.deposito.grade, p); }
+  override equiparPeca(de: Lado, p: PilhaNaGrade): void { super.equiparPeca(de, p); limparKit(this.casa); }
+
+  override guardarEquipado = (classe: Classe): void => {
+    if (this.jogador.equipado[classe]?.nivel === 'Kit') { this.avisar('O kit é grátis: não precisa guardar'); return; }
+    if (!desequipar(this.casa, classe)) { this.avisar(classe === 'mochila' ? 'Esvazie a mochila antes de guardá-la' : 'Não cabe no depósito'); return; }
+    this.avisar(`${CLASSES[classe].nome}: guardado no depósito`);
+    this.mudou();
+  };
+
+  override comprar(id: string): void {
+    if (id === 'deposito') {
+      if (!melhorarDeposito(this.casa)) { this.avisar('Falta dinheiro'); return; }
+      this.avisar('Depósito maior');
+    } else {
+      const oferta = OFERTAS.find((o) => o.id === id)!;
+      const onde = comprar(this.casa, oferta);
+      if (onde === 'sem dinheiro' || onde === 'sem espaço') { this.avisar(onde === 'sem dinheiro' ? 'Falta dinheiro' : 'Não há espaço'); return; }
+      this.avisar(`${oferta.item.tipo}: ${onde}`);
+    }
+    this.som.moedas();
+    this.versao++;
+  }
+}

@@ -27,6 +27,8 @@ export class Cenario {
   private tampas: { t: number; abrir: (t: number) => void }[] = [];
   /** Portas que não estavam ali: só no auge da atenção (D-153). Não abrem nem têm número. */
   readonly intrusas = new T.Group();
+  /** Placa de cada saída, acesa e apagada. */
+  private placas: [T.Object3D, T.Object3D][] = [];
   private montes = new Map<number, T.Group>();
 
   constructor() {
@@ -44,8 +46,9 @@ export class Cenario {
     c.montar(this.grupo, false);
   }
 
-  atualizar(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], dt: number): void {
+  atualizar(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], saida: number, dt: number): void {
     this.atualizarRecipientes(es, rs, dt);
+    this.placas.forEach(([aberta, fechada], i) => { aberta.visible = i === saida; fechada.visible = i !== saida; });
     for (const e of es) {
       const p = this.portas.get(e.quarto.numero)!;
       const suave = e.abertura * e.abertura * (3 - 2 * e.abertura);
@@ -65,7 +68,8 @@ export class Cenario {
         if (!this.montes.has(r.id)) this.montes.set(r.id, this.monte((r.caixa.x0 + r.caixa.x1) / 2, (r.caixa.z0 + r.caixa.z1) / 2, r.tipo === 'malas'));
         continue;
       }
-      const p = this.tampas[r.id]!;
+      const p = this.tampas[r.id];
+      if (!p) continue;
       // o hotel arruma o quarto e fecha tudo (D-161)
       const quarto = es.find((e) => e.quarto.numero === r.quarto);
       const alvo = r.aberto && !(quarto && arrumado(quarto)) ? 1 : 0;
@@ -218,7 +222,22 @@ export class Cenario {
     aviso('CORREDOR 100', 1.7, 0.24, 0, 2.77, 0.12, 0);
     aviso('ESCADA\nINTERDITADA', 0.9, 0.42, 4.97, 0.72, 2.4, -Math.PI / 2, '#e8e2d4');
     aviso('POR FAVOR,\nMANTENHA A PORTA FECHADA', 1.3, 0.5, 3.1, 1.75, 0.13, 0, '#e8e2d4');
-    aviso('MANTENHA A\nPORTA FECHADA', 0.8, 0.36, 0, 1.75, -13.87, 0, '#e8e2d4');
+    aviso('MANTENHA A\nPORTA FECHADA', 0.8, 0.36, -1.86, 1.75, -11, Math.PI / 2, '#e8e2d4');
+    // porta de entregas, no fundo do corredor
+    c.caixa(1.1, 2.2, 0.08, COR.ouro, -0.75, 1.1, -13.88).caixa(0.96, 2.1, 0.12, 0x4d5a5c, -0.75, 1.05, -13.86);
+    c.caixa(0.8, 0.12, 0.08, COR.ouro, -0.75, 1, -13.8).caixa(0.8, 0.4, 0.13, 0x39464a, -0.75, 0.3, -13.86, { traco: 0.008 });
+    const placa = (x: number, y: number, z: number, giro: number) => {
+      const par = (['#2f9d4c', '#3a3532'] as const).map((fundo, i) => {
+        const t = letreiro(i ? 'TRANCADA' : 'SAÍDA', 0.8, 0.24, fundo, i ? '#8a817a' : '#f2fff0');
+        t.position.set(x, y, z);
+        t.rotation.y = giro;
+        this.grupo.add(t);
+        return t;
+      });
+      this.placas.push([par[0]!, par[1]!]);
+    };
+    placa(0, 2.8, 8.9, Math.PI);
+    placa(-0.75, 2.42, -13.86, 0);
   }
 
   private arandelas(c: Construtor): void {

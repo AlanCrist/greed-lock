@@ -1,4 +1,5 @@
 import type { Ponto } from '../regras/geometria';
+import { SAIDAS } from '../regras/saidas';
 import { CORREDOR, PORTA, QUARTOS, SAGUAO, type Area } from '../regras/mapa';
 
 /** Para cima no mapa é sempre o fundo do corredor. */
@@ -7,8 +8,8 @@ export class Minimapa {
   private antes = '';
   constructor(private tela: HTMLCanvasElement) { this.g = tela.getContext('2d')!; }
 
-  atualizar(p: Ponto, giro: number, vistas: ReadonlySet<string>, grande: boolean): void {
-    const chave = `${p.x.toFixed(2)} ${p.z.toFixed(2)} ${giro.toFixed(2)} ${vistas.size} ${grande} ${innerHeight}`;
+  atualizar(p: Ponto, giro: number, vistas: ReadonlySet<string>, grande: boolean, saida: number, venda: Ponto & { area: string }): void {
+    const chave = `${p.x.toFixed(2)} ${p.z.toFixed(2)} ${giro.toFixed(2)} ${vistas.size} ${grande} ${innerHeight} ${saida} ${venda.x}`;
     if (chave === this.antes) return;
     this.antes = chave;
     const { g, tela } = this;
@@ -29,8 +30,8 @@ export class Minimapa {
       g.lineWidth = 0.18;
       g.strokeRect(s.x0, s.z0, s.x1 - s.x0, s.z1 - s.z0);
     };
-    const texto = (t: string, x: number, z: number, corpo: number) => {
-      g.fillStyle = '#1a120b';
+    const texto = (t: string, x: number, z: number, corpo: number, cor = '#1a120b') => {
+      g.fillStyle = cor;
       g.font = `bold ${corpo}px Arial`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -48,15 +49,15 @@ export class Minimapa {
     if (vistas.has(SAGUAO.id)) {
       g.fillStyle = '#d8c8a0'; // passagem aberta para o corredor
       g.fillRect(-1.4, -0.15, 2.8, 0.3);
-      // saída já vista: a porta giratória (D-168)
-      g.fillStyle = '#2f7d46';
-      g.fillRect(-1.6, 8.7, 3.2, 1.2);
-      g.fillStyle = '#fff';
-      g.font = 'bold .85px Arial';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('SAÍDA', 0, 9.34);
     }
+    // saídas e ponto de venda já vistos (D-168)
+    const etiqueta = (t: string, x: number, z: number, l: number, cor: string) => {
+      g.fillStyle = cor;
+      g.fillRect(x - l / 2, z - 0.6, l, 1.2);
+      texto(t, x, z + 0.04, 0.85, '#fff');
+    };
+    SAIDAS.forEach((s, i) => { if (vistas.has(s.area)) etiqueta(i === saida ? 'SAÍDA' : 'FECHADA', s.ponto.x, s.ponto.z + (i ? -0.3 : 1.1), i === saida ? 3.2 : 4, i === saida ? '#2f7d46' : '#6b5f55'); });
+    if (vistas.has(venda.area)) etiqueta('$', venda.x, venda.z, 1.2, '#b9860f');
     g.translate(p.x, p.z);
     g.rotate(-giro);
     const t = grande ? 0.8 : 1;

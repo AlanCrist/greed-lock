@@ -126,6 +126,10 @@ export class Som {
   dor(x: number, z: number): void { this.baque(x, z, 105, 1, 0.3); this.tocar(x, 1.2, z, 0.9, 900, 0.14); }
   tiro(x: number, z: number): void { this.tocar(x, 1.4, z, 3, 3200, 0.3); this.baque(x, z, 120, 1, 0.25); }
   private baque(x: number, z: number, de: number, volume: number, duracao: number): void { this.sino(x, z, de, volume, duracao, de * 0.4, 'sine'); }
+  /** Uma saída se fecha ou se abre: trava pesada, ouvida de longe. */
+  mudaSaida(x: number, z: number, abriu: boolean): void { this.sino(x, z, abriu ? 392 : 294, 0.8, 1.4, abriu ? 392 : 262); this.tocar(x, 1, z, 2.4, 500, 0.3); }
+  figura(x: number, z: number): void { for (const f of [82, 123]) this.sino(x, z, f, 0.35, 1.3, f * 0.97); }
+  moedas(): void { [1319, 1760, 2093, 2637].forEach((f, i) => this.nota(f, i * 0.05, 0.3, 0.06)); }
   clique(x: number, z: number): void { this.tocar(x, 1.2, z, 0.4, 3000, 0.04); }
   /** `minha`: na porta do quarto onde o jogador está. As outras chegam fracas e abafadas. */
   batida(x: number, z: number, minha = true): void { for (const t of [0, 0.22, 0.44]) this.tocar(x, 1.3, z, minha ? 2.4 : 1.3, minha ? 420 : 190, 0.12, t); }

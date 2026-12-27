@@ -1,11 +1,12 @@
-import type { Jogo, Lado } from '../jogo';
+import type { Lado, Local } from '../local';
+import { DEPOSITO, OFERTAS } from '../regras/casa';
 import { CLASSES, ORDEM_DAS_CLASSES, efeito, melhorQue, type Classe, type Item } from '../regras/itens';
 import { pilhaEm, valorTotal, type PilhaNaGrade } from '../regras/mochila';
 import { NOMES, visivel } from '../regras/recipientes';
-import { icone } from './icones';
+import { ICONES, icone } from './icones';
 
 const CORES: Record<Item['nivel'], string> = { Kit: '#3f3a37', C: '#7a5c45', B: '#378f4e', A: '#2f69cf', S: '#8446bd', 'S+': '#b9860f' };
-const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ' };
+const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ', dinheiro: '' };
 const el = (id: string) => document.getElementById(id)!;
 const texto = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dinheiro = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
@@ -39,7 +40,7 @@ export class Painel {
   private miolado = '';
   private estavaAberto = false;
 
-  constructor(private jogo: Jogo) {}
+  constructor(private jogo: Local) {}
 
   mover(dx: number, dy: number): void { this.apontar(this.x + dx, this.y + dy); }
 
@@ -63,10 +64,14 @@ export class Painel {
     const origem = this.origemNoCursor();
     if (botao === 2) {
       if (apertou && !this.arrasto && origem?.de === 'mochila') this.jogo.tirarDaMochila(origem.pilha);
+      if (apertou && !this.arrasto && origem?.de === 'equipado') this.jogo.guardarEquipado?.(origem.classe);
       return;
     }
     if (botao !== 0) return;
     if (apertou) {
+      const alvo = document.elementFromPoint(this.x, this.y)?.closest<HTMLElement>('[data-comprar], [data-vender]');
+      if (alvo?.dataset.comprar) this.jogo.comprar(alvo.dataset.comprar);
+      else if (alvo) this.jogo.vender();
       if (!origem) return;
       const c = this.casa();
       this.arrasto = { origem, x: this.x, y: this.y, moveu: false, coluna: c ? c.x - origem.pilha.x : 0, linha: c ? c.y - origem.pilha.y : 0 };
@@ -86,6 +91,7 @@ export class Painel {
     if (!duplo) return;
     if (o.de === 'recipiente') this.jogo.pegar(o.pilha);
     else if (o.de === 'mochila' && o.pilha.item.peca) this.jogo.equiparPeca('mochila', o.pilha);
+    else if (o.de === 'mochila' && this.jogo.aberto) this.jogo.tirarDaMochila(o.pilha);
   }
 
   private destino(a: Arrasto): Destino {
@@ -97,6 +103,7 @@ export class Painel {
       if (o.de === 'equipado') {
         // o equipado só sai em troca de outra peça do mesmo tipo
         const outra = pilhaEm(jogo.grade(c.lado)!, c.x, c.y);
+        if (!outra && c.lado === 'recipiente' && jogo.guardarEquipado) return { vale: pilha.item.nivel !== 'Kit', area: { lado: c.lado, x: c.x, y: c.y }, acao: () => jogo.guardarEquipado!(o.classe) };
         const vale = !!outra && this.aVista(c.lado, outra) && outra.item.peca?.classe === o.classe && jogo.podeEquipar(c.lado, outra);
         return { vale, area: outra ? { lado: c.lado, x: outra.x, y: outra.y } : c, acao: () => jogo.equiparPeca(c.lado, outra!) };
       }
@@ -151,7 +158,7 @@ export class Painel {
       el('hud').hidden = el('mapa').hidden = aberto;
       this.arrasto = this.sobre = this.condenado = undefined;
       this.desenhado = '';
-      if (aberto) { this.x = innerWidth * (jogo.aberto ? 0.14 : 0.62); this.y = innerHeight * 0.42; }
+      if (aberto) { this.x = innerWidth * (jogo.aberto || jogo.loja ? 0.14 : 0.62); this.y = innerHeight * 0.42; }
     }
     if (!aberto) { this.fantasma.hidden = this.marca.hidden = true; return; }
 
@@ -160,7 +167,7 @@ export class Painel {
     const a = this.arrasto;
     if (a && !this.existe(a.origem)) this.arrasto = undefined;
     if (this.condenado && !this.existe(this.condenado)) this.condenado = undefined;
-    const chave = [jogo.versao, r?.id, r?.ocultos.length, r?.conferido, this.sobre?.item.id, this.sobre?.x, this.sobre?.y, this.sobre?.n, this.arrasto?.moveu, !!this.condenado, innerWidth, innerHeight].join();
+    const chave = [jogo.versao, jogo.loja, this.oferta(), r?.id, r?.ocultos.length, r?.conferido, this.sobre?.item.id, this.sobre?.x, this.sobre?.y, this.sobre?.n, this.arrasto?.moveu, !!this.condenado, innerWidth, innerHeight].join();
     if (chave !== this.desenhado) {
       this.desenhado = chave;
       this.desenhar();
@@ -205,6 +212,7 @@ export class Painel {
   }
 
   private miolo(item: Item, n: number): string {
+    if (item.uso === 'dinheiro') return `${icone(item)}<em>${dinheiro(n)}</em>`;
     return `<b>${item.nivel}</b>${item.peca || item.uso ? icone(item) : `<span>${texto(item.curto)}</span>`}${n > 1 ? `<em>×${n}</em>` : ''}`;
   }
 
@@ -238,15 +246,31 @@ export class Painel {
     let achados = '';
     if (aberto) {
       const { grade } = aberto;
-      const lado = Math.min(casa, 60, 360 / grade.largura, 480 / grade.altura);
-      const fim = !aberto.conferido ? '<p class="busca">Vasculhando…</p>' : grade.pilhas.length ? '<p>Duplo clique ou arraste: pegar</p>' : '<p>Vazio</p>';
+      const lado = Math.min(casa, 60, 400 / grade.largura, 480 / grade.altura);
+      const mesa = valorTotal(grade);
+      const fim = aberto.tipo === 'comprador' ? (mesa ? `<button data-vender="1">Vender por ${dinheiro(mesa)}</button>` : '<p>Ponha aqui o que quer vender: duplo clique, ou arraste</p>')
+        : aberto.tipo === 'deposito' ? '<p>Duplo clique ou arraste: guardar e pegar</p>' : !aberto.conferido ? '<p class="busca">Vasculhando…</p>' : grade.pilhas.length ? '<p>Duplo clique ou arraste: pegar</p>' : '<p>Vazio</p>';
       achados = `<section id="achados"><h2>${NOMES[aberto.tipo]}</h2>${this.desenharGrade('recipiente', lado)}${fim}</section>`;
     }
+    if (this.jogo.loja) achados = this.desenharLoja();
     this.raiz.innerHTML = `${achados}<section id="bolsa">
       <div id="equipado"><h2>Equipado</h2>${pecas}</div>
       <div><header><h2>${equipado.mochila!.tipo}</h2><strong>Valor total ${dinheiro(valorTotal(mochila))}</strong></header>
       ${this.desenharGrade('mochila', casa)}
       <div id="detalhe">${this.detalhe()}</div></div></section>${this.confirmacao()}`;
+  }
+
+  /** Oferta sob o cursor. */
+  private oferta(): string | undefined { return this.jogo.loja && this.jogo.painelAberto ? document.elementFromPoint(this.x, this.y)?.closest<HTMLElement>('[data-comprar]')?.dataset.comprar : undefined; }
+  private desenharLoja(): string {
+    const { casa } = this.jogo;
+    const sobre = this.oferta();
+    const cartao = (id: string, desenho: string, nome: string, preco: number, cor: string, detalhe = '') =>
+      `<div class="oferta ${casa.dinheiro < preco ? 'cara' : ''} ${sobre === id ? 'sobre' : ''}" data-comprar="${id}" style="background:${cor}">${desenho}<span>${nome}</span><small>${detalhe}</small><strong>${dinheiro(preco)}</strong></div>`;
+    const cartoes = OFERTAS.map(({ id, item, preco }) => cartao(id, icone(item), item.tipo, preco, CORES[item.nivel], item.peca ? efeito(item.peca) : item.nome));
+    const maior = DEPOSITO[casa.nivel + 1];
+    if (maior) cartoes.push(cartao('deposito', ICONES.mochila, 'Depósito maior', maior.preco, '#3f3a37', `${maior.grade[0] * maior.grade[1]} espaços`));
+    return `<section id="achados" class="loja"><h2>Loja <strong>${dinheiro(casa.dinheiro)}</strong></h2><div class="ofertas">${cartoes.join('')}</div><p>Clique: comprar</p></section>`;
   }
 
   private confirmacao(): string {
@@ -261,9 +285,10 @@ export class Painel {
 
   private detalhe(): string {
     const p = this.sobre;
-    const largar = this.jogo.aberto ? 'devolver' : 'largar';
+    const largar = this.jogo.aberto?.tipo === 'comprador' ? 'oferecer' : this.jogo.nome === 'garagem' ? 'guardar no depósito' : this.jogo.aberto ? 'devolver' : 'largar';
     if (!p) return `<p class="ajuda">Arraste para arrumar, ou sobre outro item para trocar</p><p class="ajuda">Botão direito: ${largar} · Arrastar para fora: jogar no limbo</p>`;
     const { item, n } = p;
+    if (item.uso === 'dinheiro') return `<h3>Dinheiro<small>${item.nome}</small></h3><p><strong>${dinheiro(n)}</strong></p><p class="ajuda">Só conta depois que você sair vivo</p>`;
     const naMochila = this.jogo.jogador.mochila.pilhas.includes(p);
     let linhas = `<h3>${texto(item.tipo)}<small>${item.peca ? `${item.nome}, nível ${item.nivel}` : texto(item.nome)}</small></h3>
       <p><strong>${item.valor ? `Venda ${dinheiro(item.valor)}` : 'Sem valor de venda'}</strong>${n > 1 ? ` cada, ${dinheiro(item.valor * n)} no total` : ''}`;
@@ -274,7 +299,7 @@ export class Painel {
       linhas += `</p><p class="${melhorQue(item, atual) ? 'melhor' : ''}">${efeito(item.peca)}${atual && atual !== item ? `, e o equipado ${efeito(atual.peca!)}` : ''}</p>`;
     } else linhas += '</p>';
     const emUso = Object.values(this.jogo.jogador.equipado).includes(item) && !naMochila && !this.jogo.aberto?.grade.pilhas.includes(p);
-    const ajuda = emUso ? 'Em uso · Arraste sobre outra peça do mesmo tipo: trocar' : !naMochila ? 'Duplo clique ou arraste: pegar' : `${item.peca ? 'Duplo clique: equipar · ' : item.uso ? USAR[item.uso] : ''}Botão direito: ${largar}`;
+    const ajuda = emUso && this.jogo.guardarEquipado && item.nivel !== 'Kit' ? 'Em uso · Botão direito: guardar no depósito' : emUso ? 'Em uso · Arraste sobre outra peça do mesmo tipo: trocar' : !naMochila ? 'Duplo clique ou arraste: pegar' : `${item.peca ? 'Duplo clique: equipar · ' : item.uso ? USAR[item.uso] : ''}Botão direito: ${largar}`;
     return `${linhas}<p class="ajuda">${ajuda}</p>`;
   }
 }

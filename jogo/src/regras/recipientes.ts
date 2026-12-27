@@ -4,12 +4,12 @@ import { ITEM_CALMANTE, ITEM_MUNICAO } from './combate';
 import { MOVEIS, areaEm, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
-export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao';
+export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao' | 'comprador' | 'deposito';
 export const NOMES: Record<TipoDeRecipiente, string> = {
-  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Mala do Mensageiro', chao: 'No chão',
+  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Mala do Mensageiro', chao: 'No chão', comprador: 'A figura', deposito: 'Depósito',
 };
 /** Cada recipiente dá itens do seu tema (D-115). Vale o tema inteiro do catálogo ou um tipo. */
-export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao'>, string[]> = {
+export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'deposito'>, string[]> = {
   frigobar: ['Frigobar'],
   guardaRoupa: ['Cama e banho', 'Chinelos', 'Bolsa', 'Frasqueira'],
   criadoMudo: ['Higiene e uso pessoal', 'Rádio', 'Despertador', 'Telefone', 'Abajur', 'Cinzeiro', 'Carta'],
@@ -33,7 +33,7 @@ export const CHANCE_DE_REPETIR = 0.6;
 const CHANCE_DE_VIR_JUNTO = 0.6;
 /** Tamanho fixo da grade de cada lugar (D-180). A do chão cresce se precisar. */
 export const GRADES: Record<TipoDeRecipiente, [number, number]> = {
-  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], malas: [5, 5], chao: [6, 4],
+  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], malas: [5, 5], chao: [6, 4], comprador: [6, 6], deposito: [10, 6],
 };
 
 export const ALCANCE_DO_RECIPIENTE = 1;
@@ -99,7 +99,7 @@ export function deixarCalmantes(rs: readonly Recipiente[], r: Sorteio): void {
 
 /** O nível sai primeiro, e só depois o recipiente que pode ter aquele nível: assim as chances da D-85 valem no total. */
 export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITENS_NA_ENTRADA, aMais = COMUNS_A_MAIS): void {
-  const vagas = rs.filter((x) => x.tipo !== 'chao');
+  const vagas = rs.filter((x) => x.tipo in TEMAS);
   const jaSairam: Item[] = [];
   for (let i = 0; i < total + aMais; i++) {
     const extra = i >= total;

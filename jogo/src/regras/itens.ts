@@ -10,7 +10,9 @@ export interface Item {
   largura: number; altura: number;
   nivel: Nivel | 'Kit'; valor: number;
   /** Curativo, munição e calmante: vão na mochila e se gastam. */
-  uso?: 'curativo' | 'municao' | 'calmante';
+  uso?: 'curativo' | 'municao' | 'calmante' | 'dinheiro';
+  /** Quantos cabem no mesmo espaço, quando não são 3. */
+  pilha?: number;
   /** Só em equipamento (D-170). */
   peca?: { classe: Classe; nivel: NivelDaPeca };
 }

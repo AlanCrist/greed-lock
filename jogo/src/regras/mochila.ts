@@ -2,6 +2,7 @@ import { GRADE, peca, type Classe, type Item } from './itens';
 
 /** Itens iguais empilham até 3 no mesmo espaço (D-89). */
 export const PILHA_MAXIMA = 3;
+export const pilhaMaxima = (i: Item): number => i.pilha ?? PILHA_MAXIMA;
 export interface Pilha { item: Item; n: number }
 export interface PilhaNaGrade extends Pilha { x: number; y: number }
 /** Grade de espaços (D-24). Os itens não giram (D-96). */
@@ -29,14 +30,14 @@ export function lugarLivre(m: Mochila, item: Item): { x: number; y: number } | u
 export function guardar(m: Mochila, { item, n }: Pilha, ocultas: readonly PilhaNaGrade[] = []): number {
   for (const p of m.pilhas) {
     if (p.item.id !== item.id || ocultas.includes(p)) continue;
-    const vai = Math.min(n, PILHA_MAXIMA - p.n);
+    const vai = Math.min(n, pilhaMaxima(item) - p.n);
     p.n += vai;
     n -= vai;
   }
   while (n > 0) {
     const lugar = lugarLivre(m, item);
     if (!lugar) break;
-    const vai = Math.min(n, PILHA_MAXIMA);
+    const vai = Math.min(n, pilhaMaxima(item));
     m.pilhas.push({ item, n: vai, ...lugar });
     n -= vai;
   }
@@ -47,7 +48,7 @@ export function guardar(m: Mochila, { item, n }: Pilha, ocultas: readonly PilhaN
 export function colocar(m: Mochila, { item, n }: Pilha, x: number, y: number): number {
   const igual = pilhaEm(m, x, y);
   if (igual?.item.id === item.id) {
-    const vai = Math.min(n, PILHA_MAXIMA - igual.n);
+    const vai = Math.min(n, pilhaMaxima(item) - igual.n);
     igual.n += vai;
     return n - vai;
   }
@@ -74,7 +75,7 @@ export function planejar(de: Mochila, p: PilhaNaGrade, para: Mochila, x: number,
   if (!embaixo.length) return { tipo: 'mover', trocas: [] };
   if (embaixo.some((o) => ocultas.includes(o))) return undefined;
   if (embaixo.length === 1 && embaixo[0]!.item.id === item.id) {
-    return embaixo[0]!.n < PILHA_MAXIMA ? { tipo: 'juntar', trocas: [{ pilha: embaixo[0]!, x, y }] } : undefined;
+    return embaixo[0]!.n < pilhaMaxima(item) ? { tipo: 'juntar', trocas: [{ pilha: embaixo[0]!, x, y }] } : undefined;
   }
   // quem estava embaixo vai para o lugar de onde o item saiu: no canto dele ou na mesma posição relativa
   for (const relativo of embaixo.length === 1 ? [false, true] : [true]) {
@@ -92,7 +93,7 @@ export function planejar(de: Mochila, p: PilhaNaGrade, para: Mochila, x: number,
 export function executar(plano: Plano, de: Mochila, p: PilhaNaGrade, para: Mochila, x: number, y: number): void {
   if (plano.tipo === 'juntar') {
     const alvo = plano.trocas[0]!.pilha;
-    const vai = Math.min(p.n, PILHA_MAXIMA - alvo.n);
+    const vai = Math.min(p.n, pilhaMaxima(p.item) - alvo.n);
     alvo.n += vai;
     p.n -= vai;
     if (p.n === 0) tirar(de, p);

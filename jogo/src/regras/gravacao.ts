@@ -1,0 +1,44 @@
+import type { Casa } from './casa';
+import { ITEM_CALMANTE, ITEM_CURATIVO, ITEM_MUNICAO } from './combate';
+import { CATALOGO, peca, type Classe, type Item, type NivelDaPeca } from './itens';
+import { QUARTOS } from './mapa';
+import type { Mochila, PilhaNaGrade } from './mochila';
+import type { EstadoDaExpedicao } from './expedicao';
+import { ITEM_DINHEIRO } from './venda';
+
+/** O que fica gravado no navegador (D-143). A versão sobe quando o formato mudar. */
+export interface Gravacao { versao: 1; casa: Casa; expedicao?: { retomadas: number; estado: EstadoDaExpedicao } }
+
+const DE_USO = [ITEM_CURATIVO, ITEM_MUNICAO, ITEM_CALMANTE, ITEM_DINHEIRO];
+const POR_ID = new Map([...CATALOGO, ...DE_USO].map((i) => [i.id, i]));
+export function itemPorId(id: string): Item {
+  const achado = POR_ID.get(id);
+  if (achado) return achado;
+  const [grupo, classe, nivel] = id.split('/');
+  if (grupo !== 'peca') throw new Error(`item desconhecido: ${id}`);
+  const p = peca(classe as Classe, nivel as NivelDaPeca);
+  POR_ID.set(id, p);
+  return p;
+}
+
+const objeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Itens e quartos viram referências; as pilhas ainda ocultas, a posição delas na grade. */
+export const paraTexto = (g: Gravacao): string => JSON.stringify(g, function (this: unknown, chave, v: unknown) {
+  if (objeto(v) && 'tema' in v && 'id' in v) return { $item: v.id };
+  if (objeto(v) && 'numero' in v && 'porta' in v) return { $quarto: v.numero };
+  if (chave === 'ocultos' && Array.isArray(v)) return v.map((p) => (this as { grade: Mochila }).grade.pilhas.indexOf(p as PilhaNaGrade));
+  return v;
+});
+
+export function deTexto(texto: string): Gravacao {
+  const g = JSON.parse(texto, (_, v: unknown) => {
+    if (!objeto(v)) return v;
+    if (typeof v.$item === 'string') return itemPorId(v.$item);
+    if (typeof v.$quarto === 'number') return QUARTOS.find((q) => q.numero === v.$quarto);
+    const { grade, ocultos } = v as { grade?: Mochila; ocultos?: unknown[] };
+    if (grade && ocultos) v.ocultos = ocultos.map((i) => grade.pilhas[i as number]);
+    return v;
+  }) as Gravacao;
+  if (g?.versao !== 1 || !g.casa?.jogador?.mochila || !g.casa.deposito?.grade || typeof g.casa.dinheiro !== 'number') throw new Error('não é uma gravação do Greedlock');
+  return g;
+}

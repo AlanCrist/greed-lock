@@ -65,7 +65,7 @@ export function atualizarLuta(l: Luta, j: Jogador, dt: number): { impacto: boole
   return r;
 }
 
-const EFEITO = { curativo: `Recupera ${CURATIVO.saude} de saúde`, municao: `Caixa com ${TIRO.carregador} tiros`, calmante: `Recupera ${CALMANTE} de sanidade` };
+const EFEITO = { curativo: `Recupera ${CURATIVO.saude} de saúde`, municao: `Caixa com ${TIRO.carregador} tiros`, dinheiro: '', calmante: `Recupera ${CALMANTE} de sanidade` };
 const usavel = (uso: NonNullable<Item['uso']>, nome: string): Item =>
   ({ id: `uso/${uso}`, tema: 'Uso', tipo: nome, curto: nome, nome: EFEITO[uso], largura: 1, altura: 1, nivel: 'Kit', valor: 0, uso });
 /** Ocupam 1 espaço cada (D-131, D-155). */

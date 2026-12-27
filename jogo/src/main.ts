@@ -1,9 +1,13 @@
 import * as T from 'three';
 import { Entrada } from './entrada';
+import { Garagem } from './garagem';
+import { abrir, apagar, baixar, escrever, ler } from './gravador';
 import { Jogo } from './jogo';
 import { Hud } from './interface/hud';
 import { Minimapa } from './interface/minimapa';
 import { estadoDoMapa } from './regras/atencao';
+import { morrer, novaCasa, voltar, type Resumo } from './regras/casa';
+import type { Gravacao } from './regras/gravacao';
 import { Som } from './som';
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -20,21 +24,106 @@ renderer.shadowMap.enabled = true;
 const som = new Som();
 const entrada = new Entrada(tela, (ativa) => {
   capa.classList.toggle('oculta', ativa);
-  convite.textContent = jogo.vivo ? 'Pausado. Clique para continuar' : 'Clique para uma nova expedição';
-  if (ativa) som.ligar(); else som.pausar();
+  convite.textContent = 'Pausado. Clique para continuar';
+  if (!ativa) { som.pausar(); gravar(); return; }
+  som.ligar();
+  el('nota').textContent = 'Use fones: o som tem direção.';
+  // continuar gasta a única pausa da expedição (D-33)
+  if (pausada) { pausada = false; retomadas = 1; gravar(); }
 });
-// ?semente=7 repete a mesma expedição
-const semente = Number(new URLSearchParams(location.search).get('semente')) || Date.now();
-const jogo = new Jogo(entrada, som, semente);
+
+// ?semente=7 vai direto para uma expedição que se repete, sem tocar no progresso gravado
+const semente = Number(new URLSearchParams(location.search).get('semente'));
+const lido = semente ? undefined : ler();
+const casa = lido?.casa ?? novaCasa();
+let retomadas = lido?.expedicao?.retomadas ?? 0;
+let pausada = !!lido?.expedicao;
+if (lido?.expedicao && retomadas > 0) {
+  // fechou pela segunda vez: conta como morte (D-136)
+  morrer(casa);
+  pausada = false;
+  convite.textContent = 'Você fechou o jogo de novo no meio da expedição, e o hotel ficou com tudo. Clique para ir à garagem';
+} else if (pausada) {
+  convite.textContent = 'Expedição em andamento. Clique para continuar';
+  el('nota').textContent = 'Esta é a única pausa: se fechar o jogo de novo antes de sair do hotel, conta como morte.';
+}
+if (semente) casa.contas.expedicoes = 1;
+let local: Jogo | Garagem = semente ? new Jogo(entrada, som, casa, semente)
+  : pausada ? new Jogo(entrada, som, casa, Date.now(), lido!.expedicao!.estado) : new Garagem(entrada, som, casa);
+
+function gravacao(): Gravacao {
+  return { versao: 1, casa, ...(local instanceof Jogo && !local.fim && { expedicao: { retomadas, estado: local.estado() } }) };
+}
+let semGravar = !!semente;
+function gravar(): void {
+  if (!semGravar && !escrever(gravacao())) el('nota').textContent = 'O navegador não deixou gravar o progresso. Baixe uma cópia.';
+}
+addEventListener('pagehide', gravar);
+if (retomadas && !pausada) { retomadas = 0; gravar(); }
+
+function irPara(novo: () => Jogo | Garagem): void {
+  local.sair();
+  local = novo();
+  document.body.dataset.local = local.nome;
+  ajustar();
+  aplicado = false;
+  resumo.hidden = true;
+  gravar();
+}
+function partir(): void {
+  casa.contas.expedicoes++;
+  retomadas = 0;
+  irPara(() => new Jogo(entrada, som, casa, Date.now()));
+}
+
+/** O que aconteceu na expedição já vale antes de a tela aparecer: fechar o jogo aqui não muda nada. */
+const resumo = el('resumo');
+let aplicado = false;
+let acabouEm = 0;
+const cifrao = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
+function encerrar(fim: Resumo): void {
+  if (!aplicado) {
+    aplicado = true;
+    acabouEm = performance.now();
+    if (fim.como === 'saiu') voltar(casa, local.jogador); else morrer(casa);
+    gravar();
+  }
+  if (!resumo.hidden || performance.now() - acabouEm < (fim.como === 'saiu' ? 500 : 2200)) return;
+  const linha = (nome: string, valor: string) => `<dt>${nome}</dt><dd>${valor}</dd>`;
+  const cobrado = fim.cobrado.reduce((s, p) => s + p.item.valor * p.n, 0);
+  const minutos = `${Math.floor(fim.segundos / 60)} min ${Math.floor(fim.segundos % 60)} s`;
+  resumo.innerHTML = `<section><h1>${fim.como === 'saiu' ? 'Você saiu do hotel' : 'Você morreu'}</h1>
+    <p>${fim.como === 'saiu' ? (cobrado ? `Você saiu com pouca sanidade, e o hotel ficou com ${cifrao(cobrado)} do seu loot.` : 'O que está na mochila agora é seu.') : 'O hotel ficou com a mochila e com tudo o que você usava. O que está na garagem continua lá.'}</p>
+    <dl>${linha(fim.como === 'saiu' ? 'Dinheiro' : 'Dinheiro perdido', cifrao(fim.dinheiro))}${linha(fim.como === 'saiu' ? 'Itens na mochila' : 'Itens perdidos', `${fim.itens}, que valem ${cifrao(fim.valor)}`)}${linha('Tempo', minutos)}</dl>
+    <p class="segue">Clique para ir à garagem</p></section>`;
+  resumo.hidden = false;
+  entrada.aoClicar = (botao, apertou) => { if (botao === 0 && apertou) irPara(() => new Garagem(entrada, som, casa)); };
+}
 const hud = new Hud();
 const mapa = new Minimapa(el<HTMLCanvasElement>('mapa'));
 const aviso = el('aviso');
 capa.addEventListener('click', () => {
-  // sem garagem ainda, morrer recomeça a expedição do zero (etapa 4)
-  if (!jogo.vivo) { location.reload(); return; }
   void entrada.prender().then((ok) => {
   if (!ok) convite.textContent = 'O navegador pede um instante. Clique de novo';
   });
+});
+
+// progresso: cópia em arquivo e recomeço, na tela de pausa
+const copia = el<HTMLInputElement>('copia');
+el('opcoes').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const b = (e.target as HTMLElement).closest('button');
+  if (b?.id === 'baixar') baixar(gravacao());
+  if (b?.id === 'abrir') copia.click();
+  if (b?.id !== 'zerar') return;
+  if (b.dataset.certeza) { semGravar = true; apagar(); location.reload(); return; }
+  b.dataset.certeza = '1';
+  b.textContent = 'Apagar tudo? Clique de novo';
+});
+copia.addEventListener('change', () => {
+  const f = copia.files?.[0];
+  copia.value = '';
+  if (f) void abrir(f).then((g) => { semGravar = true; escrever(g); location.reload(); }, () => { convite.textContent = 'Esse arquivo não é uma cópia do Greedlock'; });
 });
 
 /** Em placas fracas, baixa a resolução antes de deixar o jogo lento. */
@@ -45,17 +134,17 @@ let fixa = false;
 function ajustar(): void {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * ESCALAS[escala]!);
   renderer.setSize(innerWidth, innerHeight, false);
-  jogo.ombro.camera.aspect = innerWidth / innerHeight;
-  jogo.ombro.camera.updateProjectionMatrix();
+  local.ombro.camera.aspect = innerWidth / innerHeight;
+  local.ombro.camera.updateProjectionMatrix();
 }
 addEventListener('resize', ajustar);
+document.body.dataset.local = local.nome;
 ajustar();
 
 const efeitos = el('efeitos');
 const mira = el('mira');
-let morreuEm = 0;
 let efeitoAtual = '';
-function telaDoCorpo(): void {
+function telaDoCorpo(jogo: Jogo): void {
   const { luta: l, atencao: a, jogador: j } = jogo;
   const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.calmante > 0 ? 1 - l.calmante / 1.5 : l.recarga > 0 ? 1 - l.recarga / 2 : Math.min(1, jogo.segurando);
   const dor = Math.max(l.ferido, j.saude < 30 ? 0.35 : 0);
@@ -68,17 +157,11 @@ function telaDoCorpo(): void {
     efeitos.classList.toggle('escondido', !!jogo.escondido);
   }
   mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || !!jogo.escondido || !jogo.vivo;
-  if (!jogo.vivo && !morreuEm) morreuEm = performance.now();
-  if (morreuEm && performance.now() - morreuEm > 2200 && document.pointerLockElement) {
-    el('titulo').textContent = 'Você morreu';
-    el('nota').textContent = 'O hotel ficou com a mochila e com tudo o que você usava.';
-    document.exitPointerLock();
-  }
 }
 
 const batida = el('batida');
 /** O TOC TOC aparece sobre a porta. Fora da vista, vai para a borda da tela, do lado em que ela está. */
-function telaDaBatida(): void {
+function telaDaBatida(jogo: Jogo): void {
   const q = jogo.batendoAqui;
   batida.hidden = !q;
   if (!q) return;
@@ -99,43 +182,63 @@ const regra = el('regra');
 let regraAtual = '';
 let textoAtual = '';
 function painel(): void {
-  const t = entrada.ativa ? jogo.acao : '';
+  const t = entrada.ativa && resumo.hidden ? local.acao : '';
   if (t !== textoAtual) {
     textoAtual = t;
     acao.innerHTML = t && `<kbd>E</kbd>${t}`;
   }
-  hud.atualizar(jogo.jogador, jogo.atencao.sanidade);
-  telaDoCorpo();
-  jogo.painel.atualizar();
-  el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
-  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande);
-  const fala = performance.now() < jogo.aviso.ate ? jogo.aviso.texto : '';
+  local.painel.atualizar();
+  const fala = performance.now() < local.aviso.ate ? local.aviso.texto : '';
   if (aviso.textContent !== fala) aviso.textContent = fala;
-  const quebrada = performance.now() < jogo.regra.ate ? jogo.regra.texto : '';
-  if (quebrada !== regraAtual) {
-    regraAtual = quebrada;
-    regra.innerHTML = quebrada && `<b>Você quebrou uma regra do hotel</b><span>${quebrada}</span>`;
-  }
-  telaDaBatida();
-  const c = jogo.corpo;
+  const c = local.corpo;
   folego.classList.toggle('visivel', c.folego < 1);
   folego.classList.toggle('exausto', c.exausto);
   (folego.firstElementChild as HTMLElement).style.transform = `scaleX(${c.folego})`;
+  if (local instanceof Jogo) telaDoHotel(local); else telaDaGaragem(local);
+}
+let saldo = '';
+function telaDaGaragem(g: Garagem): void {
+  const t = cifrao(casa.dinheiro);
+  if (t !== saldo) el('saldo').textContent = saldo = t;
+  mira.hidden = batida.hidden = true;
+  if (regraAtual) regra.innerHTML = regraAtual = '';
+  const usando = g.segurando.toFixed(2);
+  if (efeitoAtual === usando) return;
+  efeitoAtual = usando;
+  for (const [nome, valor] of [['--dor', '0'], ['--delirio', '0'], ['--usando', usando]] as const) efeitos.style.setProperty(nome, valor);
+  efeitos.classList.remove('escondido');
+}
+function telaDoHotel(jogo: Jogo): void {
+  hud.atualizar(jogo.jogador, jogo.atencao.sanidade);
+  telaDoCorpo(jogo);
+  el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
+  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas.ativa, jogo.lugarDaFigura);
+  const quebrada = performance.now() < jogo.regra.ate ? jogo.regra.texto : '';
+  if (quebrada !== regraAtual) {
+    regraAtual = quebrada;
+    regra.innerHTML = quebrada && `<b>${jogo.regra.titulo}</b><span>${quebrada}</span>`;
+  }
+  telaDaBatida(jogo);
+  if (jogo.fim) encerrar(jogo.fim);
 }
 
 let anterior = performance.now();
 let quadros = 0;
 let desenhado = false;
+/** De tempos em tempos também, para o caso de o navegador cair. */
+let gravouEm = anterior;
 let inicio = anterior;
 renderer.setAnimationLoop(() => {
   const agora = performance.now();
   const dt = Math.min((agora - anterior) / 1000, 0.25);
   anterior = agora;
   if (entrada.tocou('medidor')) medidor.hidden = !medidor.hidden;
-  if (entrada.ativa || !desenhado) jogo.quadro(entrada.ativa ? dt : 0);
+  if (entrada.ativa || !desenhado) local.quadro(entrada.ativa ? dt : 0);
+  if (local instanceof Garagem && local.partiu) { partir(); local.quadro(0); }
+  if (entrada.ativa && agora - gravouEm > 5000) { gravouEm = agora; gravar(); }
   desenhado = true;
   painel();
-  renderer.render(jogo.cena, jogo.ombro.camera);
+  renderer.render(local.cena, local.ombro.camera);
   quadros++;
   if (!entrada.ativa) { inicio = agora; quadros = 0; }
   if (agora - inicio > 2000) {
@@ -150,4 +253,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // acesso dos testes automáticos: não entra na versão publicada
-if (import.meta.env.DEV) Object.assign(window, { greedlock: { jogo, entrada, renderer, fixarEscala: (n: number) => { escala = n; fixa = true; ajustar(); } } });
+if (import.meta.env.DEV) Object.assign(window, { greedlock: { get jogo() { return local; }, get casa() { return casa; }, gravacao, entrada, renderer, fixarEscala: (n: number) => { escala = n; fixa = true; ajustar(); } } });

@@ -53,7 +53,6 @@ Já estão no protótipo, para avaliar jogando:
 - **S-98** O nível C é marrom apagado, com letra branca (D-186).
 - **S-100** Quantidades (D-182, D-183): um item C vem com 1, 2 ou 3 unidades em 25%, 35% e 40% das vezes; um B, em 75%, 20% e 5%. Além dos 18 sorteios da entrada, há 24 só de nível C, e 60% dos C e B repetem algo que já saiu. O loot todo ocupa cerca de 59 espaços, para 30 da mochila inicial. Itens fechados vêm sozinhos.
 - **S-101** Grades (D-180): frigobar e criado-mudo 4×3, balcão 5×4, guarda-roupa 6×4 e carrinho 6×5.
-- **S-102** Enquanto não há loja, a expedição começa com um curativo. Morrer recomeça uma expedição nova, até a etapa 4.
 - **S-103** A arma de fogo achada vem com uma caixa de 6 munições. A recarga leva 2 segundos.
 - **S-104** No guarda-roupa, um toque em E vasculha e segurar E esconde. Nos armários de serviço, que não têm loot, um toque esconde.
 - **S-105** Atenção do lugar, de 0 a 100: atento a partir de 35, auge a partir de 70. Sobe cerca de 15 em 5 minutos, mais rápido com itens A, S e S+ na mochila. Barulho causa picos que passam.
@@ -62,6 +61,11 @@ Já estão no protótipo, para avaliar jogando:
 - **S-108** O Mensageiro derrotado deixa a mala, com 4 sorteios de loot.
 - **S-109** Calmante: recupera 35 de sanidade em 1,5 segundo, na tecla 4, ocupa 1 espaço e não acalma o lugar. Há sempre 2 por expedição, em criados-mudos diferentes: bastam para ir de zero a 70.
 - **S-110** O Blender entra na etapa 5, primeiro nos personagens e nas animações, depois nos móveis e objetos.
+- **S-111** Saída com 50% de sanidade ou menos (D-198): o hotel fica com metade das pilhas de valor, sorteadas, inclusive as de dinheiro. O equipamento em uso não entra.
+- **S-112** Saídas da entrada (D-119, D-121): na primeira expedição, só a porta giratória, sempre aberta. Depois, ela e a porta de entregas se alternam a cada 3 a 5 minutos, com aviso de 25 segundos. Sair leva 1,6 segundo segurando E.
+- **S-113** Venda: os itens vão para a mesa da figura, e um botão vende todos. Se o dinheiro não couber na mochila, ela não compra. A figura aparece em um de três lugares, no Saguão ou no começo do corredor.
+- **S-114** Na loja, a peça comprada já vai para o uso se no lugar houver só o kit. A ferramenta fica fora da loja até existirem itens fechados para abrir.
+- **S-115** O kit grátis inclui um curativo. Substitui a S-102.
 
 Já aprovadas: S-01 (D-12), S-02 (D-14), S-03 (D-15), S-04 (D-20), S-05 e S-07 (D-34), S-08 (D-48), S-09 (D-49, D-50), S-10 (D-67), S-12 (D-63), S-13 (D-69), S-14 (D-74), S-15 e S-16 (D-85), S-17 (D-87), S-18 (D-86), S-19 (D-91), S-20 (D-95, menos o giro), S-21 (D-92), S-22 (D-93), S-23 e S-24 (D-100), S-25 a S-32 (D-104 a D-106), S-33 e S-36 (D-113), S-34 (D-115), S-35 (D-116), S-37 (D-114), S-38 a S-43 (D-117 a D-122), S-44 a S-46 (D-123 a D-125), S-47 a S-51 (D-128 a D-132), S-53 (D-133), S-54 a S-58 (D-134 a D-138), S-59 (D-140, depois substituída), S-60 a S-62 (D-141 a D-143), S-63 e S-64 (D-144 e D-145), S-66 e S-67 (D-147 e D-148), S-68 (D-150), S-70 a S-72 (D-152 a D-154), S-73 (D-155), S-74 (D-156), S-77 (D-159), S-80 e S-81 (D-161 e D-162), S-83 e S-84 (D-164 e D-165), S-86 (D-167), S-88 (D-168), S-89 a S-91 (D-169, D-171 e D-172), S-92 (D-173), S-93 (D-176).
 
