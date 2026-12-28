@@ -1,7 +1,8 @@
-import { ITEM_CURATIVO, ITEM_MUNICAO, darKit } from './combate';
+import { DE_FOGO, ESTILOS_DE_FOGO, ESTILOS_DE_PERTO, type Estilo } from './armas';
+import { ITEM_CURATIVO, MUNICAO, darKit } from './combate';
 import { caixa } from './geometria';
-import { CLASSES, GRADE, peca, type Classe, type Item, type NivelDaPeca } from './itens';
-import { guardar, novaMochila, novoJogador, trocarGrade, type Jogador, type Pilha } from './mochila';
+import { CLASSES, GRADE, arma, peca, type Classe, type Item } from './itens';
+import { guardar, novaMochila, novoJogador, trocarFogo, trocarGrade, type Jogador, type Pilha } from './mochila';
 import type { Recipiente } from './recipientes';
 import { ITEM_BROCA, PRECO_DA_BROCA } from './tesouros';
 import { ITEM_DINHEIRO, dinheiroEm } from './venda';
@@ -20,12 +21,18 @@ export const novaCasa = (): Casa => ({
 });
 
 /** Um produto da loja (D-43): equipamento até o nível A, curativo, munição e broca de cofre. */
-export interface Oferta { id: string; item: Item; preco: number }
-const NA_LOJA: Classe[] = ['corpo', 'fogo', 'protecao', 'mochila', 'ferramenta'];
+export type Aba = 'perto' | 'distancia' | 'equipamento';
+export interface Oferta { id: string; item: Item; preco: number; aba: Aba }
+const TRES = ['C', 'B', 'A'] as const;
+const armas = (estilos: readonly Estilo[], classe: 'corpo' | 'fogo', aba: Aba): Oferta[] =>
+  estilos.flatMap((e) => TRES.map((n) => { const item = arma(e, n); return { id: `${classe}-${n}${item.peca!.estilo ? `-${e}` : ''}`, item, preco: CLASSES[classe].loja[n], aba }; }));
+const NA_LOJA: Classe[] = ['protecao', 'mochila', 'ferramenta'];
 export const OFERTAS: Oferta[] = [
-  ...NA_LOJA.flatMap((c) => (['C', 'B', 'A'] as NivelDaPeca[]).map((n) => ({ id: `${c}-${n}`, item: peca(c, n), preco: CLASSES[c].loja[n] }))),
-  { id: 'curativo', item: ITEM_CURATIVO, preco: 500 }, { id: 'municao', item: ITEM_MUNICAO, preco: 1500 },
-  { id: 'broca', item: ITEM_BROCA, preco: PRECO_DA_BROCA },
+  ...armas(ESTILOS_DE_PERTO, 'corpo', 'perto'), // cada linha da loja: as três armas do tipo e a munição delas
+  ...ESTILOS_DE_FOGO.flatMap((e) => [...armas([e], 'fogo', 'distancia'), { id: e === 'revolver' ? 'municao' : `municao-${e}`, item: MUNICAO[e], preco: DE_FOGO[e].municao.preco, aba: 'distancia' as const }]),
+  ...NA_LOJA.flatMap((c) => TRES.map((n) => ({ id: `${c}-${n}`, item: peca(c, n), preco: CLASSES[c].loja[n], aba: 'equipamento' as const }))),
+  { id: 'curativo', item: ITEM_CURATIVO, preco: 500, aba: 'equipamento' },
+  { id: 'broca', item: ITEM_BROCA, preco: PRECO_DA_BROCA, aba: 'equipamento' },
 ];
 
 /** Compra e põe em uso, se o lugar tiver só o kit; senão, na mochila ou no depósito. */
@@ -36,7 +43,7 @@ export function comprar(casa: Casa, { item, preco }: Oferta): 'em uso' | 'na moc
   let onde: 'em uso' | 'na mochila' | 'no depósito';
   if (item.peca && (!atual || atual.nivel === 'Kit')) {
     if (item.peca.classe === 'mochila') j.mochila = trocarGrade(j.mochila, GRADE[item.peca.nivel])!;
-    j.equipado[item.peca.classe] = item;
+    if (item.peca.classe === 'fogo') trocarFogo(j, item); else j.equipado[item.peca.classe] = item;
     onde = 'em uso';
   } else if (guardar(j.mochila, { item, n: 1 }) === 0) onde = 'na mochila';
   else if (guardar(casa.deposito.grade, { item, n: 1 }) === 0) onde = 'no depósito';
@@ -64,8 +71,7 @@ export function desequipar(casa: Casa, classe: Classe): boolean {
   if (classe === 'mochila' && !menor) return false;
   if (guardar(casa.deposito.grade, { item: p, n: 1 }) > 0) return false;
   if (menor) j.mochila = menor;
-  j.equipado[classe] = classe === 'fogo' ? null : peca(classe, 'Kit');
-  if (classe === 'fogo') j.naMao = 'corpo';
+  if (classe === 'fogo') { trocarFogo(j, null); j.naMao = 'corpo'; } else j.equipado[classe] = peca(classe, 'Kit');
   return true;
 }
 /** O kit é grátis e sem fim: trocado por outra peça, não ocupa espaço na garagem. */

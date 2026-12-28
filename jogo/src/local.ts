@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { Entrada } from './entrada';
 import { Painel } from './interface/painel';
-import type { Casa } from './regras/casa';
+import type { Aba, Casa } from './regras/casa';
 import type { Classe } from './regras/itens';
 import type { Ponto } from './regras/geometria';
 import { equipar, executar, guardar, planejar, podeEquipar, tirar, type Jogador, type Mochila, type Pilha, type PilhaNaGrade, type Plano } from './regras/mochila';
@@ -130,6 +130,8 @@ export abstract class Local {
   }
 
   protected deixar(p: Pilha): void { if (!this.aberto || devolver(this.aberto, p) > 0) this.semRecipiente(p); }
+  /** Só na garagem: a parte da loja que está na tela. */
+  readonly aba?: { atual: Aba };
   /** Só na garagem: comprar, guardar o que está em uso, melhorar o depósito. */
   comprar(_oferta: string): void {}
   guardarEquipado?(classe: Classe): void;

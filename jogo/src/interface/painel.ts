@@ -1,12 +1,14 @@
 import type { Lado, Local } from '../local';
-import { DEPOSITO, OFERTAS } from '../regras/casa';
-import { CLASSES, ORDEM_DAS_CLASSES, efeito, melhorQue, type Classe, type Item } from '../regras/itens';
+import { DEPOSITO, OFERTAS, type Aba } from '../regras/casa';
+import { DE_FOGO } from '../regras/armas';
+import { CLASSES, ORDEM_DAS_CLASSES, danoDaArma, efeito, estiloDeFogo, melhorQue, type Classe, type Item } from '../regras/itens';
 import { pilhaEm, valorTotal, type PilhaNaGrade } from '../regras/mochila';
 import { NOMES, visivel } from '../regras/recipientes';
 import { consegueAbrir, fechado, tempoDeAbrir } from '../regras/tesouros';
 import { CORES, ICONES, icone } from './icones';
 
 const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ', dinheiro: '', chave: '', broca: 'Segure E em um cofre: usar · ' };
+const ABAS: [Aba, string][] = [['perto', 'De perto'], ['distancia', 'À distância'], ['equipamento', 'Equipamento']];
 const el = (id: string) => document.getElementById(id)!;
 const texto = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dinheiro = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
@@ -67,7 +69,8 @@ export class Painel {
     }
     if (botao !== 0) return;
     if (apertou) {
-      const alvo = document.elementFromPoint(this.x, this.y)?.closest<HTMLElement>('[data-comprar], [data-vender]');
+      const alvo = document.elementFromPoint(this.x, this.y)?.closest<HTMLElement>('[data-comprar], [data-vender], [data-aba]');
+      if (alvo?.dataset.aba) { this.jogo.aba!.atual = alvo.dataset.aba as Aba; return; }
       if (alvo?.dataset.comprar) this.jogo.comprar(alvo.dataset.comprar);
       else if (alvo) this.jogo.vender();
       if (!origem) return;
@@ -174,7 +177,7 @@ export class Painel {
     const a = this.arrasto;
     if (a && !this.existe(a.origem)) this.arrasto = undefined;
     if (this.condenado && !this.existe(this.condenado)) this.condenado = undefined;
-    const chave = [jogo.versao, jogo.abrindo?.pilha.x, jogo.abrindo?.pilha.y, jogo.loja, this.oferta(), r?.id, r?.ocultos.length, r?.conferido, this.sobre?.item.id, this.sobre?.x, this.sobre?.y, this.sobre?.n, this.arrasto?.moveu, !!this.condenado, innerWidth, innerHeight].join();
+    const chave = [jogo.versao, jogo.abrindo?.pilha.x, jogo.abrindo?.pilha.y, jogo.loja, jogo.aba?.atual, this.oferta(), r?.id, r?.ocultos.length, r?.conferido, this.sobre?.item.id, this.sobre?.x, this.sobre?.y, this.sobre?.n, this.arrasto?.moveu, !!this.condenado, innerWidth, innerHeight].join();
     if (chave !== this.desenhado) {
       this.desenhado = chave;
       this.desenhar();
@@ -275,10 +278,12 @@ export class Painel {
     const sobre = this.oferta();
     const cartao = (id: string, desenho: string, nome: string, preco: number, cor: string, detalhe = '') =>
       `<div class="oferta ${casa.dinheiro < preco ? 'cara' : ''} ${sobre === id ? 'sobre' : ''}" data-comprar="${id}" style="background:${cor}">${desenho}<span>${nome}</span><small>${detalhe}</small><strong>${dinheiro(preco)}</strong></div>`;
-    const cartoes = OFERTAS.map(({ id, item, preco }) => cartao(id, icone(item), item.tipo, preco, CORES[item.nivel], item.peca ? efeito(item.peca) : item.nome));
+    const aba = this.jogo.aba!.atual;
+    const cartoes = OFERTAS.filter((o) => o.aba === aba).map(({ id, item, preco }) => cartao(id, icone(item), item.tipo, preco, CORES[item.nivel], !item.peca ? item.nome : item.peca.classe === 'fogo' ? `dano ${danoDaArma(item.peca)}, ${DE_FOGO[estiloDeFogo(item)].carregador} ${DE_FOGO[estiloDeFogo(item)].carregador > 1 ? 'tiros' : 'tiro'}` : efeito(item.peca)));
+    const peca = OFERTAS.find((o) => o.id === sobre)?.item.peca;
     const maior = DEPOSITO[casa.nivel + 1];
-    if (maior) cartoes.push(cartao('deposito', ICONES.mochila, 'Depósito maior', maior.preco, '#3f3a37', `${maior.grade[0] * maior.grade[1]} espaços`));
-    return `<section id="achados" class="loja"><h2>Loja <strong>${dinheiro(casa.dinheiro)}</strong></h2><div class="ofertas">${cartoes.join('')}</div><p>Clique: comprar</p></section>`;
+    if (maior && aba === 'equipamento') cartoes.push(cartao('deposito', ICONES.mochila, 'Depósito maior', maior.preco, '#3f3a37', `${maior.grade[0] * maior.grade[1]} espaços`));
+    return `<section id="achados" class="loja"><h2>Loja <strong>${dinheiro(casa.dinheiro)}</strong></h2><nav>${ABAS.map(([id, nome]) => `<b data-aba="${id}" class="${id === aba ? 'atual' : ''}">${nome}</b>`).join('')}</nav><div class="ofertas ${aba}">${cartoes.join('')}</div><p>${peca?.classe === 'fogo' ? efeito(peca) : 'Clique: comprar'}</p></section>`;
   }
 
   private confirmacao(): string {

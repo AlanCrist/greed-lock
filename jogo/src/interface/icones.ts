@@ -1,3 +1,4 @@
+import type { Estilo, EstiloDeFogo } from '../regras/armas';
 import type { Classe, Item } from '../regras/itens';
 
 const svg = (corpo: string) => `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${corpo}</g></svg>`;
@@ -25,9 +26,23 @@ const CORPO_A_CORPO: Record<string, string> = {
   C: svg('<path fill="#b98a55" d="m10 52 24-26L46 8q6-4 10 0t0 10L38 32 14 56z"/>'),
   A: svg('<path d="M20 58 40 12" stroke-width="10"/><path d="M20 58 40 12" stroke="#a8682f" stroke-width="5"/><path fill="#d8343a" d="m30 8 14 6-6 16-14-6z"/><path fill="#c9cdd2" d="m30 8-6 16q-8-1-14-8 8-9 20-8z"/>'),
 };
+/** Um desenho por tipo de arma. O equilibrado muda com o nível. */
+const POR_ESTILO: Partial<Record<Estilo, string>> = {
+  rapida: svg('<path fill="#c9cdd2" d="M54 6 30 40l-8-6L44 8z"/><path fill="#7a3b3b" d="m30 40-14 18-8-6 14-18z"/>'),
+  pesada: svg('<path d="M12 58 38 26" stroke-width="10"/><path d="M12 58 38 26" stroke="#a8682f" stroke-width="5"/><path fill="#9aa3a8" d="m26 8 32 26-12 14-32-26z"/>'),
+  longa: svg('<path d="M8 58 46 18" stroke-width="8"/><path d="M8 58 46 18" stroke="#a8682f" stroke-width="3"/><path fill="#c9cdd2" d="M60 4 54 26 38 12z"/>'),
+  espingarda: svg('<path fill="#8b949a" d="M4 18h36v10H4z"/><path d="M4 23h36"/><path fill="#a8682f" d="M38 16h10l12 14v14l-14-14H26v-4h12z"/>'),
+  pregos: svg('<path fill="#d0a040" d="M10 12h44v18H10z"/><path fill="#24262b" stroke="#6b6f76" d="M4 14h8v22H4zM36 30h12l4 26H40z"/><path fill="#9aa3a8" d="m12 40 24-6v8l-22 6z"/>'),
+  besta: svg('<path d="M14 6q18 26 0 52" fill="none" stroke-width="9"/><path d="M14 6q18 26 0 52" fill="none" stroke="#9aa3a8" stroke-width="4"/><path d="M14 6 40 32 14 58" fill="none"/><path fill="#a8682f" d="M16 28h32l12 6v8l-14-6H16z"/><path fill="#e8e2d4" d="M2 26h34v4H2z"/>'),
+};
+const POR_MUNICAO: Partial<Record<EstiloDeFogo, string>> = {
+  espingarda: svg('<path fill="#d8343a" d="M10 8h18v36H10zM36 8h18v36H36z"/><path fill="#d0a040" d="M8 44h22v12H8zM34 44h22v12H34z"/>'),
+  pregos: svg('<path fill="#c9cdd2" d="M8 8h12v6h-4v34l-2 8-2-8V14H8zM26 8h12v6h-4v34l-2 8-2-8V14h-4zM44 8h12v6h-4v34l-2 8-2-8V14h-4z"/>'),
+  besta: svg('<path d="M10 54 48 16" stroke-width="8"/><path d="M10 54 48 16" stroke="#e8e2d4" stroke-width="3"/><path fill="#9aa3a8" d="M60 4 54 24 40 10z"/><path fill="#d8343a" d="m6 46 12-2 2 2-2 12-6 0-6-6z"/>'),
+};
 /** Desenho de uma peça: as armas de perto mudam com o nível. */
 export function icone(i: Item): string {
-  if (i.uso) return ICONES[i.uso];
-  const { classe } = i.peca!;
-  return (classe === 'corpo' ? CORPO_A_CORPO[i.nivel] : undefined) ?? ICONES[classe];
+  if (i.uso) return (i.municao && POR_MUNICAO[i.municao]) ?? ICONES[i.uso];
+  const { classe, estilo } = i.peca!;
+  return (estilo && POR_ESTILO[estilo]) ?? (classe === 'corpo' ? CORPO_A_CORPO[i.nivel] : undefined) ?? ICONES[classe];
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 
-// `roteiro`, `loot`, `perigo`, `ciclo`, `descer`, `tesouros` ou `medir` roda só uma das partes
+// `roteiro`, `loot`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas` ou `medir` roda só uma das partes
 const parte = process.argv[2];
 const roda = (nome) => !parte || parte === nome;
 
@@ -470,7 +470,8 @@ try {
     await vai(-3.4, -1.2, Math.PI / 2); await espera(500);
     confere('convite do depósito', (await texto('#acao')).includes('depósito')); await foto('61-deposito');
     await vai(1.7, -2.4, 0); await espera(500); await p.keyboard.press('KeyE');
-    confere('a loja abre', await quando(() => document.querySelectorAll('.oferta').length === 19)); await espera(200);
+    confere('a loja abre', await quando(() => document.querySelectorAll('.oferta').length === 12)); await espera(200); await foto('57-loja-perto');
+    await clicaEm('[data-aba=distancia]'); confere('as abas trocam', await quando(() => document.querySelectorAll('.oferta').length === 16)); await foto('58-loja-distancia'); await clicaEm('[data-aba=equipamento]'); await quando(() => document.querySelectorAll('.oferta').length === 12);
     await clicaEm('[data-comprar=curativo]');
     confere('sem dinheiro, não compra', await quando(() => document.querySelector('#aviso').textContent === 'Falta dinheiro'));
     await foto('62-loja');
@@ -540,9 +541,9 @@ try {
     // comprar, guardar e melhorar
     await le(() => { greedlock.casa.dinheiro = 30000; });
     await vai(1.7, -2.4, 0); await espera(500); await p.keyboard.press('KeyE'); await quando(() => document.querySelector('.oferta')); await espera(200);
-    await clicaEm('[data-comprar=mochila-C]');
+    await clicaEm('[data-aba=equipamento]'); await quando(() => document.querySelector('[data-comprar=mochila-C]')); await clicaEm('[data-comprar=mochila-C]');
     confere('comprar mochila já a põe em uso', await quando(() => greedlock.jogo.jogador.mochila.largura === 7 && greedlock.casa.dinheiro === 28700));
-    await clicaEm('[data-comprar=corpo-B]'); await clicaEm('[data-comprar=deposito]');
+    await clicaEm('[data-comprar=deposito]'); await clicaEm('[data-aba=perto]'); await quando(() => document.querySelector('[data-comprar=corpo-B]')); await clicaEm('[data-comprar=corpo-B]');
     confere('o depósito cresce', await quando(() => greedlock.casa.nivel === 1 && greedlock.casa.dinheiro === 10700)); await foto('71-comprado');
     await p.keyboard.press('KeyE'); await vai(-3.4, -1.2, Math.PI / 2); await espera(400); await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto);
     await le(() => { const j = greedlock.jogo; for (const q of [...j.jogador.mochila.pilhas]) j.tirarDaMochila(q); j.guardarEquipado('corpo'); }); await espera(300); await foto('72-guardado');
@@ -663,6 +664,45 @@ try {
     await p.keyboard.press('Escape'); await quando(() => !greedlock.jogo.painelAberto);
     await le(() => { for (const a of ['saguao', 'corredor-100']) greedlock.jogo.vistas.add(a); greedlock.jogo.quartos[2].tranca = 'A'; });
     await p.keyboard.press('KeyM'); await espera(400); await foto('109-mapa'); await p.keyboard.press('KeyM');
+  }
+
+  if (roda('armas')) {
+    const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);
+    const le = (f, ...a) => p.evaluate(f, ...a);
+    // o Mensageiro parado à frente, sem reagir, e o jogador com a arma
+    const monta = (estilo, nivel, longe, tiros = 0) => le(async (estilo, nivel, longe, tiros) => {
+      const { arma } = await import('/src/regras/itens.ts');
+      const g = greedlock.jogo, j = g.jogador, a = arma(estilo, nivel), c = a.peca.classe;
+      j.equipado[c] = a; j.naMao = c; j.tiros = tiros; j.municao = 0; j.saude = 100; j.mochila.pilhas = [];
+      Object.assign(g.corpo, { x: 0, z: -4, vx: 0, vz: 0, folego: 1, exausto: false }); g.ombro.giro = 0; g.ombro.inclinacao = -0.08;
+      for (let i = g.recipientes.length - 1; i >= 0; i--) if (['chao', 'malas'].includes(g.recipientes[i].tipo)) g.recipientes.splice(i, 1);
+      Object.assign(g.inimigo, { x: 0, z: -4 - longe, giro: Math.PI, situacao: 'recupera', tempo: 999, saude: 1000, firme: 0, ex: 0, ez: 0, espera: 999 });
+      g.atencao.pico = g.atencao.base = 0;
+    }, estilo, nivel, longe, tiros);
+    const perdeu = () => le(() => Math.round(1000 - greedlock.jogo.inimigo.saude));
+    let k = 110;
+    for (const [estilo, longe, dano] of [['equilibrada', 1.3, 14], ['rapida', 1, 8], ['pesada', 1.3, 31], ['longa', 2.2, 13]]) {
+      await monta(estilo, 'C', longe); await p.keyboard.press('Digit1'); await espera(500); await foto(`${k++}-${estilo}`);
+      await p.mouse.down(); await p.mouse.up();
+      confere(`${estilo}: acerta`, await quando((d) => Math.abs(1000 - greedlock.jogo.inimigo.saude - d) < 1, 4000, dano), `dano ${await perdeu()}`);
+      await foto(`${k++}-${estilo}-golpe`);
+      if (estilo === 'pesada') confere('e derruba', await le(() => greedlock.jogo.inimigo.firme > 0));
+    }
+    await monta('equilibrada', 'C', 2.2); await espera(300); await p.mouse.down(); await p.mouse.up(); await espera(900);
+    confere('o taco não alcança tão longe quanto a longa', (await perdeu()) === 0);
+    for (const [estilo, longe, dano, tiros] of [['revolver', 4, 30, 6], ['espingarda', 2.5, 39, 2], ['pregos', 4, 10, 14], ['besta', 4, 39, 1]]) {
+      await monta(estilo, 'C', longe, tiros); await p.keyboard.press('Digit2'); await p.mouse.down({ button: 'right' }); await espera(800);
+      await le(() => { const j = greedlock.jogo, c = j.ombro.camera.position, i = j.inimigo; j.ombro.giro = Math.atan2(-(i.x - c.x), -(i.z - c.z)); j.ombro.inclinacao = -0.06; }); await espera(400); await foto(`${k++}-${estilo}`);
+      await p.mouse.down(); if (estilo === 'pregos') await espera(700); await p.mouse.up();
+      if (estilo === 'pregos') confere('segurar o botão dispara vários pregos', (await perdeu()) >= 30, `dano ${await perdeu()}`);
+      else confere(`${estilo}: acerta`, await quando((d) => Math.abs(1000 - greedlock.jogo.inimigo.saude - d) < 1, 4000, dano), `dano ${await perdeu()}`);
+      await foto(`${k++}-${estilo}-tiro`); await p.mouse.up({ button: 'right' });
+    }
+    confere('a flecha fica no chão', await le(() => greedlock.jogo.recipientes.some((o) => o.tipo === 'chao' && o.grade.pilhas[0]?.item.tipo === 'Flecha')));
+    // levar um golpe interrompe a recarga: o Mensageiro sai de perto
+    await le(async () => { const { MUNICAO } = await import('/src/regras/combate.ts'); Object.assign(greedlock.jogo.inimigo, { situacao: 'recupera', tempo: 999, z: -30 }); greedlock.jogo.jogador.mochila.pilhas = [{ item: MUNICAO.besta, n: 2, x: 0, y: 0 }]; });
+    confere('a besta se arma sozinha', await quando(() => greedlock.jogo.jogador.tiros === 1)); await espera(200);
+    confere('e gasta uma flecha', (await p.$eval('#arma', (e) => e.textContent)) === '1 / 1');
   }
 
   if (roda('medir')) {

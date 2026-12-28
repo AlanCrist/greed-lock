@@ -1,6 +1,7 @@
 import { voltar, type Casa } from './casa';
-import { ITEM_CALMANTE, ITEM_CURATIVO, ITEM_MUNICAO } from './combate';
-import { CATALOGO, peca, type Classe, type Item, type NivelDaPeca } from './itens';
+import { ITEM_CALMANTE, ITEM_CURATIVO, MUNICAO } from './combate';
+import type { Estilo } from './armas';
+import { CATALOGO, arma, peca, type Classe, type Item, type NivelDaPeca } from './itens';
 import { QUARTOS } from './mapa';
 import type { Mochila, PilhaNaGrade } from './mochila';
 import type { EstadoDaExpedicao } from './expedicao';
@@ -10,14 +11,14 @@ import { ITEM_DINHEIRO } from './venda';
 /** O que fica gravado no navegador (D-143). A versão sobe quando o formato mudar. */
 export interface Gravacao { versao: 1; casa: Casa; expedicao?: { retomadas: number; estado: EstadoDaExpedicao } }
 
-const DE_USO = [ITEM_CURATIVO, ITEM_MUNICAO, ITEM_CALMANTE, ITEM_DINHEIRO, ITEM_BROCA, ...Object.values(ITEM_CHAVE)];
+const DE_USO = [ITEM_CURATIVO, ...Object.values(MUNICAO), ITEM_CALMANTE, ITEM_DINHEIRO, ITEM_BROCA, ...Object.values(ITEM_CHAVE)];
 const POR_ID = new Map([...CATALOGO, ...DE_USO].map((i) => [i.id, i]));
 export function itemPorId(id: string): Item {
   const achado = POR_ID.get(id);
   if (achado) return achado;
-  const [grupo, classe, nivel] = id.split('/');
+  const [grupo, classe, nivel, estilo] = id.split('/');
   if (grupo !== 'peca') throw new Error(`item desconhecido: ${id}`);
-  const p = peca(classe as Classe, nivel as NivelDaPeca);
+  const p = estilo ? arma(estilo as Estilo, nivel as 'C' | 'B' | 'A') : peca(classe as Classe, nivel as NivelDaPeca);
   POR_ID.set(id, p);
   return p;
 }

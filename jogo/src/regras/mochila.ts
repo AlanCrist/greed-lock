@@ -1,4 +1,5 @@
-import { GRADE, peca, type Classe, type Item } from './itens';
+import type { EstiloDeFogo } from './armas';
+import { GRADE, estiloDeFogo, peca, type Classe, type Item } from './itens';
 
 /** Itens iguais empilham até 3 no mesmo espaço (D-89). */
 export const PILHA_MAXIMA = 3;
@@ -134,6 +135,17 @@ export interface Jogador {
   naMao: 'corpo' | 'fogo';
   /** Tiros no carregador e tiros soltos. As caixas de munição ficam na mochila. */
   tiros: number; municao: number;
+  /** O que ficou nas armas de outro tipo, para quando voltarem a ser usadas. */
+  guardados?: Partial<Record<EstiloDeFogo, { tiros: number; municao: number }>>;
+}
+/** Ao trocar o tipo da arma à distância, a munição do outro tipo fica guardada com ela. */
+export function trocarFogo(j: Jogador, nova: Item | null): void {
+  const { fogo } = j.equipado;
+  j.equipado.fogo = nova;
+  if (fogo && nova && estiloDeFogo(fogo) === estiloDeFogo(nova)) return;
+  if (fogo) { (j.guardados ??= {})[estiloDeFogo(fogo)] = { tiros: j.tiros, municao: j.municao }; j.tiros = j.municao = 0; }
+  const g = nova && j.guardados?.[estiloDeFogo(nova)];
+  if (g) { j.tiros = g.tiros; j.municao = g.municao; delete j.guardados![estiloDeFogo(nova)]; }
 }
 /** O kit grátis não tem arma de fogo (D-155). */
 export const novoJogador = (): Jogador => ({
@@ -165,7 +177,7 @@ export function equipar(j: Jogador, grade: Mochila, p: PilhaNaGrade, ocultas: re
     if (daMochila) destino = j.mochila;
   }
   if (destino === grade) { if (p.n > 1) p.n--; else tirar(grade, p); }
-  j.equipado[nova.classe] = p.item;
+  if (nova.classe === 'fogo') trocarFogo(j, p.item); else j.equipado[nova.classe] = p.item;
   if (!antiga) return { ok: true };
   if (cabe(destino, antiga, p.x, p.y)) destino.pilhas.push({ item: antiga, n: 1, x: p.x, y: p.y });
   else if (guardar(destino, { item: antiga, n: 1 }, ocultas) > 0) return { ok: true, noChao: antiga };

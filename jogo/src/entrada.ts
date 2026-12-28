@@ -89,7 +89,12 @@ export class Entrada {
   async prender(): Promise<boolean> {
     try { await this.alvo.requestPointerLock(); return true; } catch { return false; }
   }
-  private apagar(): void { this.apertadas.clear(); this.toques.clear(); }
+  private apagar(): void {
+    this.apertadas.clear();
+    this.toques.clear();
+    // ninguém avisa que o botão foi solto fora do jogo
+    if (!this.solto) for (const b of [0, 2]) this.aoClicar(b, false, performance.now());
+  }
   segura(a: Acao): boolean { return this.apertadas.has(TECLAS[a]); }
   /** Verdadeiro uma vez por toque. */
   tocou(a: Acao): boolean { return this.toques.delete(TECLAS[a]); }

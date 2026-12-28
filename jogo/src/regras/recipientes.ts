@@ -1,6 +1,7 @@
 import { caixa, distanciaDaCaixa, type Caixa, type Ponto } from './geometria';
-import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, peca, type Item, type Nivel } from './itens';
-import { ITEM_CALMANTE, ITEM_MUNICAO } from './combate';
+import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, arma, estiloDeFogo, peca, type Item, type Nivel } from './itens';
+import { DE_FOGO, ESTILOS_DE_FOGO, ESTILOS_DE_PERTO } from './armas';
+import { ITEM_CALMANTE, MUNICAO } from './combate';
 import { MOVEIS, andarEm, areaEm, type Andar, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
@@ -111,13 +112,15 @@ export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, andar: Andar
     const extra = i >= total;
     const livres = vagas.filter((x) => x.grade.pilhas.length < LUGARES);
     if (!extra && r() < CHANCE_DE_PECA) {
-      const item = peca(um(r, ORDEM_DAS_CLASSES), porPeso(r, NIVEL_DA_PECA[andar]));
+      const classe = um(r, ORDEM_DAS_CLASSES);
+      const nivel = porPeso(r, NIVEL_DA_PECA[andar]);
+      const item = classe === 'corpo' ? arma(um(r, ESTILOS_DE_PERTO), nivel) : classe === 'fogo' ? arma(um(r, ESTILOS_DE_FOGO), nivel) : peca(classe, nivel);
       const onde = livres.filter((x) => x.tipo !== 'frigobar');
       while (onde.length) {
         const lugar = onde.splice(Math.floor(r() * onde.length), 1)[0]!;
         if (!esconder(lugar, { item, n: 1 })) continue;
-        // sem loja ainda, a arma de fogo achada vem com uma caixa de munição (S-103)
-        if (item.peca!.classe === 'fogo') esconder(lugar, { item: ITEM_MUNICAO, n: 1 });
+        // a arma à distância achada vem com munição (S-103)
+        if (item.peca!.classe === 'fogo') esconder(lugar, { item: MUNICAO[estiloDeFogo(item)], n: DE_FOGO[estiloDeFogo(item)].municao.achada });
         break;
       }
       continue;

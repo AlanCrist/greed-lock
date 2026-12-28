@@ -1,9 +1,10 @@
 import * as T from 'three';
 import type { Item } from '../regras/itens';
+import { armaNaMao } from './armas';
 import { Construtor } from './quadrinho';
 
 /** O que o corpo faz além de andar. */
-export interface Pose { golpe: number; esquiva: number; mira: boolean; ferido: number; morto: boolean; arma: Item | null }
+export interface Pose { golpe: number; impacto: number; esquiva: number; mira: boolean; ferido: number; morto: boolean; arma: Item | null }
 
 const COR = { jaqueta: 0x4a6880, calca: 0x3a3432, pele: 0xc58f6c, cabelo: 0x2a1a12, couro: 0x4a2c1a, lona: 0xa8682f };
 
@@ -93,13 +94,31 @@ export class Personagem {
     this.armar(pose.arma);
     const direito = this.bracos[1]!;
     direito.rotation.z = 0.1;
-    if (pose.mira) direito.rotation.x = 1.35 - this.tronco.rotation.x;
+    this.mao.rotation.x = this.mao.position.z = 0;
+    const estilo = pose.arma?.peca?.estilo;
+    if (pose.mira) {
+      direito.rotation.x = 1.35 - this.tronco.rotation.x;
+      // as grandes se seguram com as duas mãos
+      if (estilo === 'espingarda' || estilo === 'besta') { this.bracos[0]!.rotation.x = 1.25 - this.tronco.rotation.x; this.bracos[0]!.rotation.z = 0.5; }
+    } else this.bracos[0]!.rotation.z = -0.1;
     if (pose.golpe > 0) {
       // recua, desce de uma vez e volta
-      const g = 1 - pose.golpe;
+      // o instante em que acerta muda de arma para arma, e a animação o acompanha
+      const t = 1 - pose.golpe, i = pose.impacto;
+      const g = t < i ? (t / i) * 0.42 : 0.42 + ((t - i) / (1 - i)) * 0.58;
+      if (estilo === 'longa') {
+        // estocada: puxa para trás e empurra em linha reta
+        const vai = g < 0.25 ? -g / 0.25 : g < 0.42 ? T.MathUtils.lerp(-1, 1, (g - 0.25) / 0.17) : 1 - (g - 0.42) / 0.58;
+        direito.rotation.x = 0.35 + vai * 0.55;
+        this.mao.rotation.x = -direito.rotation.x - 0.3;
+        this.mao.position.z = -vai * 0.4;
+        this.tronco.rotation.x -= Math.max(0, vai) * 0.3;
+      } else {
       direito.rotation.x = g < 0.3 ? T.MathUtils.lerp(0.4, 2.7, g / 0.3) : g < 0.5 ? T.MathUtils.lerp(2.7, 0.3, (g - 0.3) / 0.2) : T.MathUtils.lerp(0.3, 0, (g - 0.5) / 0.5);
       direito.rotation.z = g < 0.5 ? -0.25 : 0;
-      this.tronco.rotation.x -= Math.sin(g * Math.PI) * 0.25;
+      this.tronco.rotation.x -= Math.sin(g * Math.PI) * (estilo === 'pesada' ? 0.5 : 0.25);
+      if (estilo === 'pesada') this.bracos[0]!.rotation.x = direito.rotation.x * 0.8;
+      }
     }
     const e = Math.sin(pose.esquiva * Math.PI);
     this.grupo.position.y = -e * 0.22;
@@ -120,18 +139,6 @@ export class Personagem {
     this.mao.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); });
     this.mao.clear();
     if (!arma) return;
-    const c = new Construtor();
-    if (arma.peca!.classe === 'fogo') c.caixa(0.045, 0.3, 0.07, 0x9aa0a6, 0, -0.12, 0).caixa(0.045, 0.07, 0.15, 0x3a2a20, 0, 0, 0.06);
-    else {
-      // seguro na horizontal, para a frente do personagem
-      const giro: [number, number, number] = [Math.PI / 2, 0, 0];
-      switch (arma.nivel) {
-        case 'C': c.cilindro(0.045, 0.025, 0.75, 0xb98a55, 0, -0.02, -0.3, { giro: [-Math.PI / 2, 0, 0] }); break;
-        case 'B': c.cilindro(0.022, 0.022, 0.7, 0xc23038, 0, -0.02, -0.28, { giro }).caixa(0.04, 0.13, 0.05, 0xc23038, 0, -0.07, -0.62); break;
-        case 'A': c.cilindro(0.022, 0.026, 0.75, 0xa8682f, 0, -0.02, -0.3, { giro }).caixa(0.05, 0.24, 0.14, 0xc23038, 0, -0.07, -0.6).caixa(0.03, 0.07, 0.17, 0xc9cdd2, 0, -0.21, -0.6); break;
-        default: c.cilindro(0.018, 0.018, 0.95, 0xb98a55, 0, -0.02, -0.36, { giro });
-      }
-    }
-    c.montar(this.mao);
+    this.mao.add(armaNaMao(arma));
   }
 }

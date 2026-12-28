@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CALMANTE, LIMITES, acalmar, atualizarAtencao, conferirRegras, estadoDoMapa, estrondo, nivelDaAtencao, novaAtencao, quebrarRegra } from '../src/regras/atencao';
 import { caminho } from '../src/regras/caminho';
-import { ESQUIVA, GOLPE, ITEM_MUNICAO, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, darKit, esquivar, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante, ITEM_CALMANTE } from '../src/regras/combate';
+import { ESQUIVA, GOLPE, MUNICAO, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, darKit, esquivar, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante, ITEM_CALMANTE } from '../src/regras/combate';
 import { encosta } from '../src/regras/geometria';
 import { OUTRO_EM, trocarMensageiro, MENSAGEIRO, atualizarInimigo, enxerga, ferir, novaCamareira, novaVolta, novoHospede, novoMensageiro, novosInimigos, perderDeVista, giroDoCorpo, TIPOS, type EventoDoInimigo, type Inimigo, type Mundo } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
@@ -136,7 +136,7 @@ describe('combate', () => {
   it('recarregar usa a caixa e guarda os tiros soltos', () => {
     const j = novoJogador(), l = novaLuta();
     j.equipado.fogo = peca('fogo', 'C');
-    guardar(j.mochila, { item: ITEM_MUNICAO, n: 1 });
+    guardar(j.mochila, { item: MUNICAO.revolver, n: 1 });
     expect([reserva(j), atirar(l, j), recarregar(l, j)]).toEqual([6, false, true]);
     for (let t = 0; t < 2.1; t += DT) atualizarLuta(l, j, DT);
     expect([j.tiros, reserva(j)]).toEqual([6, 0]);

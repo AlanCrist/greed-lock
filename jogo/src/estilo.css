@@ -132,6 +132,10 @@ body.painel:not(:has(#capa:not(.oculta))) * { cursor: none; }
 [data-local=hotel] #saldo, [data-local=garagem] :is(#hud, #mapa) { display: none; }
 #achados button { font: inherit; display: block; width: 100%; margin-top: 12px; padding: 10px; color: #1a120b; background: #ffe066; border: 4px solid #000; border-radius: 9px; }
 .loja h2 { display: flex; justify-content: space-between; gap: 20px; }
+.ofertas.distancia { grid-template-columns: repeat(4, 106px); gap: 6px; }
+.loja nav { display: flex; gap: 6px; margin-top: 10px; }
+.loja nav b { flex: 1; text-align: center; font-size: 15px; padding: 6px 2px; border: 4px solid #000; border-radius: 8px; background: #3a2d25; }
+.loja nav .atual { background: #ffe066; color: #1a120b; }
 .loja h2 strong { color: #ffe066; }
 .chave { display: inline-flex; align-items: center; gap: 3px; border: 4px solid #000; border-radius: 9px; padding: 2px 9px; font: bold 20px Arial; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .chave svg { width: 28px; height: 28px; }
@@ -139,9 +143,10 @@ body.painel:not(:has(#capa:not(.oculta))) * { cursor: none; }
 #bolsa header .chave { font-size: 14px; padding: 0 6px; border-width: 3px; }
 #bolsa header .chave svg { width: 18px; height: 18px; }
 .item.abrindo::before { content: ''; position: absolute; inset: auto 0 0; height: 9px; background: #ffe066; border-top: 2px solid #000; transform-origin: left; transform: scaleX(var(--p, 0)); }
-.ofertas { display: grid; grid-template-columns: repeat(4, 106px); gap: 6px; margin-top: 10px; }
+.ofertas { display: grid; grid-template-columns: repeat(3, 142px); gap: 7px; margin-top: 10px; }
 .oferta { position: relative; box-sizing: border-box; height: 98px; border: 4px solid #000; border-radius: 8px; display: grid; justify-items: center; align-content: center; font-size: 12px; text-align: center; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .oferta svg { height: 32px; }
+.distancia .oferta svg { height: 24px; }
 .oferta small { font-size: 11px; font-weight: normal; }
 .oferta strong { color: #ffe066; font-size: 15px; }
 .oferta.sobre { border-color: #ffe066; }

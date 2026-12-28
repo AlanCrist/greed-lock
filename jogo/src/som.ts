@@ -1,3 +1,4 @@
+import type { EstiloDeFogo } from './regras/armas';
 import type { TipoDeInimigo } from './regras/inimigo';
 import type { Camera, Vector3Like } from 'three';
 import { Vector3 } from 'three';
@@ -125,7 +126,13 @@ export class Som {
   pancada(x: number, z: number): void { this.baque(x, z, 170, 0.8, 0.16); this.tocar(x, 1.2, z, 0.8, 1700, 0.08); }
   /** O jogador levou o golpe: mais grave e mais longo que a pancada que ele dá. */
   dor(x: number, z: number): void { this.baque(x, z, 105, 1, 0.3); this.tocar(x, 1.2, z, 0.9, 900, 0.14); }
-  tiro(x: number, z: number): void { this.tocar(x, 1.4, z, 3, 3200, 0.3); this.baque(x, z, 120, 1, 0.25); }
+  tiro(x: number, z: number, estilo: EstiloDeFogo = 'revolver'): void {
+    if (estilo === 'pregos') { this.tocar(x, 1.4, z, 1.1, 2600, 0.05); this.baque(x, z, 210, 0.35, 0.06); return; }
+    if (estilo === 'besta') { this.baque(x, z, 240, 0.5, 0.12); this.tocar(x, 1.4, z, 0.8, 1500, 0.12, 0.02); return; }
+    const grande = estilo === 'espingarda';
+    this.tocar(x, 1.4, z, grande ? 3.6 : 3, grande ? 2100 : 3200, grande ? 0.45 : 0.3);
+    this.baque(x, z, grande ? 85 : 120, 1, grande ? 0.4 : 0.25);
+  }
   private baque(x: number, z: number, de: number, volume: number, duracao: number): void { this.sino(x, z, de, volume, duracao, de * 0.4, 'sine'); }
   /** Uma saída se fecha ou se abre: trava pesada, ouvida de longe. */
   mudaSaida(x: number, z: number, abriu: boolean): void { this.sino(x, z, abriu ? 392 : 294, 0.8, 1.4, abriu ? 392 : 262); this.tocar(x, 1, z, 2.4, 500, 0.3); }

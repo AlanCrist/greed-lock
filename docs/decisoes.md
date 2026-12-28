@@ -211,3 +211,4 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-205 | A Camareira arruma também os quartos já visitados e fechados: bate, entra, faz a cama, fecha os móveis, sai e fecha a porta. Só tira sanidade a porta que o jogador esquece aberta, nunca a que ela abre. No Corredor 100, onde ela não anda, o hotel se arruma sozinho. Detalha a D-161 | Avaliação da etapa 5A |
 | D-206 | Esc fecha a mochila, a loja, o depósito, a venda ou o recipiente que estiver aberto. Só sem nada aberto ele pausa | Avaliação da etapa 5A |
 | D-207 | Dois minutos depois de o Mensageiro morrer, outro chega no lugar dele | Avaliação da etapa 5A |
+| D-208 | O jogo tem oito tipos de arma, cada um com versões C, B e A. De perto: equilibrada, rápida, pesada e longa. À distância: revólver, espingarda, pregos e besta. O nível dá a força, e o tipo, o jeito de lutar. Resolve a Q-89 | Resposta às opções ilustradas da etapa 5B |

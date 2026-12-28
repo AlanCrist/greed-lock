@@ -5,6 +5,8 @@ import { abrir, apagar, baixar, escrever, ler } from './gravador';
 import { Jogo } from './jogo';
 import { Hud } from './interface/hud';
 import { Minimapa } from './interface/minimapa';
+import { DE_FOGO } from './regras/armas';
+import { estiloDeFogo } from './regras/itens';
 import { estadoDoMapa } from './regras/atencao';
 import { morrer, novaCasa, voltar, type Resumo } from './regras/casa';
 import type { Gravacao } from './regras/gravacao';
@@ -149,7 +151,7 @@ const mira = el('mira');
 let efeitoAtual = '';
 function telaDoCorpo(jogo: Jogo): void {
   const { luta: l, atencao: a, jogador: j } = jogo;
-  const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.calmante > 0 ? 1 - l.calmante / 1.5 : l.recarga > 0 ? 1 - l.recarga / 2 : Math.min(1, jogo.segurando);
+  const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.calmante > 0 ? 1 - l.calmante / 1.5 : l.recarga > 0 ? 1 - l.recarga / DE_FOGO[estiloDeFogo(j.equipado.fogo)].recarga : Math.min(1, jogo.segurando);
   const dor = Math.max(l.ferido, j.saude < 30 ? 0.35 : 0);
   const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), !!jogo.escondido].join();
   if (chave !== efeitoAtual) {

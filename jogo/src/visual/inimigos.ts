@@ -121,7 +121,9 @@ export class CorpoDoInimigo {
     // inclina a cabeça e o corpo para o lado quando percebe
     this.tronco.rotation.z += ((i.situacao === 'percebeu' ? 0.3 : 0) - this.tronco.rotation.z) * ligeiro;
     this.tronco.rotation.y = Math.sin(i.ferido * Math.PI) * 0.5;
-    this.queda = i.situacao === 'morto' ? Math.min(1, this.queda + dt * 2.2) : 0;
+    // derrubado por uma arma pesada, cai para trás e se levanta
+    const caiu = i.situacao === 'atordoado' && i.tempo > 0.3;
+    this.queda = i.situacao === 'morto' ? Math.min(1, this.queda + dt * 2.2) : caiu ? Math.min(0.8, this.queda + dt * 5) : Math.max(0, this.queda - dt * 3.5);
     const q = this.queda * this.queda;
     this.grupo.rotation.x = q * 1.5;
     this.grupo.position.y = q * 0.14;

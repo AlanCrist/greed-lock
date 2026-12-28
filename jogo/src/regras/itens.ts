@@ -1,4 +1,5 @@
 import catalogo from '../dados/catalogo.json';
+import { DE_FOGO, DE_PERTO, type Estilo, type EstiloDeFogo, type EstiloDePerto } from './armas';
 
 export const NIVEIS = ['C', 'B', 'A', 'S', 'S+'] as const;
 export type Nivel = (typeof NIVEIS)[number];
@@ -14,7 +15,9 @@ export interface Item {
   /** Quantos cabem no mesmo espaço, quando não são 3. */
   pilha?: number;
   /** Só em equipamento (D-170). */
-  peca?: { classe: Classe; nivel: NivelDaPeca };
+  peca?: { classe: Classe; nivel: NivelDaPeca; estilo?: Estilo };
+  /** Só em munição: a arma que a usa. */
+  municao?: EstiloDeFogo;
 }
 
 export const CATALOGO = catalogo as Item[];
@@ -46,14 +49,27 @@ export function peca(classe: Classe, nivel: NivelDaPeca): Item {
   if (!nome) throw new Error(`não existe ${classe} de nível ${nivel}`);
   return { id: `peca/${classe}/${nivel}`, tema: 'Equipamento', tipo: nome, curto: c.nome, nome: c.nome, largura: c.largura, altura: c.altura, nivel, valor: c.venda[nivel], peca: { classe, nivel } };
 }
+/** Arma de um tipo. Os dois primeiros tipos são os de `peca`, sem o tipo escrito, como nas gravações antigas. */
+export function arma(estilo: Estilo, nivel: 'C' | 'B' | 'A'): Item {
+  const classe = estilo in DE_FOGO ? 'fogo' : 'corpo';
+  const base = peca(classe, nivel);
+  if (estilo === 'equilibrada' || estilo === 'revolver') return base;
+  const { nomes, tamanho: [largura, altura] } = classe === 'fogo' ? DE_FOGO[estilo as EstiloDeFogo] : DE_PERTO[estilo as EstiloDePerto];
+  return { ...base, id: `${base.id}/${estilo}`, tipo: nomes[nivel], largura, altura, peca: { classe, nivel, estilo } };
+}
+export const estiloDePerto = (i: Item | null): EstiloDePerto => (i?.peca?.estilo as EstiloDePerto | undefined) ?? 'equilibrada';
+export const estiloDeFogo = (i: Item | null): EstiloDeFogo => (i?.peca?.estilo as EstiloDeFogo | undefined) ?? 'revolver';
+export const danoDaArma = ({ classe, nivel, estilo }: NonNullable<Item['peca']>): number =>
+  Math.round(classe === 'fogo' ? DANO_DO_TIRO[nivel] * DE_FOGO[(estilo as EstiloDeFogo | undefined) ?? 'revolver'].dano[nivel] : DANO[nivel] * DE_PERTO[(estilo as EstiloDePerto | undefined) ?? 'equilibrada'].dano);
 
 const ORDEM: NivelDaPeca[] = ['Kit', 'C', 'B', 'A'];
 export const melhorQue = (a: Item, b: Item | null): boolean => !b || ORDEM.indexOf(a.peca!.nivel) > ORDEM.indexOf(b.peca!.nivel);
 
-export function efeito({ classe, nivel }: NonNullable<Item['peca']>): string {
+export function efeito(p: NonNullable<Item['peca']>): string {
+  const { classe, nivel, estilo } = p;
   switch (classe) {
-    case 'corpo': return `dano ${DANO[nivel]}`;
-    case 'fogo': return `dano ${DANO_DO_TIRO[nivel]} por tiro`;
+    case 'corpo': return `dano ${danoDaArma(p)}, ${DE_PERTO[(estilo as EstiloDePerto | undefined) ?? 'equilibrada'].resumo}`;
+    case 'fogo': return `dano ${danoDaArma(p)} por tiro, ${DE_FOGO[(estilo as EstiloDeFogo | undefined) ?? 'revolver'].resumo}`;
     case 'protecao': return `evita ${PROTECAO[nivel]}% do dano`;
     case 'ferramenta': return `abre um item em ${TEMPO_DE_ABRIR[nivel]} s`;
     case 'mochila': return `${GRADE[nivel][0]} × ${GRADE[nivel][1]} espaços`;

@@ -38,7 +38,7 @@ export class Hud {
     const atalho = (n: number, icone: string, ativo: boolean, tem: boolean, extra = '') =>
       `<div class="${ativo ? 'ativo' : ''} ${tem ? '' : 'falta'}"><kbd>${n}</kbd>${icone}<small>${extra}</small></div>`;
     el('atalhos').innerHTML = atalho(1, icone(j.equipado.corpo!), naMao === 'corpo', true)
-      + atalho(2, ICONES.fogo, naMao === 'fogo', !!fogo)
+      + atalho(2, fogo ? icone(fogo) : ICONES.fogo, naMao === 'fogo', !!fogo)
       + atalho(3, ICONES.curativo, false, curativos > 0, `×${curativos}`)
       + atalho(4, ICONES.calmante, false, calmantes > 0, `×${calmantes}`);
     this.barra('saude', saude);

@@ -1,5 +1,6 @@
 import type { NivelDaAtencao } from './atencao';
 import { caminho, portaNoTrecho } from './caminho';
+import { FIRME } from './armas';
 import { alcanca } from './combate';
 import { distanciaLivre, type Caixa, type Ponto } from './geometria';
 import { ESCONDERIJOS, QUARTOS, SOLIDOS, andarEm, areaEm, type Andar } from './mapa';
@@ -59,6 +60,8 @@ export interface Inimigo extends Ponto {
   batendo: number; palpite: number;
   /** Quem vem no lugar do primeiro Mensageiro não traz mala (D-207). */
   semMala?: boolean;
+  /** Segundos em que ele não cai de novo. */
+  firme?: number;
 }
 
 const FUNDO: Ponto = { x: 0, z: -12.4 };
@@ -137,6 +140,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
   const P = TIPOS[i.tipo];
   i.rapidez = 0;
   i.ferido = Math.max(0, i.ferido - dt * 4);
+  if (i.firme) i.firme = Math.max(0, i.firme - dt);
   if (i.ex || i.ez) {
     deslocar(i, i.ex * dt, i.ez * dt, obstaculos(i, m));
     const resta = Math.exp(-14 * dt);
@@ -242,7 +246,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
 }
 
 /** Devolve verdadeiro se morreu. Preparando um golpe, ele recua mas não para: é preciso esquivar. */
-export function ferir(i: Inimigo, dano: number, de: Ponto, forca = 2.5): boolean {
+export function ferir(i: Inimigo, dano: number, de: Ponto, forca = 2.5, derruba = 0): boolean {
   if (i.situacao === 'morto') return false;
   const d = longe(de, i) || 1;
   i.ferido = 1;
@@ -253,7 +257,7 @@ export function ferir(i: Inimigo, dano: number, de: Ponto, forca = 2.5): boolean
   i.suspeita = 1;
   i.semVer = 0;
   i.destino = { x: de.x, z: de.z };
-  if (i.situacao !== 'prepara') muda(i, 'atordoado', 0.3);
+  if (derruba && !i.firme) { muda(i, 'atordoado', derruba); i.firme = FIRME; } else if (i.situacao !== 'prepara' && !(i.situacao === 'atordoado' && i.tempo > 0.3)) muda(i, 'atordoado', 0.3);
   return false;
 }
 

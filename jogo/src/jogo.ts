@@ -3,11 +3,13 @@ import type { Entrada } from './entrada';
 import { Local } from './local';
 import { acalmar, atualizarAtencao, conferirRegras, estadoDoMapa, estrondo, nivelDaAtencao, novaAtencao, quebrarRegra, type NivelDaAtencao, type Regra } from './regras/atencao';
 import type { Casa, Resumo } from './regras/casa';
-import { GOLPE, ESQUIVA, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, danoDoTiro, esquivar, gastarItem, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante } from './regras/combate';
+import { DE_FOGO, restaDoDano } from './regras/armas';
+import { MUNICAO, ESQUIVA, golpeDe, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, danoDoTiro, esquivar, gastarItem, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante } from './regras/combate';
 import { explorar } from './regras/exploracao';
 import { caixa, distanciaDaCaixa, distanciaLivre, type Caixa } from './regras/geometria';
 import { atualizarInimigo, ferir, novosInimigos, perderDeVista, trocarMensageiro, type EventoDoInimigo, type Inimigo, type Mundo, type Ruido } from './regras/inimigo';
 import { AREAS, CAIXAS_DOS_MOVEIS, CORDA, ESCONDERIJOS, GUICHES, INICIO, PISO_E_TETO, SAGUAO, SOLIDOS, VAOS_DOS_GUICHES, andarEm, areaEm, balcaoDoGuiche, doAndar, escadaPerto, type Andar, type Escada, type Esconderijo } from './regras/mapa';
+import { estiloDeFogo, estiloDePerto } from './regras/itens';
 import type { EstadoDaExpedicao } from './regras/expedicao';
 import { COFRE, ITEM_CHAVE, NIVEIS_DAS_CHAVES, TRANCADOS, consegueAbrir, dentroDe, encherTrancados, esconderChaves, temLugarParaODinheiro, tempoDeAbrir, trancarQuartos, trocarPorDinheiro, type NivelDaChave } from './regras/tesouros';
 import { guardar, tirar, valorTotal, type Jogador, type Pilha, type PilhaNaGrade } from './regras/mochila';
@@ -54,6 +56,8 @@ export class Jogo extends Local {
   /** Onde o jogador está escondido. */
   escondido: Esconderijo | undefined;
   mirando = false;
+  /** Botão de ataque apertado: algumas armas continuam atirando. */
+  private gatilho = false;
   mapaGrande = false;
   /** A regra quebrada, dita com todas as letras (D-194). */
   /** `saida`: o aviso é sobre ela, e uma seta a aponta. `espera`: só aparece com o painel fechado. */
@@ -122,6 +126,7 @@ export class Jogo extends Local {
     this.mudarDeAndar();
     entrada.aoMoverMouse = (dx, dy) => { if (!this.painelAberto && this.vivo) this.ombro.olhar(dx, dy); };
     entrada.aoClicar = (botao, apertou, quando) => {
+      if (botao === 0) this.gatilho = apertou && !this.painelAberto;
       if (this.painelAberto) { this.painel.botao(botao, apertou, quando); return; }
       if (botao === 2) this.mirando = apertou;
       if (botao === 0 && apertou) this.atacar();
@@ -207,10 +212,15 @@ export class Jogo extends Local {
       else this.mapaGrande = !this.mapaGrande;
     }
     if (e.tocou('ombro')) this.ombro.lado = this.ombro.lado === 1 ? -1 : 1;
-    if (this.painelAberto) this.mirando = false;
+    if (this.painelAberto) this.mirando = this.gatilho = false;
     if (e.tocou('arma1')) j.naMao = 'corpo';
     if (e.tocou('arma2')) { if (j.equipado.fogo) j.naMao = 'fogo'; else this.avisar('Você não tem arma de fogo'); }
     if (this.escondido) return;
+    if (j.naMao === 'fogo' && j.equipado.fogo) {
+      const arma = DE_FOGO[estiloDeFogo(j.equipado.fogo)];
+      if (arma.repete && this.gatilho && j.tiros > 0 && l.tiro === 0) this.atacar();
+      if (arma.recolhe && j.tiros === 0) recarregar(l, j);
+    }
     if (e.tocou('curativo') && !curar(l, j) && l.curativo === 0) this.avisar(quantos(j, 'curativo') ? 'A saúde está cheia' : 'Você não tem curativos');
     if (e.tocou('calmante') && !tomarCalmante(l, j, this.atencao.sanidade) && l.calmante === 0) this.avisar(quantos(j, 'calmante') ? 'A sanidade está cheia' : 'Você não tem calmantes');
     if (e.tocou('recarregar') && j.naMao === 'fogo' && !recarregar(l, j) && l.recarga === 0 && reserva(j) === 0) this.avisar('Sem munição');
@@ -314,7 +324,7 @@ export class Jogo extends Local {
   private atacar(): void {
     const { jogador: j, luta: l, corpo: c } = this;
     if (!this.vivo || this.escondido) return;
-    if (j.naMao === 'corpo') { if (golpear(l, c)) this.som.golpeNoAr(c.x, c.z); return; }
+    if (j.naMao === 'corpo') { if (golpear(l, c, estiloDePerto(j.equipado.corpo))) this.som.golpeNoAr(c.x, c.z); return; }
     if (!atirar(l, j)) {
       if (l.tiro === 0 && l.recarga === 0 && j.tiros === 0) { this.som.clique(c.x, c.z); this.avisar(reserva(j) ? 'R: recarregar' : 'Sem munição'); }
       return;
@@ -324,15 +334,23 @@ export class Jogo extends Local {
     const d = camera.getWorldDirection(new T.Vector3());
     const parede = distanciaLivre(camera.position, d, 40, [...DA_CAMERA[this.andar], ...SOLIDOS[this.andar], ...this.portas]);
     const naMira = this.daqui.filter((i) => i.situacao !== 'morto').map((i) => ({ i, longe: distanciaLivre(camera.position, d, 40, [caixa(i.x, i.z, 0.55, 0.55, i.tipo === 'camareira' ? 2.5 : 2.1)]) })).sort((a, b) => a.longe - b.longe)[0];
-    this.som.tiro(c.x, c.z);
-    this.ruidos.push({ x: c.x, z: c.z, raio: 22 });
-    estrondo(this.atencao, 22, 6);
-    this.ombro.inclinacao += 0.03;
-    this.ombro.tranco(0.35);
-    if (naMira && naMira.longe < parede) this.acertar(naMira.i, danoDoTiro(j), 7);
+    const estilo = estiloDeFogo(j.equipado.fogo), arma = DE_FOGO[estilo];
+    this.som.tiro(c.x, c.z, estilo);
+    this.ruidos.push({ x: c.x, z: c.z, raio: arma.ruido });
+    estrondo(this.atencao, ...arma.estrondo);
+    this.ombro.inclinacao += arma.tranco * 0.09;
+    this.ombro.tranco(arma.tranco);
+    const alvo = naMira && naMira.longe < parede ? naMira : undefined;
+    if (arma.recolhe) {
+      // a flecha cai um pouco antes de onde bateu
+      const h = Math.hypot(d.x, d.z) || 1, ate = Math.max(0, (alvo ? alvo.longe : parede) * h - 0.45);
+      const p = { x: camera.position.x + (d.x / h) * ate, z: camera.position.z + (d.z / h) * ate };
+      largar(this.recipientes, areaEm(p) ? p : c, { item: MUNICAO[estilo], n: 1 });
+    }
+    if (alvo) this.acertar(alvo.i, danoDoTiro(j) * restaDoDano(arma, Math.hypot(alvo.i.x - c.x, alvo.i.z - c.z)), arma.empurrao);
   }
 
-  private acertar(i: Inimigo, dano: number, forca?: number): void {
+  private acertar(i: Inimigo, dano: number, forca?: number, derruba?: number): void {
     const { corpo: c } = this;
     this.som.pancada(i.x, i.z);
     const d = Math.hypot(c.x - i.x, c.z - i.z) || 1;
@@ -340,7 +358,8 @@ export class Jogo extends Local {
     this.ombro.tranco(0.3);
     this.parado = PARADA;
     // a Camareira quase não recua
-    if (!ferir(i, dano, c, i.tipo === 'camareira' ? 0.6 : forca) || i.tipo !== 'mensageiro' || i.semMala) return;
+    const peso = i.tipo === 'camareira' && !derruba ? 0.25 : 1;
+    if (!ferir(i, dano, c, (forca ?? 2.5) * peso, derruba) || i.tipo !== 'mensageiro' || i.semMala) return;
     // a mala que ele levava na mão esquerda cai ao lado dele
     const mao = { x: i.x - Math.cos(i.giro) * 0.55, z: i.z + Math.sin(i.giro) * 0.55 };
     const cabe = !SOLIDOS[andarEm(i)].some((f) => distanciaDaCaixa(mao, f) < 0.3) && areaEm(mao)?.id === areaEm(i)?.id;
@@ -364,10 +383,17 @@ export class Jogo extends Local {
     if (acalmou) acalmar(a);
     if (curou || acalmou || recarregou) { this.versao++; this.som.item(c.x, c.z); }
     if (impacto) {
-      estrondo(a, 2);
-      this.ruidos.push({ x: c.x, z: c.z, raio: 5 });
-      const alvo = this.daqui.find((i) => i.situacao !== 'morto' && alcanca(c, this.ombro.giro, i, GOLPE.alcance, GOLPE.arco));
-      if (alvo) this.acertar(alvo, danoDoGolpe(j));
+      const g = golpeDe(l);
+      estrondo(a, g.estrondo);
+      this.ruidos.push({ x: c.x, z: c.z, raio: g.ruido });
+      const giro = this.ombro.giro;
+      const livre = distanciaLivre({ x: c.x, y: 1.1, z: c.z }, { x: -Math.sin(giro), y: 0, z: -Math.cos(giro) }, g.alcance, solidos);
+      // não se acerta através da parede, e a arma longa bate nela se faltar espaço
+      const naParede = g.precisaDe !== undefined && livre < g.precisaDe;
+      if (naParede) { this.som.clique(c.x, c.z); this.ombro.tranco(0.15); }
+      const alvo = naParede ? undefined : this.daqui.filter((i) => i.situacao !== 'morto' && alcanca(c, giro, i, g.alcance, g.arco) && (Math.hypot(i.x - c.x, i.z - c.z) < 1.55 || this.semParede(c, i, solidos)))
+        .sort((p, q) => Math.hypot(p.x - c.x, p.z - c.z) - Math.hypot(q.x - c.x, q.z - c.z))[0];
+      if (alvo) this.acertar(alvo, danoDoGolpe(j), g.empurrao, g.derruba);
     }
 
     const novos = atualizarQuartos(this.quartos, c, PASSO);
@@ -442,6 +468,10 @@ export class Jogo extends Local {
     this.versao++;
   }
 
+  private semParede(a: { x: number; z: number }, b: { x: number; z: number }, solidos: Caixa[]): boolean {
+    const d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return distanciaLivre({ x: a.x, y: 1.3, z: a.z }, { x: (b.x - a.x) / d, y: 0, z: (b.z - a.z) / d }, d, solidos) >= d - 0.02;
+  }
   private anunciou = false;
   /** A saída que vai se fechar avisa antes (D-34). */
   private andarSaidas(): void {
@@ -582,7 +612,7 @@ export class Jogo extends Local {
     const x = T.MathUtils.lerp(anterior.x, corpo.x, k);
     const z = T.MathUtils.lerp(anterior.z, corpo.z, k);
     this.personagem.atualizar(x, z, this.ombro.giro, rapidez(corpo), corpo.agachado, {
-      golpe: this.luta.golpe / GOLPE.duracao, esquiva: this.luta.esquiva / ESQUIVA.duracao, ferido: this.luta.ferido, morto: !this.vivo,
+      golpe: this.luta.golpe / golpeDe(this.luta).duracao, impacto: golpeDe(this.luta).impacto / golpeDe(this.luta).duracao, esquiva: this.luta.esquiva / ESQUIVA.duracao, ferido: this.luta.ferido, morto: !this.vivo,
       mira: this.jogador.naMao === 'fogo' && (this.mirando || this.luta.tiro > 0), arma: this.jogador.equipado[this.jogador.naMao],
     }, dt);
     const visiveis = this.areasVisiveis();

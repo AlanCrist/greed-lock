@@ -1,6 +1,6 @@
 import type { Entrada } from './entrada';
 import { Local } from './local';
-import { OFERTAS, comprar, desequipar, limparKit, melhorarDeposito, type Casa } from './regras/casa';
+import { OFERTAS, comprar, desequipar, limparKit, melhorarDeposito, type Aba, type Casa } from './regras/casa';
 import { caixa, distanciaDaCaixa, type Caixa } from './regras/geometria';
 import { CLASSES, type Classe } from './regras/itens';
 import { guardar, type Pilha, type PilhaNaGrade } from './regras/mochila';
@@ -20,7 +20,7 @@ const PORTAO = caixa(0, 3.9, 3.3, 0.2);
 const MOVEIS = [MESA, caixa(4.3, 1.4, 0.85, 2, 0.5), caixa(4.5, -3.4, 0.6, 0.6, 0.9), caixa(-4.35, 3.2, 0.7, 0.7, 0.7)];
 const SEGUNDA = caixa(-4.55, 1.45, 0.7, 1.9, 2.2);
 type Alvo = 'deposito' | 'loja' | 'portao';
-const VAZIO = { golpe: 0, esquiva: 0, mira: false, ferido: 0, morto: false, arma: null };
+const VAZIO = { golpe: 0, impacto: 0.4, esquiva: 0, mira: false, ferido: 0, morto: false, arma: null };
 
 /** A base do jogador, por onde se anda com a mesma câmera (D-151). Aqui nada se perde. */
 export class Garagem extends Local {
@@ -41,6 +41,7 @@ export class Garagem extends Local {
     entrada.aoClicar = (botao, apertou, quando) => { if (this.painelAberto) this.painel.botao(botao, apertou, quando); };
   }
 
+  override readonly aba = { atual: 'perto' as Aba };
   private get solidos(): Caixa[] { return [...PAREDES, ...MOVEIS, this.casa.deposito.caixa, ...(this.casa.nivel ? [SEGUNDA] : [])]; }
 
   private alvo(): Alvo | undefined {
