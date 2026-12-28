@@ -12,7 +12,12 @@ function novaGrade(andar: Andar, x0: number, z0: number, colunas: number, linhas
   });
   return { x0, z0, colunas, linhas, livre };
 }
-const GRADES: Record<Andar, Grade> = { 1: novaGrade(1, -18, -27.25, 101, 150), 2: novaGrade(2, -21, -90, 137, 137), 3: novaGrade(3, -7, -152, 97, 161) };
+const MEDIDAS: Record<Andar, [x0: number, z0: number, colunas: number, linhas: number]> = {
+  1: [-18, -27.25, 101, 150], 2: [-21, -90, 137, 137], 3: [-7, -152, 97, 161], 4: [-17, -224, 137, 137], 5: [-18, -326, 145, 121], 6: [-16, -425, 129, 117],
+};
+/** Cada uma se monta na primeira vez que alguém anda ali. */
+const PRONTAS = new Map<Andar, Grade>();
+const gradeDo = (a: Andar): Grade => { let g = PRONTAS.get(a); if (!g) PRONTAS.set(a, (g = novaGrade(a, ...MEDIDAS[a]))); return g; };
 
 function casaLivre(g: Grade, p: Ponto): number {
   const cx = Math.round((p.x - g.x0) / L);
@@ -41,7 +46,7 @@ function reto(a: Ponto, b: Ponto): boolean {
 /** Caminho pelos móveis e paredes. Portas não contam como obstáculo: quem anda decide se as abre. */
 export function caminho(de: Ponto, ate: Ponto): Ponto[] {
   if (andarEm(de) !== andarEm(ate)) return [];
-  const g = GRADES[andarEm(de)];
+  const g = gradeDo(andarEm(de));
   const { colunas, linhas, livre } = g;
   const a = casaLivre(g, de);
   const b = casaLivre(g, ate);

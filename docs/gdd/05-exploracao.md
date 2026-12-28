@@ -1,6 +1,6 @@
 # 5. Mecânicas de exploração
 
-**Situação:** definido para o hotel. O hospital fica para depois da primeira versão.
+**Situação:** definido para o hotel e o hospital.
 
 ## Atenção do lugar
 
@@ -37,7 +37,11 @@ Os três tipos vêm da D-66. No hotel (D-91):
 - **Camareira** (forte e lenta): percorre os corredores e entra em todo quarto de porta aberta.
 - **Hóspede** (atraído por barulho): fica nos quartos e sai quando ouve algo.
 
-No hospital, serão o Maqueiro, o Cirurgião e os internos de camisa de força (D-217).
+No hospital (D-217):
+
+- **Maqueiro** (fraco): empurra uma maca com pertences, que ficam no chão se ele cair.
+- **Cirurgião** (forte e lento): anda pelas alas, vai a todo quarto de luz acesa e a apaga (D-225).
+- **Internos** (atraídos por barulho): dormem de pé, em camisas de força. O barulho os acorda aos poucos, e um murmúrio avisa antes. Acordar um deles quebra uma regra (D-64).
 
 ## Movimento e combate
 

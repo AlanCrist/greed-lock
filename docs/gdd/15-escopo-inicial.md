@@ -8,7 +8,7 @@ A concepção desta versão está encerrada (D-139).
 
 | Entra agora | Fica para depois |
 |---|---|
-| Hotel completo, com as duas regras e um fundo (D-54, D-60, D-70) | Hospital (D-61, D-64) e mesa de mapas (D-45) |
+| Hotel completo, com as duas regras e um fundo (D-54, D-60, D-70) | Hospital (D-61, D-64) e mesa de mapas (D-45), já no protótipo a pedido do autor (D-229) |
 | Mochila em grade, venda e saídas que mudam (D-24, D-27, D-17) | Fabricação de materiais em etapas (D-46) |
 | Quartos com chave, cofres e cofre final com código (D-75, D-76, D-77) | |
 | Atenção, sanidade e os três tipos de inimigo (D-20, D-56, D-66) | Máquinas de consumíveis (D-45) |

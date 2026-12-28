@@ -1,5 +1,5 @@
 import { caixa, encosta, type Caixa, type Ponto } from './geometria';
-import { ESPESSURA, PORTA, QUARTOS, type Quarto } from './mapa';
+import { ESPESSURA, PORTA, quartosDo, type Lugar, type Quarto } from './mapa';
 import { RAIO } from './movimento';
 
 export const ALCANCE = 1.45;
@@ -18,6 +18,8 @@ export interface EstadoDoQuarto {
   visitas: number;
   /** O jogador esteve nele desde a última arrumação. */
   revirado?: boolean;
+  /** No hospital, a luz acende com o movimento: quantos segundos ainda fica acesa, e há quantos está. */
+  luz?: number; acesa?: number;
   /** A cama já foi feita. */
   cama?: boolean;
   /** Quem abriu a porta por último: só a do jogador conta na regra. */
@@ -31,8 +33,8 @@ export type Evento =
   | { tipo: 'entrou'; quarto: number; repetida: boolean }
   | { tipo: 'saiu'; quarto: number; portaAberta: boolean };
 
-export const novosQuartos = (): EstadoDoQuarto[] =>
-  QUARTOS.map((quarto) => ({ quarto, aberta: false, abertura: 0, dentro: false, visitas: 0, dono: 'jogador', esquecida: 0, punida: false }));
+export const novosQuartos = (lugar: Lugar = 'hotel'): EstadoDoQuarto[] =>
+  quartosDo(lugar).map((quarto) => ({ quarto, aberta: false, abertura: 0, dentro: false, visitas: 0, dono: 'jogador', esquecida: 0, punida: false }));
 
 export const caixaDaPorta = (q: Quarto): Caixa => caixa(q.porta.x, q.porta.z, ESPESSURA, PORTA.largura, PORTA.altura);
 
@@ -82,6 +84,15 @@ export function atualizarQuartos(es: readonly EstadoDoQuarto[], p: Ponto, dt: nu
     if (dentro) e.revirado = true;
   }
   return eventos;
+}
+
+/** Segundos em que a luz de um quarto do hospital continua acesa depois de o jogador sair (D-225). */
+export const LUZ_ACESA = 40;
+export function atualizarLuzes(es: readonly EstadoDoQuarto[], dt: number): void {
+  for (const e of es) {
+    e.luz = e.dentro ? LUZ_ACESA : Math.max(0, (e.luz ?? 0) - dt);
+    e.acesa = e.luz > 0 ? (e.acesa ?? 0) + dt : 0;
+  }
 }
 
 /** A luz por baixo da porta: já visitado, vazio e fechado (D-120). */

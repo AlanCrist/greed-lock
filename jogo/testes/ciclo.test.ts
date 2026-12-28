@@ -6,13 +6,15 @@ import { encosta } from '../src/regras/geometria';
 import { deTexto, itemPorId, paraTexto, type Gravacao } from '../src/regras/gravacao';
 import { novosInimigos } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
-import { ANDARES, AREAS, GUICHES, andarEm, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
+import { ANDARES_DO, AREAS, GUICHES, andarEm, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
 import { equipar, guardar, novaMochila } from '../src/regras/mochila';
 import { novoCorpo } from '../src/regras/movimento';
 import { novosQuartos } from '../src/regras/quartos';
 import { recipientePerto, deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
 import { SAIDAS, TROCA, atualizarSaidas, funciona, novasSaidas, saidaPerto } from '../src/regras/saidas';
 import { ITEM_DINHEIRO, cobrar, dinheiroEm, guicheDe, novoComprador, vender, vendavel } from '../src/regras/venda';
+
+const ANDARES = ANDARES_DO.hotel;
 
 const pequeno = (nivel: string) => CATALOGO.find((i) => i.nivel === nivel && i.largura * i.altura === 1)!;
 const oferta = (id: string) => OFERTAS.find((o) => o.id === id)!;
@@ -52,8 +54,8 @@ describe('lugares', () => {
     const livre = (p: { x: number; z: number }, r: number) => ![...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((c) => encosta(p, r, c));
     for (const s of SAIDAS) { expect(areaEm(s.ponto)?.id).toBe(s.area); expect(livre(s.ponto, 0.28)).toBe(true); expect(saidaPerto(s.ponto, s.frente)).toBe(SAIDAS.indexOf(s)); }
     const vistos = new Set<number>();
-    for (let s = 0; s < 120; s++) {
-      const andar = ANDARES[s % 3]!;
+    for (let s = 0; s < 240; s++) {
+      const andar = [...ANDARES, ...ANDARES_DO.hospital][s % 6]!;
       const r = novoComprador(0, sorteio(s), andar);
       expect(andarEm(GUICHES[guicheDe(r)]!)).toBe(andar);
       const n = guicheDe(r), g = GUICHES[n]!;

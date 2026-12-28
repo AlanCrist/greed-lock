@@ -3,15 +3,20 @@ import { Entrada } from './entrada';
 import { Garagem } from './garagem';
 import { abrir, apagar, baixar, escrever, ler } from './gravador';
 import { Jogo } from './jogo';
+import type { Escolha } from './local';
 import { Hud } from './interface/hud';
 import { Minimapa } from './interface/minimapa';
 import { DE_FOGO } from './regras/armas';
 import { estiloDeFogo } from './regras/itens';
 import { estadoDoMapa } from './regras/atencao';
 import { OFERTAS, comprar, morrer, novaCasa, voltar, type Resumo } from './regras/casa';
+import type { Unico } from './regras/fundo';
 import type { Gravacao } from './regras/gravacao';
 import { SAIDAS } from './regras/saidas';
+import { HORA } from './regras/hora';
+import { SENHA, escreverSenha } from './regras/senha';
 import { Som } from './som';
+import { carregarFiguras } from './visual/corpo';
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 const tela = el<HTMLCanvasElement>('tela');
@@ -21,6 +26,7 @@ const acao = el('acao');
 const folego = el('folego');
 const medidor = el('medidor');
 
+await carregarFiguras();
 const renderer = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 
@@ -45,13 +51,15 @@ if (lido?.expedicao && retomadas > 0) {
   // fechou pela segunda vez: conta como morte (D-136)
   morrer(casa);
   pausada = false;
-  convite.textContent = 'Você fechou o jogo de novo no meio da expedição, e o hotel ficou com tudo. Clique para ir à garagem';
+  convite.textContent = 'Você fechou o jogo de novo no meio da expedição e perdeu tudo o que levava. Clique para ir à garagem';
 } else if (pausada) {
   convite.textContent = 'Expedição em andamento. Clique para continuar';
-  el('nota').textContent = 'Esta é a única pausa: se fechar o jogo de novo antes de sair do hotel, conta como morte.';
+  el('nota').textContent = 'Esta é a única pausa: se fechar o jogo de novo antes de sair de lá, conta como morte.';
 }
 // &expedicao=2 libera a escada
 if (semente) casa.contas.expedicoes = Number(new URLSearchParams(location.search).get('expedicao')) || 1;
+// &lugar=hospital vai para o hospital; &topo=1 liga a terceira regra dele
+if (semente && new URLSearchParams(location.search).get('lugar') === 'hospital') Object.assign(casa, { hospital: true, maquete: true, destino: 'hospital', topo: new URLSearchParams(location.search).has('topo') });
 // &equipamento=A começa com o conjunto daquele nível: serve para experimentar o fundo sem ter de juntar dinheiro
 const equipamento = semente ? new URLSearchParams(location.search).get('equipamento') : null;
 if (equipamento) {
@@ -91,6 +99,10 @@ function partir(): void {
 const resumo = el('resumo');
 let aplicado = false;
 let acabouEm = 0;
+const TEXTO_DO_UNICO: Record<Unico, Record<Resumo['como'], string>> = {
+  maquete: { saiu: 'Você trouxe a maquete do hotel. Ela está exposta na garagem, e a mesa de mapas mostra um lugar novo.', morreu: 'A maquete voltou para o pedestal da Gerência.' },
+  prontuario: { saiu: 'Você trouxe o prontuário do paciente 000. Ele está exposto na garagem.', morreu: 'O prontuário voltou para o leitoril do Arquivo.' },
+};
 const cifrao = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
 function encerrar(fim: Resumo): void {
   if (!aplicado) {
@@ -102,11 +114,12 @@ function encerrar(fim: Resumo): void {
   if (!resumo.hidden || performance.now() - acabouEm < (fim.como === 'saiu' ? 500 : 2200)) return;
   const linha = (nome: string, valor: string) => `<dt>${nome}</dt><dd>${valor}</dd>`;
   const cobrado = fim.cobrado.reduce((s, p) => s + p.item.valor * p.n, 0);
+  const o = `o ${fim.lugar}`;
   const minutos = `${Math.floor(fim.segundos / 60)} min ${Math.floor(fim.segundos % 60)} s`;
-  resumo.innerHTML = `<section><h1>${fim.como === 'saiu' ? 'Você saiu do hotel' : 'Você morreu'}</h1>
-    <p>${fim.como === 'saiu' ? (cobrado ? `Você saiu com pouca sanidade, e o hotel ficou com ${cifrao(cobrado)} do seu loot.` : 'O que está na mochila agora é seu.') : 'O hotel ficou com a mochila e com tudo o que você usava. O que está na garagem continua lá.'}</p>
+  resumo.innerHTML = `<section><h1>${fim.como === 'saiu' ? `Você saiu d${o}` : 'Você morreu'}</h1>
+    <p>${fim.como === 'saiu' ? (cobrado ? `Você saiu com pouca sanidade, e ${o} ficou com ${cifrao(cobrado)} do seu loot.` : 'O que está na mochila agora é seu.') : `${o[0]!.toUpperCase()}${o.slice(1)} ficou com a mochila e com tudo o que você usava. O que está na garagem continua lá.`}</p>
     <dl>${linha(fim.como === 'saiu' ? 'Dinheiro' : 'Dinheiro perdido', cifrao(fim.dinheiro))}${linha(fim.como === 'saiu' ? 'Itens na mochila' : 'Itens perdidos', `${fim.itens}, que valem ${cifrao(fim.valor)}`)}${linha('Tempo', minutos)}</dl>
-    ${fim.maquete ? `<p class="unico">${fim.como === 'saiu' ? 'Você trouxe a maquete do hotel. Ela está exposta na garagem.' : 'A maquete voltou para o pedestal da Gerência.'}</p>` : ''}
+    ${fim.unico ? `<p class="unico">${TEXTO_DO_UNICO[fim.unico][fim.como]}</p>` : ''}
     <p class="segue">Clique para ir à garagem</p></section>`;
   resumo.hidden = false;
   entrada.aoClicar = (botao, apertou) => { if (botao === 0 && apertou) irPara(() => new Garagem(entrada, som, casa)); };
@@ -161,15 +174,15 @@ function telaDoCorpo(jogo: Jogo): void {
   const { luta: l, atencao: a, jogador: j } = jogo;
   const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.calmante > 0 ? 1 - l.calmante / 1.5 : l.recarga > 0 ? 1 - l.recarga / DE_FOGO[estiloDeFogo(j.equipado.fogo)].recarga : Math.min(1, jogo.segurando);
   const dor = Math.max(l.ferido, j.saude < 30 ? 0.35 : 0);
-  const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), !!jogo.escondido].join();
+  const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), jogo.guardado].join();
   if (chave !== efeitoAtual) {
     efeitoAtual = chave;
     efeitos.style.setProperty('--dor', dor.toFixed(2));
     efeitos.style.setProperty('--delirio', Math.min(1, a.aviso * 0.8 + (1 - a.sanidade / 100) * 0.4).toFixed(2));
     efeitos.style.setProperty('--usando', usando.toFixed(2));
-    efeitos.classList.toggle('escondido', !!jogo.escondido);
+    efeitos.classList.toggle('escondido', jogo.guardado);
   }
-  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || jogo.digitando !== undefined || !!jogo.escondido || !jogo.vivo;
+  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || jogo.digitando !== undefined || !!jogo.escolha || jogo.guardado || !jogo.vivo;
 }
 
 const batida = el('batida');
@@ -203,7 +216,8 @@ function painel(): void {
   local.painel.atualizar();
   const digitando = local instanceof Jogo ? local.digitando : undefined;
   telaDoTeclado(digitando, digitando === undefined ? undefined : local as Jogo);
-  entrada.soltarMouse(local.painelAberto || digitando !== undefined);
+  telaDaEscolha(local.escolha);
+  entrada.soltarMouse(local.painelAberto || digitando !== undefined || !!local.escolha);
   const fala = performance.now() < local.aviso.ate ? local.aviso.texto : '';
   if (aviso.textContent !== fala) aviso.textContent = fala;
   const c = local.corpo;
@@ -231,6 +245,37 @@ function telaDoTeclado(texto: string | undefined, jogo?: Jogo): void {
   teclado.querySelector('output')!.textContent = errou ? 'ERRO' : texto.padEnd(4, '·').split('').join(' ');
   teclado.querySelector('p')!.textContent = jogo.codigo ? `O bilhete diz: ${jogo.codigo}` : 'O código está em um bilhete, em algum lugar deste andar. Errar faz barulho';
 }
+const escolha = el('escolha');
+escolha.addEventListener('mousedown', (e) => {
+  const i = (e.target as HTMLElement).closest('button')?.dataset.i;
+  if (i && e.button === 0) local.escolher(Number(i));
+});
+let escolhaAtual: Escolha | undefined;
+function telaDaEscolha(p: Escolha | undefined): void {
+  if (p === escolhaAtual) return;
+  escolhaAtual = p;
+  escolha.hidden = !p;
+  if (p) escolha.innerHTML = `<section><h2>${p.titulo}</h2><p>${p.texto}</p>${p.opcoes.map((o, i) => `<button data-i="${i}" class="${o.atual ? 'atual' : ''}"${o.pode ? '' : ' disabled'}><kbd>${i + 1}</kbd><b>${o.nome}</b><span>${o.nota}</span></button>`).join('')}<small><kbd>Esc</kbd> sair</small></section>`;
+}
+/** A senha chamada, a do jogador e o sino. */
+const senha = el('senha');
+let senhaAtual = '';
+function telaDaSenha(jogo?: Jogo): void {
+  const s = jogo?.vivo ? jogo.chamada : undefined, h = jogo?.vivo ? jogo.hora : undefined;
+  let classe = '', titulo = '', texto = '', resta = 0;
+  if (h?.tocando) [classe, titulo, texto, resta] = ['sino', 'HORA DE DORMIR', jogo!.deitado ? 'Fique deitado' : 'Deite-se em um leito ou em uma maca', jogo!.deitado ? h.deitado / HORA.deitado : 1 - h.tempo / HORA.prazo];
+  else if (s?.fase === 'aviso') [classe, titulo, texto, resta] = ['aviso', 'VÃO CHAMAR UMA SENHA', 'Pare onde estiver', 1 - s.tempo / SENHA.aviso];
+  else if (s?.fase === 'parado') [classe, titulo, texto, resta] = [s.quebrou ? 'errada' : 'parado', `SENHA ${escreverSenha(s.numero)}`, s.quebrou ? 'Você se mexeu' : 'FIQUE PARADO', 1 - s.tempo / SENHA.parado];
+  else if (s?.fase === 'vez') [classe, titulo, texto, resta] = ['vez', `SENHA ${escreverSenha(s.numero)}: É A SUA`, 'Abra a Gaveta 000', 1 - s.tempo / SENHA.vez];
+  const minha = s?.minha === undefined || s.fase === 'vez' ? '' : `Sua senha: ${escreverSenha(s.minha)} · Última chamada: ${escreverSenha(s.numero)}`;
+  const chave = `${classe}|${titulo}|${texto}|${minha}`;
+  if (chave !== senhaAtual) {
+    senhaAtual = chave;
+    senha.className = classe;
+    senha.innerHTML = (titulo && `<b>${titulo}</b><span>${texto}</span><i></i>`) + (minha && `<small>${minha}</small>`);
+  }
+  if (titulo) senha.style.setProperty('--resta', Math.max(0, Math.min(1, resta)).toFixed(3));
+}
 let saldo = '';
 function telaDaGaragem(g: Garagem): void {
   const t = cifrao(casa.dinheiro);
@@ -238,6 +283,7 @@ function telaDaGaragem(g: Garagem): void {
   mira.hidden = batida.hidden = true;
   breu.style.opacity = '0';
   if (regraAtual) regra.innerHTML = regraAtual = '';
+  telaDaSenha();
   const usando = g.segurando.toFixed(2);
   if (efeitoAtual === usando) return;
   efeitoAtual = usando;
@@ -247,10 +293,11 @@ function telaDaGaragem(g: Garagem): void {
 function telaDoHotel(jogo: Jogo): void {
   hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.chaves, jogo.codigo);
   telaDoCorpo(jogo);
+  telaDaSenha(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
-  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre, jogo.quartos);
+  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre, jogo.quartos, jogo.alas);
   if (breu.style.opacity !== String(jogo.breu)) breu.style.opacity = String(jogo.breu);
-  const quebrada = performance.now() < jogo.regra.ate && !(jogo.regra.espera && jogo.painelAberto) ? jogo.regra.texto : '';
+  const quebrada = performance.now() < jogo.regra.ate && !(jogo.regra.espera && (jogo.painelAberto || jogo.mapaGrande)) ? jogo.regra.texto : '';
   if (quebrada !== regraAtual) {
     regraAtual = quebrada;
     regra.classList.toggle('saida', jogo.regra.saida !== undefined);
@@ -289,7 +336,7 @@ renderer.setAnimationLoop(() => {
   if (agora - inicio > 2000) {
     const fps = (quadros * 1000) / (agora - inicio);
     // dois períodos seguidos: um engasgo isolado não conta
-    lentos = fps < 45 ? lentos + 1 : 0;
+    lentos = fps < 52 ? lentos + 1 : 0;
     if (!fixa && lentos >= 2 && escala < ESCALAS.length - 1) { escala++; lentos = 0; ajustar(); }
     medidor.textContent = `${Math.round(fps)} quadros/s\n${renderer.info.render.calls} chamadas\nresolução ${Math.round(ESCALAS[escala]! * 100)}%`;
     quadros = 0;

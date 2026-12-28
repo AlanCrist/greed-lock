@@ -1,6 +1,6 @@
 # Números do protótipo
 
-**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D. Todos continuam ajustáveis depois de jogar.
+**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D, e S-155 a S-168, a do visual e do hospital. Todos continuam ajustáveis depois de jogar.
 
 São as escolhas feitas durante a construção que o GDD não definia. Todas já estão no jogo. Onde uma substitui outra, vale a de número maior.
 
@@ -73,3 +73,35 @@ Medida com `npm run economia`: valor levado por quem volta vivo, abrindo 55% dos
 | Até o fundo, equipamento A | 67.200 | 171.700 |
 
 O [estudo da economia](economia.md) previa 45.800 para o percurso até o fundo. A diferença fica para a avaliação: na mesma simulação, o jogador médio só volta vivo do fundo na 26ª expedição, e o ousado, na 14ª, bem depois do previsto.
+
+## Visual (etapa 6A)
+
+- **S-155** As seis figuras de inimigos, o catador e a figura que compra são esculpidos por `npm run figuras`, que grava as formas prontas. O jogo só as desenha. Medido em 1280×720, o jogo se mantém em 60 quadros por segundo nos lugares mais cheios do hotel e do hospital.
+
+## O hospital (etapas 7A a 7E)
+
+- **S-156** Mapa (D-223): 26 quartos. Térreo com Recepção, Triagem, Farmácia, Corredor 300, Raio-X e Capela; meio com o Posto e três alas; último andar com Corredor 500, Vestiário, Centro cirúrgico, Necrotério e Arquivo. São 8 saídas e 10 guichês possíveis; funcionam uma saída e um guichê por andar.
+- **S-157** Senha (D-61): a primeira vem entre 25 e 45 segundos, e as outras, a cada 45 a 85. Um aviso dura 2,2 segundos, e a espera parado, 4. Mexer a câmera é permitido; andar, atacar e esquivar, não. Os inimigos também param, menos o Cirurgião. Quebrar soma 18 à atenção e tira 20 de sanidade.
+- **S-158** Painel das alas (D-224): a ala leva 3 segundos para se abrir. A barra de pânico segura a porta por 4 segundos e se ouve a 10 metros. Uma ala, sorteada, já começa aberta.
+- **S-159** Ala A: elevador de macas para o Raio-X e a passarela. Ala B: monta-carga para o último andar e a escada externa. Ala C: escada principal para o último andar e a saída dos funcionários.
+- **S-160** Inimigos: no térreo, um Maqueiro e 3 internos; no meio, um Cirurgião, um Maqueiro e 7 internos; no fundo, um Cirurgião, um Maqueiro e 6 internos. Só o Maqueiro do térreo é substituído depois de morto. A saúde é 2, 3 e 4,5 vezes a base, e o dano, 1,6, 2,1 e 2,7.
+- **S-161** Sono dos internos: passos e golpes deixam o sono mais leve, e o silêncio o aprofunda. Com quase metade do sono perdida, ele murmura, e isso é o aviso. Acordado, grita e pode acordar os vizinhos. Se perder o jogador, volta para o lugar e dorme. Acordar um deles soma 20 à atenção e tira 25 de sanidade.
+- **S-162** Loot: 30, 32 e 16 sorteios, com mais 40, 28 e 12 só de nível C. Chances de A, S e S+: 13%, 0 e 0 no térreo; 21%, 11% e 4% no meio; 27%, 21% e 12% no fundo.
+- **S-163** Quartos com chave, como no hotel: 2 de chave A no térreo, 2 de S nas alas e 1 de S+ no último andar.
+- **S-164** Gaveta 000 (D-227): a senha do jogador é a terceira a ser chamada, o que leva menos de 40 segundos. Quem perde a vez pega outra senha. A gaveta traz um item A em 5% das vezes, S em 25% e S+ em 70%, como o cofre final do hotel. No Necrotério, o lugar age sempre como no auge.
+- **S-165** O prontuário ocupa espaço na mochila, não vale dinheiro e, trazido para casa, fica em uma moldura na parede. Se for perdido, volta ao Arquivo.
+- **S-166** Hora de dormir (D-228): vale a partir da expedição seguinte à primeira chegada ao último andar. O sino toca a cada 150 a 240 segundos e dá 24 para se deitar e ficar 4 deitado. O presente é A em 72% das vezes e S em 28%. Ignorar soma 22 à atenção e tira 30 de sanidade.
+- **S-167** Os armários dos pacientes guardam loot e servem de esconderijo, como os guarda-roupas do hotel.
+- **S-168** O hospital começa sem uma expedição reduzida de aprendizado: quem o libera já chegou ao fundo do hotel.
+
+### A renda do hospital
+
+Medida com `npm run economia`, como a do hotel:
+
+| Percurso | Hospital, mediana | Hotel, mediana |
+|---|---|---|
+| Só a entrada, equipamento B no hospital e C no hotel | 4.000 | 3.500 |
+| Entrada e meio, equipamento A | 39.300 | 28.500 |
+| Até o fundo, equipamento A | 88.300 | 67.200 |
+
+O hospital rende cerca de um terço a mais que o hotel, com inimigos de 1,1 a 2 vezes mais fortes no mesmo ponto. Com essa renda, a taxa de 100.000 (D-218) se paga na diferença em cerca de cinco idas ao fundo. O risco de morrer no hospital não foi simulado: só jogando se mede.

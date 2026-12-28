@@ -1,6 +1,7 @@
 import { DE_FOGO, ESTILOS_DE_FOGO, ESTILOS_DE_PERTO, type Estilo } from './armas';
 import { ITEM_CURATIVO, MUNICAO, darKit } from './combate';
-import { ITEM_MAQUETE } from './fundo';
+import { UNICOS, type Unico } from './fundo';
+import type { Lugar } from './planta';
 import { caixa } from './geometria';
 import { CLASSES, GRADE, arma, peca, type Classe, type Item } from './itens';
 import { guardar, novaMochila, novoJogador, trocarFogo, trocarGrade, type Jogador, type Pilha } from './mochila';
@@ -17,7 +18,31 @@ export interface Casa { dinheiro: number; nivel: number; deposito: Recipiente; j
   /** Já chegou ao Corredor 000: a figura mostra o rosto (D-165). */
   fundo?: boolean;
   /** A maquete está exposta na garagem (D-104). */
-  maquete?: boolean }
+  maquete?: boolean;
+  /** O prontuário também (D-227). */
+  prontuario?: boolean;
+  /** O hospital foi liberado na mesa de mapas (D-218). */
+  hospital?: boolean;
+  /** Já chegou ao último andar do hospital: a terceira regra passa a valer (D-228). */
+  topo?: boolean;
+  /** Para onde o portão leva. */
+  destino?: Lugar }
+
+/** A mesa de mapas (D-45, D-218): pede o item único do lugar anterior, sem gastá-lo, e uma taxa. */
+export const TAXA_DO_LUGAR = 100000;
+export const lugarLiberado = (casa: Casa, l: Lugar): boolean => l === 'hotel' || !!casa.hospital;
+export function escolherLugar(casa: Casa, l: Lugar): 'escolhido' | 'liberado' | 'sem o item' | 'sem dinheiro' {
+  let como: 'escolhido' | 'liberado' = 'escolhido';
+  if (!lugarLiberado(casa, l)) {
+    if (!casa.maquete) return 'sem o item';
+    if (casa.dinheiro < TAXA_DO_LUGAR) return 'sem dinheiro';
+    casa.dinheiro -= TAXA_DO_LUGAR;
+    casa.hospital = true;
+    como = 'liberado';
+  }
+  casa.destino = l;
+  return como;
+}
 
 const doKit = (): Jogador => { const j = novoJogador(); darKit(j); return j; };
 export const novaCasa = (): Casa => ({
@@ -84,12 +109,12 @@ export function limparKit(casa: Casa): void {
   for (const g of [casa.deposito.grade, casa.jogador.mochila]) g.pilhas = g.pilhas.filter((p) => !(p.item.peca && p.item.nivel === 'Kit'));
 }
 
-export interface Resumo { como: 'saiu' | 'morreu'; maquete?: boolean; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
+export interface Resumo { como: 'saiu' | 'morreu'; lugar: Lugar; unico?: Unico; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
 /** Voltou vivo: o dinheiro sai da mochila para a garagem, e o resto continua nela até o jogador guardar. */
 export function voltar(casa: Casa, j: Jogador): number {
   const n = dinheiroEm(j.mochila);
   j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO);
-  if (j.mochila.pilhas.some((p) => p.item === ITEM_MAQUETE)) { casa.maquete = true; j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_MAQUETE); }
+  for (const u of Object.keys(UNICOS) as Unico[]) if (j.mochila.pilhas.some((p) => p.item === UNICOS[u])) { casa[u] = true; j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== UNICOS[u]); }
   casa.dinheiro += n;
   casa.contas.trazido += n;
   casa.contas.voltas++;

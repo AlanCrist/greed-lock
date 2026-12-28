@@ -198,7 +198,7 @@ describe('Mensageiro', () => {
     }
   });
   it('os armários de serviço têm lugar na frente, na mesma área', () => {
-    expect(new Set(ESCONDERIJOS.map((e) => e.area)).size).toBe(12 + 15 + 10);
+    expect(new Set(ESCONDERIJOS.filter((e) => andarEm(e.ponto) < 4).map((e) => e.area)).size).toBe(12 + 15 + 10);
     for (const e of ESCONDERIJOS) {
       expect(areaEm(e.ponto)?.id).toBe(e.area);
       expect([...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((s) => encosta(e.ponto, 0.28, s))).toBe(false);

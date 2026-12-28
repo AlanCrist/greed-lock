@@ -9,10 +9,10 @@ type Desenho = (c: Construtor) => void;
 /** De perto, em pé, com o cabo para baixo. */
 const DE_PERTO: Record<string, Desenho> = {
   'equilibrada/Kit': (c) => c.cilindro(0.035, 0.035, 1.6, 0xb98a55, 0, 0.1, 0),
-  'equilibrada/C': (c) => c.cilindro(0.11, 0.05, 1.3, 0xb98a55, 0, 0.15, 0).cilindro(0.055, 0.055, 0.35, 0x4a2c1a, 0, -0.62, 0).esfera(0.07, 0xb98a55, 0, -0.82, 0),
+  'equilibrada/C': (c) => c.cilindro(0.11, 0.05, 1.3, 0xb98a55, 0, 0.15, 0).cilindro(0.055, 0.055, 0.35, 0x50301e, 0, -0.62, 0).esfera(0.07, 0xb98a55, 0, -0.82, 0),
   'equilibrada/B': (c) => c.cilindro(0.045, 0.045, 1.4, VERM, 0, 0, 0).caixa(0.26, 0.08, 0.1, VERM, 0.09, 0.72, 0, { giro: [0, 0, -0.35] }).caixa(0.12, 0.14, 0.12, VERM, 0.03, -0.72, 0, { giro: [0, 0, 0.4] }),
   'equilibrada/A': (c) => c.cilindro(0.045, 0.055, 1.5, MAD, 0, 0, 0).caixa(0.34, 0.26, 0.09, VERM, 0.13, 0.58, 0).caixa(0.12, 0.42, 0.07, LAMINA, 0.35, 0.58, 0),
-  'rapida/C': (c) => { for (const d of [-1, 1]) c.caixa(0.07, 0.75, 0.03, LAMINA, d * 0.05, 0.35, d * 0.02, { giro: [0, 0, d * 0.09] }).peca(new T.TorusGeometry(0.13, 0.035, 8, 20), OURO, d * 0.15, -0.3, 0); c.cilindro(0.04, 0.04, 0.09, OURO, 0, 0.02, 0, { giro: [Math.PI / 2, 0, 0] }); },
+  'rapida/C': (c) => { for (const d of [-1, 1]) c.caixa(0.07, 0.75, 0.03, LAMINA, d * 0.05, 0.35, d * 0.02, { giro: [0, 0, d * 0.09] }).peca(new T.TorusGeometry(0.13, 0.035, 10, 28), OURO, d * 0.15, -0.3, 0); c.cilindro(0.04, 0.04, 0.09, OURO, 0, 0.02, 0, { giro: [Math.PI / 2, 0, 0] }); },
   'rapida/B': (c) => c.caixa(0.15, 0.62, 0.025, LAMINA, 0, 0.36, 0).caixa(0.11, 0.62, 0.06, 0x7a3b3b, 0.13, -0.24, 0, { giro: [0, 0, 0.45] }).cilindro(0.03, 0.03, 0.09, OURO, 0.01, 0.03, 0, { giro: [Math.PI / 2, 0, 0] }),
   'rapida/A': (c) => c.caixa(0.17, 0.75, 0.03, LAMINA, 0.02, 0.3, 0).caixa(0.12, 0.14, 0.03, LAMINA, 0, 0.7, 0, { giro: [0, 0, 0.5] }).caixa(0.1, 0.42, 0.07, PRETO, 0, -0.3, 0),
   'pesada/C': (c) => c.cilindro(0.21, 0.21, 0.85, VERM, 0, -0.1, 0).esfera(0.21, VERM, 0, 0.33, 0, { escala: [1, 0.6, 1] }).cilindro(0.06, 0.07, 0.18, PRETO, 0, 0.52, 0).caixa(0.34, 0.05, 0.08, PRETO, 0.08, 0.63, 0).capsula(0.03, 0.55, PRETO, 0.28, 0.2, 0).caixa(0.24, 0.24, 0.02, CREME, 0, -0.05, 0.215),
@@ -24,13 +24,13 @@ const DE_PERTO: Record<string, Desenho> = {
 };
 /** À distância, com o cano para a esquerda. O nível muda o metal e a madeira. */
 const DE_FOGO: Record<string, (c: Construtor, metal: number, cabo: number) => void> = {
-  revolver: (c, m, k) => { c.cilindro(0.055, 0.055, 0.7, m, -0.38, 0.2, 0, { giro: DEITADO }).cilindro(0.13, 0.13, 0.28, m, 0.08, 0.17, 0, { giro: DEITADO }).caixa(0.3, 0.2, 0.12, m, 0.24, 0.16, 0).caixa(0.18, 0.5, 0.13, k, 0.42, -0.18, 0, { giro: [0, 0, 0.35] }).peca(new T.TorusGeometry(0.09, 0.02, 8, 18), m, 0.18, -0.02, 0); },
-  espingarda: (c, m, k) => { for (const y of [0.05, 0.16]) c.cilindro(0.05, 0.05, 1.15, m, -0.45, y, 0, { giro: DEITADO }); c.caixa(0.55, 0.12, 0.13, k, -0.3, -0.03, 0).caixa(0.3, 0.24, 0.13, m, 0.24, 0.08, 0).caixa(0.6, 0.2, 0.12, k, 0.66, -0.06, 0, { giro: [0, 0, -0.28] }).peca(new T.TorusGeometry(0.08, 0.018, 8, 18), m, 0.28, -0.1, 0); },
+  revolver: (c, m, k) => { c.cilindro(0.055, 0.055, 0.7, m, -0.38, 0.2, 0, { giro: DEITADO }).cilindro(0.13, 0.13, 0.28, m, 0.08, 0.17, 0, { giro: DEITADO }).caixa(0.3, 0.2, 0.12, m, 0.24, 0.16, 0).caixa(0.18, 0.5, 0.13, k, 0.42, -0.18, 0, { giro: [0, 0, 0.35] }).peca(new T.TorusGeometry(0.09, 0.02, 10, 28), m, 0.18, -0.02, 0); },
+  espingarda: (c, m, k) => { for (const y of [0.05, 0.16]) c.cilindro(0.05, 0.05, 1.15, m, -0.45, y, 0, { giro: DEITADO }); c.caixa(0.55, 0.12, 0.13, k, -0.3, -0.03, 0).caixa(0.3, 0.24, 0.13, m, 0.24, 0.08, 0).caixa(0.6, 0.2, 0.12, k, 0.66, -0.06, 0, { giro: [0, 0, -0.28] }).peca(new T.TorusGeometry(0.08, 0.018, 10, 28), m, 0.28, -0.1, 0); },
   pregos: (c, m) => { c.caixa(0.75, 0.26, 0.2, OURO, -0.05, 0.2, 0).caixa(0.18, 0.34, 0.12, PRETO, -0.47, 0.12, 0).caixa(0.17, 0.5, 0.15, PRETO, 0.24, -0.15, 0, { giro: [0, 0, 0.2] }).caixa(0.5, 0.12, 0.1, m, -0.14, -0.2, 0, { giro: [0, 0, 0.32] }).cilindro(0.07, 0.07, 0.12, PRETO, 0.38, 0.2, 0, { giro: DEITADO }); },
   // os braços abrem para os lados
   besta: (c, m, k) => { c.caixa(1.25, 0.12, 0.13, k, 0.1, 0, 0).caixa(0.4, 0.22, 0.12, k, 0.68, -0.08, 0, { giro: [0, 0, -0.2] }).cilindro(0.02, 0.02, 0.95, CREME, -0.2, 0.1, 0, { giro: DEITADO }).cilindro(0.055, 0.001, 0.16, M, -0.72, 0.1, 0, { giro: DEITADO }); for (const d of [-1, 1]) c.caixa(0.07, 0.07, 0.62, m, -0.36, 0.05, d * 0.33, { giro: [0, d * 0.35, 0] }); },
 };
-const METAL: Record<string, [number, number]> = { C: [0x8a7a68, 0x7a5030], B: [M, MAD], A: [0x4a525a, 0x3a241a] };
+const METAL: Record<string, [number, number]> = { C: [0x8a7a68, 0x7a5230], B: [M, MAD], A: [0x4a525a, 0x50301e] };
 
 /** A arma como fica na mão: o personagem segura pela origem, e -z é a frente dele. */
 export function armaNaMao(i: Item): T.Group {

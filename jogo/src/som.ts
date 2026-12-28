@@ -3,6 +3,7 @@ import type { TipoDeInimigo } from './regras/inimigo';
 import type { Camera, Vector3Like } from 'three';
 import { Vector3 } from 'three';
 import type { NivelDaAtencao } from './regras/atencao';
+import type { Lugar } from './regras/planta';
 import type { Item } from './regras/itens';
 
 /** Som direcional (D-154), ainda sem arquivos: ruídos e tons curtos, montados por tipo. */
@@ -144,14 +145,27 @@ export class Som {
   degrau(x: number, z: number, atraso: number): void { this.tocar(x, 0.2, z, 1.2, 420, 0.1, atraso); }
   /** Cada um tem o seu passo: o Mensageiro, a sineta da farda; a Camareira, o molho de chaves e o peso; o Hóspede, os pés descalços. Através da parede, chegam abafados. */
   passoDele(tipo: TipoDeInimigo, x: number, z: number, corre: boolean, duro = false, abafado = false): void {
-    const [peso, grave] = tipo === 'camareira' ? [1.25, 66] : tipo === 'hospede' ? [0.55, 118] : [1, 92];
-    this.pisada(x, z, { volume: (corre ? 0.85 : 0.6) * peso, duro, grave, alcance: tipo === 'camareira' ? 3 : 2.4, abafado });
+    const [peso, grave] = ({ camareira: [1.25, 66], cirurgiao: [1.2, 60], hospede: [0.55, 118], interno: [0.5, 126], maqueiro: [0.85, 88], mensageiro: [1, 92] } as const)[tipo];
+    this.pisada(x, z, { volume: (corre ? 0.85 : 0.6) * peso, duro, grave, alcance: tipo === 'camareira' || tipo === 'cirurgiao' ? 3 : 2.4, abafado });
     if (abafado) return;
     if (tipo === 'camareira') for (const f of [3100, 3720]) this.sino(x, z, f + Math.random() * 180, 0.035, 0.12);
     if (tipo === 'mensageiro') this.sino(x, z, 2350 + Math.random() * 60, corre ? 0.09 : 0.05, 0.25);
+    // as rodas da maca rangem; os instrumentos do Cirurgião tilintam
+    if (tipo === 'maqueiro') this.sino(x, z, 1450 + Math.random() * 260, corre ? 0.075 : 0.045, 0.22, 1900);
+    if (tipo === 'cirurgiao') for (const f of [4200, 5100]) this.sino(x, z, f + Math.random() * 300, 0.03, 0.16);
   }
   /** Outro Mensageiro no lugar do que morreu: a sineta da recepção, duas vezes. */
   chegouOutro(x: number, z: number): void { this.sino(x, z, 1568, 0.7, 1.6); setTimeout(() => this.sino(x, z, 1568, 0.7, 1.8), 350); }
+  /** O alto-falante do hospital: três notas avisam, e uma mais longa marca o número (D-61). */
+  chamada(): void { [784, 659, 523].forEach((f, i) => { this.nota(f, i * 0.34, 0.9, 0.12); this.nota(f * 2, i * 0.34, 0.4, 0.03); }); }
+  numero(n: number): void { this.nota(988, 0, 1.4, 0.13); [...String(n).padStart(3, '0')].forEach((d, i) => { const f = 150 + Number(d) * 9; this.nota(f, 0.5 + i * 0.42, 0.34, 0.09); this.nota(f * 3.02, 0.52 + i * 0.42, 0.2, 0.03); }); }
+  acabou(): void { this.nota(523, 0, 0.5, 0.06); }
+  /** O sino da hora de dormir. */
+  recolher(): void { for (let i = 0; i < 4; i++) { this.nota(622, i * 0.8, 2.2, 0.11); this.nota(1482, i * 0.8, 1.2, 0.035); } }
+  murmura(x: number, z: number): void { for (const f of [128, 141, 119]) this.sino(x, z, f + Math.random() * 14, 0.5, 0.8, f * 0.9, 'sawtooth'); }
+  grito(x: number, z: number): void { for (const f of [620, 655, 930]) this.sino(x, z, f, 0.6, 1.1, f * 1.5, 'sawtooth'); this.tocar(x, 1.5, z, 1.6, 3400, 0.4); }
+  /** A porta de uma ala: o zumbido da trava e o baque. */
+  trava(x: number, z: number, abriu: boolean): void { if (abriu) this.sino(x, z, 118, 0.6, 0.55, 116, 'square'); this.tocar(x, 1, z, 2.4, abriu ? 900 : 380, 0.25, abriu ? 0.4 : 0); }
   /** Teclado do cofre: cada tecla tem o seu tom. */
   tecla(n: number): void { this.nota(560 + n * 46, 0, 0.09, 0.07); }
   codigoErrado(x: number, z: number): void { for (const f of [196, 208]) this.sino(x, z, f, 0.7, 0.6, f * 0.8, 'square'); this.tocar(x, 1, z, 2.2, 700, 0.25); }
@@ -196,7 +210,7 @@ export class Som {
     this.baque(mx, mz, 58, 0.5, 0.2);
   }
   /** `festa`: no Salão, a mesma valsa toca mais alto. */
-  ambiente(nivel: NivelDaAtencao, x: number, z: number, dt: number, festa = false): void {
+  ambiente(nivel: NivelDaAtencao, x: number, z: number, dt: number, festa = false, lugar: Lugar = 'hotel'): void {
     const { ctx } = this;
     if (!ctx || !this.pronto) return;
     if (nivel === 'atento' && (this.passosEmCima -= dt) <= 0) {
@@ -208,6 +222,13 @@ export class Som {
     const tempo = 0.42;
     this.proxima = Math.max(ctx.currentTime, this.proxima) + tempo;
     const i = this.compasso++;
+    if (lugar === 'hospital') {
+      // o zumbido das lâmpadas e um monitor distante, que perde o ritmo no atento e fica contínuo no auge
+      if (i % 3 === 0) { this.nota(100, 0, 1.4, 0.022); this.nota(201, 0, 1.3, 0.008); }
+      if (nivel === 'auge') this.nota(988, 0, 0.44, 0.012);
+      else if (nivel === 'atento' ? Math.sin(i * 1.7) > 0.2 : i % 4 === 0) this.nota(988, 0, 0.12, 0.02);
+      return;
+    }
     if (nivel === 'auge' || (nivel === 'atento' && Math.sin(i * 0.61) > 0.1)) return;
     const baixo = [131, 110, 147, 98][Math.floor(i / 6) % 4]!;
     const canto = [523, 0, 494, 440, 0, 392, 440, 0, 523, 587, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 0, 0, 0, 0][i % 24]!;

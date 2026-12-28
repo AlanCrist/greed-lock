@@ -3,7 +3,7 @@ import { nivelDaAtencao, novaAtencao } from '../src/regras/atencao';
 import { caminho } from '../src/regras/caminho';
 import { cobrar, vendavel } from '../src/regras/venda';
 import { morrer, novaCasa, voltar } from '../src/regras/casa';
-import { ITEM_MAQUETE, NO_COFRE_FINAL, bilhetePerto, encherGerencia, novoFinal } from '../src/regras/fundo';
+import { ITEM_MAQUETE, NO_COFRE_FINAL, bilhetePerto, encherFundo, novoFinal } from '../src/regras/fundo';
 import { encosta } from '../src/regras/geometria';
 import { deTexto, paraTexto } from '../src/regras/gravacao';
 import { atualizarInimigo, camareiraDoFundo, mensageiroDoFundo, novoHospede, type Inimigo, type Mundo } from '../src/regras/inimigo';
@@ -15,7 +15,7 @@ import { SAIDAS, funciona, novasSaidas } from '../src/regras/saidas';
 
 const DT = 1 / 30;
 const CHEGADA = ESCADAS.find((e) => andarEm(e.chega) === 3)!.chega;
-const cheia = (s = 1, emCasa = false) => { const rs = novosRecipientes(); encherGerencia(rs, sorteio(s), emCasa); return rs; };
+const cheia = (s = 1, emCasa = false) => { const rs = novosRecipientes(); encherFundo(rs, sorteio(s), emCasa); return rs; };
 
 describe('cofre final', () => {
   it('o código tem quatro números, muda a cada expedição, e o bilhete muda de lugar', () => {

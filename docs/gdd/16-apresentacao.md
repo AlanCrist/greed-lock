@@ -4,6 +4,7 @@
 
 - **Estilo:** quadrinho, com contornos pretos e sombras em faixas (D-163). As imagens das entrevistas 27 a 29 usam low poly, o estilo anterior.
 - **Luz do hotel:** quente na entrada, fria no meio e vermelha no fundo (D-141). O jogador sente o quanto desceu sem indicador na tela.
+- **Luz do hospital:** verde-clara no térreo, amarelo-esverdeada nas alas e marrom de porão no último andar (D-223).
 - **Cuidado:** as cores das raridades (D-78) precisam continuar legíveis na luz vermelha.
 - **Plataforma:** computador, com teclado e mouse (D-142).
 - **Câmera:** próxima, sobre o ombro; aproxima-se em espaços apertados, e uma tecla alterna o lado (D-144).
@@ -30,7 +31,8 @@
 - **Catador:** o jogador escolhe entre algumas aparências e compra roupas, adereços e personalizações da mochila; algumas só se acham no hotel (D-158, D-166). A proteção não aparece. São 4 aparências, 6 roupas e uma mochila por nível (D-211).
 - **Inimigos:** humanos com um detalhe errado (D-159). O Mensageiro tem braços longos demais e nenhum rosto; a Camareira é alta demais; o Hóspede tem a cabeça virada para trás.
 - **Figura que compra:** o catador mais velho (D-160), na sombra até o jogador chegar ao fundo (D-165).
-- **Modelos:** corpo e animações prontos, adaptados; móveis e itens sob medida (D-162).
+- **Inimigos do hospital:** o Maqueiro dobra os joelhos ao contrário; o Cirurgião tem mãos demais; os internos falam sem abrir a boca (D-217).
+- **Modelos:** figuras esculpidas por um programa do projeto, com traço de quadrinho (D-222); móveis e itens sob medida (D-162).
 
 O hotel é dos anos 1920 e 1930, com objetos de várias épocas (D-164). É impecável, como se alguém esperasse hóspedes (D-161).
 

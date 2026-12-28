@@ -1,30 +1,13 @@
 import { caixa, type Caixa, type Ponto } from './geometria';
+import { AREAS_DO_HOSPITAL, ESCADAS_DO_HOSPITAL, GUICHES_DO_HOSPITAL, INICIO_NO_HOSPITAL, MOVEIS_DO_HOSPITAL, PAREDES_DO_HOSPITAL, PORTAS_DAS_ALAS, QUARTOS_DO_HOSPITAL, VISTA_DO_HOSPITAL } from './hospital';
+import { ALTURA, ESCADA, ESPESSURA, GUICHE, LESTE, NORTE, OESTE, SUL, andarEm, encostado, guiche, porAndar, porta, quarto, type Andar, type Area, type Escada, type Lugar, type Movel, type Parede, type Quarto, type Vao } from './planta';
+export * from './planta';
 
 /**
  * O hotel desce (D-117). Andar 1, a entrada: Saguão, Restaurante, Cozinha e Corredor 100. Andar 2, o meio: Corredor 200,
  * Salão de baile e Lavanderia. Andar 3, o fundo: Corredor 000 e Gerência. Ficam no mesmo plano, longe um do outro, ligados
- * por dois caminhos: o dos hóspedes e o de serviço. Medidas em metros.
+ * por dois caminhos: o dos hóspedes e o de serviço. O hospital, dos andares 4 a 6, está em `hospital.ts`.
  */
-export type Andar = 1 | 2 | 3;
-export const ANDARES = [1, 2, 3] as const satisfies readonly Andar[];
-export const andarEm = (p: { z: number }): Andar => (p.z < -100 ? 3 : p.z < -40 ? 2 : 1);
-export const ALTURA = 3;
-export const ESPESSURA = 0.2;
-export const PORTA = { largura: 1.1, altura: 2.25 };
-
-/** `altura` é o topo do vão; `base`, onde ele começa, quando não é no piso. */
-export interface Vao { em: number; largura: number; altura: number; base?: number }
-/** Parede reta, paralela a um dos eixos. `em` dos vãos é a coordenada no eixo da parede. */
-export interface Parede { eixo: 'x' | 'z'; fixo: number; de: number; ate: number; vaos: Vao[] }
-export interface Area { id: string; nome: string; tipo: 'comum' | 'corredor' | 'quarto'; x0: number; x1: number; z0: number; z1: number }
-export interface Quarto extends Area { numero: number; lado: -1 | 1; porta: Ponto }
-export interface Movel { tipo: TipoDeMovel; x: number; z: number; largura: number; profundidade: number; altura: number; lado: -1 | 1; quarto?: number;
-  /** Para onde a frente do móvel olha, como o giro do personagem: 0 é o fundo do corredor. */
-  frente?: number }
-export type TipoDeMovel = 'balcao' | 'cama' | 'guardaRoupa' | 'criadoMudo' | 'frigobar' | 'sofa' | 'mesa' | 'corda' | 'coluna' | 'portaGiratoria' | 'carrinho' | 'vaso' | 'armario'
-  | 'aparador' | 'adega' | 'geladeira' | 'vitrine' | 'cesto' | 'arara' | 'mesaPosta' | 'bancada' | 'fogao' | 'lavadora' | 'piano'
-  | 'escrivaninha' | 'estante' | 'pedestal' | 'cofreFinal' | 'passagem';
-
 export const SAGUAO: Area = { id: 'saguao', nome: 'Saguão', tipo: 'comum', x0: -6, x1: 6, z0: 0, z1: 10 };
 export const CORREDOR: Area = { id: 'corredor-100', nome: 'Corredor 100', tipo: 'corredor', x0: -2, x1: 2, z0: -27.2, z1: 0 };
 export const RESTAURANTE: Area = { id: 'restaurante', nome: 'Restaurante', tipo: 'comum', x0: -18, x1: -6, z0: 0, z1: 10 };
@@ -59,15 +42,8 @@ export const ZEROS: Area[] = [
 export const GERENCIA: Area = { id: 'gerencia', nome: 'Gerência', tipo: 'comum', x0: 5.5, x1: 16.5, z0: -152, z1: -141.6 };
 
 const LINHAS = [-4.2, -9.8, -17.4, -23];
-/** O número como está na porta: os do fundo têm zeros na frente. */
-export const placaDe = (numero: number): string => String(numero).padStart(3, '0');
-/** Todo quarto tem 5 × 5,6 metros. `lado`: para que lado do corredor ele fica. */
-const quarto = (numero: number, x: number, z: number, lado: -1 | 1): Quarto => ({
-  id: `quarto-${numero}`, nome: `Quarto ${placaDe(numero)}`, tipo: 'quarto', numero, lado, porta: { x, z },
-  x0: lado < 0 ? x - 5 : x, x1: lado < 0 ? x : x + 5, z0: z - 2.8, z1: z + 2.8,
-});
 const DE_FORA = [-62.8, -68.4, -74], DO_MIOLO = [-65.6, -71.2];
-export const QUARTOS: Quarto[] = [
+const QUARTOS_DO_HOTEL: Quarto[] = [
   ...LINHAS.flatMap((z, i) => ([-1, 1] as const).map((lado, j) => quarto(101 + i * 2 + j, lado * 2, z, lado))),
   // a numeração segue a volta do corredor
   ...DE_FORA.map((z, i) => quarto(201 + i * 2, -8, z, -1)), ...DO_MIOLO.map((z, i) => quarto(202 + i * 2, -5, z, 1)),
@@ -76,7 +52,11 @@ export const QUARTOS: Quarto[] = [
   quarto(4, -2, -118.8, -1), quarto(1, 2, -118.8, 1), quarto(6, -2, -124.4, -1), quarto(3, 2, -124.4, 1), quarto(5, 9, -133.2, -1), quarto(2, 9, -138.8, -1),
 ];
 
-export const AREAS: Area[] = [SAGUAO, CORREDOR, RESTAURANTE, COZINHA, ...PASSAGENS, PATAMAR, ...ANEL, SALAO, LAVANDERIA, PATAMAR_ZERO, ...ZEROS, GERENCIA, ...QUARTOS];
+export const QUARTOS: Quarto[] = [...QUARTOS_DO_HOTEL, ...QUARTOS_DO_HOSPITAL];
+/** Só os de um lugar, na ordem em que a expedição os guarda. */
+export const quartosDo = (l: Lugar): Quarto[] => (l === 'hotel' ? QUARTOS_DO_HOTEL : QUARTOS_DO_HOSPITAL);
+
+export const AREAS: Area[] = [SAGUAO, CORREDOR, RESTAURANTE, COZINHA, ...PASSAGENS, PATAMAR, ...ANEL, SALAO, LAVANDERIA, PATAMAR_ZERO, ...ZEROS, GERENCIA, ...QUARTOS, ...AREAS_DO_HOSPITAL];
 /** A primeira expedição usa só o Saguão e 4 quartos (D-121): o resto da entrada fica atrás de cordas. */
 export const FORA_DO_COMECO: ReadonlySet<string> = new Set([RESTAURANTE, COZINHA, ...PASSAGENS, ...QUARTOS.filter((q) => q.numero > 104 && q.numero < 200)].map((a) => a.id));
 const DO_ANEL = [PATAMAR.id, ...ANEL.map((a) => a.id)];
@@ -88,20 +68,14 @@ const VISTA: Record<string, string[]> = {
   salao: ['corredor-200-norte', 'lavanderia'], lavanderia: ['salao'],
   'patamar-000': ['corredor-000-a', 'corredor-000-b'], 'corredor-000-a': ['patamar-000', 'corredor-000-b'],
   'corredor-000-b': ['patamar-000', 'corredor-000-a', 'corredor-000-c', 'gerencia'], 'corredor-000-c': ['corredor-000-b', 'gerencia'], gerencia: ['corredor-000-b', 'corredor-000-c'],
+  ...VISTA_DO_HOSPITAL,
 };
 export const avista = (a: Area): string[] => [a.id, ...(VISTA[a.id] ?? [])];
 
-const porta = (em: number): Vao => ({ em, largura: PORTA.largura, altura: PORTA.altura });
 const portas = LINHAS.map(porta);
-/** Guichês de venda, embutidos nas paredes das áreas comuns (D-203). `giro`: para onde o guichê olha. */
-export const GUICHE = { largura: 1.1, base: 1, topo: 2.15, fundo: 1.1, balcao: 0.25 };
 export const GUICHES: (Ponto & { giro: number })[] = [{ x: 4.4, z: 0, giro: Math.PI }, { x: -3, z: 10, giro: 0 }, { x: -2, z: -0.75, giro: -Math.PI / 2 }, { x: -18, z: 5.3, giro: -Math.PI / 2 },
   { x: 2.5, z: -58, giro: Math.PI / 2 }, { x: 3, z: -81.75, giro: Math.PI / 2 }, { x: -13, z: -88, giro: Math.PI },
-  { x: -2.5, z: -114, giro: -Math.PI / 2 }, { x: 13, z: -132.2, giro: Math.PI / 2 }];
-/** Vão da escada: só se atravessa pela ação de descer ou subir. */
-const ESCADA = { largura: 2.4, altura: 2.4 };
-/** `ponto`: de onde se usa. `chega`: onde se aparece no outro andar. O elevador de carga não tem vão: a porta dele é fechada. */
-export interface Escada { nome: string; ponto: Ponto; frente: number; vao?: Caixa; chega: Ponto & { giro: number } }
+  { x: -2.5, z: -114, giro: -Math.PI / 2 }, { x: 13, z: -132.2, giro: Math.PI / 2 }, ...GUICHES_DO_HOSPITAL];
 export const ESCADAS: Escada[] = [
   { nome: 'Descer ao Corredor 200', ponto: { x: 5.3, z: 2.4 }, frente: -Math.PI / 2, vao: caixa(6, 2.4, ESPESSURA, ESCADA.largura, ESCADA.altura), chega: { x: 0, z: -57.6, giro: 0 } },
   { nome: 'Subir ao Saguão', ponto: { x: 0, z: -56.7 }, frente: Math.PI, vao: caixa(0, -56, ESCADA.largura, ESPESSURA, ESCADA.altura), chega: { x: 4.4, z: 2.4, giro: Math.PI / 2 } },
@@ -111,10 +85,9 @@ export const ESCADAS: Escada[] = [
   { nome: 'Subir ao Salão de baile', ponto: { x: 0, z: -112.7 }, frente: Math.PI, vao: caixa(0, -112, ESCADA.largura, ESPESSURA, ESCADA.altura), chega: { x: 1.1, z: -88.4, giro: Math.PI } },
   { nome: 'Descer pelo elevador de carga', ponto: { x: -20.3, z: -79.2 }, frente: Math.PI / 2, chega: { x: -5.6, z: -128.8, giro: -Math.PI / 2 } },
   { nome: 'Subir pelo elevador de carga', ponto: { x: -6.3, z: -128.8 }, frente: Math.PI / 2, chega: { x: -19.4, z: -79.2, giro: -Math.PI / 2 } },
+  ...ESCADAS_DO_HOSPITAL,
 ];
 const SERVICO: Vao = { em: -13.6, largura: 1.6, altura: 2.25 };
-const guiche = (em: number): Vao => ({ em, largura: GUICHE.largura, altura: GUICHE.topo, base: GUICHE.base });
-
 export const PAREDES: Parede[] = [
   { eixo: 'x', fixo: 10, de: -18, ate: 6, vaos: [guiche(-3)] },
   { eixo: 'z', fixo: -6, de: 0, ate: 10, vaos: [{ em: 7.1, largura: 1.8, altura: 2.4 }] },
@@ -174,6 +147,7 @@ export const PAREDES: Parede[] = [
       ...[-1.4, -7, -12.6, -20.2, -25.8].map((fixo): Parede => ({ eixo: 'x', fixo, de, ate: de + 5, vaos: [] })),
     ];
   }),
+  ...PAREDES_DO_HOSPITAL,
 ];
 
 const doQuarto = (q: Quarto): Movel[] => {
@@ -187,12 +161,6 @@ const doQuarto = (q: Quarto): Movel[] => {
   ];
 };
 
-const NORTE = Math.PI, SUL = 0, LESTE = -Math.PI / 2, OESTE = Math.PI / 2;
-/** Encostado na parede e virado para `frente`. `comprimento` vai ao longo da parede. */
-const encostado = (tipo: TipoDeMovel, x: number, z: number, frente: number, comprimento: number, fundo: number, altura: number): Movel => {
-  const deLado = Math.abs(Math.sin(frente)) > 0.5;
-  return { tipo, x, z, largura: deLado ? fundo : comprimento, profundidade: deLado ? comprimento : fundo, altura, lado: 1, frente };
-};
 const mesaPosta = (x: number, z: number): Movel => ({ tipo: 'mesaPosta', x, z, largura: 1.1, profundidade: 2, altura: 0.8, lado: 1 });
 const doServico: Movel[] = [
   // Restaurante
@@ -257,7 +225,7 @@ export const MOVEIS: Movel[] = [
   { tipo: 'armario', x: 1.6, z: -13.6, largura: 0.6, profundidade: 0.9, altura: 2.1, lado: 1, frente: Math.PI / 2 },
   { tipo: 'armario', x: 0.9, z: -26.8, largura: 1.1, profundidade: 0.6, altura: 2.1, lado: 1, frente: Math.PI },
   ...doServico,
-  ...QUARTOS.slice(0, 8).flatMap(doQuarto),
+  ...QUARTOS_DO_HOTEL.slice(0, 8).flatMap(doQuarto),
   { tipo: 'carrinho', x: 7.45, z: -60.9, largura: 0.7, profundidade: 1.1, altura: 1, lado: 1 },
   { tipo: 'carrinho', x: -7.45, z: -76, largura: 0.7, profundidade: 1.1, altura: 1, lado: -1 },
   { tipo: 'vaso', x: -4.5, z: -60.45, largura: 0.45, profundidade: 0.45, altura: 1.1, lado: 1 },
@@ -265,11 +233,12 @@ export const MOVEIS: Movel[] = [
   { tipo: 'armario', x: -2.1, z: -57.3, largura: 0.6, profundidade: 0.9, altura: 2.1, lado: -1, frente: -Math.PI / 2 },
   { tipo: 'armario', x: -7.58, z: -65.6, largura: 0.6, profundidade: 0.9, altura: 2.1, lado: -1, frente: -Math.PI / 2 },
   { tipo: 'armario', x: 7.58, z: -71.2, largura: 0.6, profundidade: 0.9, altura: 2.1, lado: 1, frente: Math.PI / 2 },
-  ...QUARTOS.slice(8, 18).flatMap(doQuarto),
+  ...QUARTOS_DO_HOTEL.slice(8, 18).flatMap(doQuarto),
   ...doBaile,
   // um andar depois do outro: o desenho das tampas segue esta ordem
-  ...QUARTOS.slice(18).flatMap(doQuarto),
+  ...QUARTOS_DO_HOTEL.slice(18).flatMap(doQuarto),
   ...doFundo,
+  ...MOVEIS_DO_HOSPITAL,
 ];
 /** Onde o bilhete com o código pode estar (D-87): preso à parede, ou sobre a escrivaninha. `giro`: para onde se olha ao lê-lo. */
 export interface LugarDoBilhete { x: number; y: number; z: number; giro: number }
@@ -279,6 +248,7 @@ export const BILHETES: LugarDoBilhete[] = [
 ];
 
 export const INICIO: Ponto & { giro: number } = { x: 0, z: 6, giro: 0 };
+export const inicioDo = (l: Lugar): Ponto & { giro: number } => (l === 'hotel' ? INICIO : INICIO_NO_HOSPITAL);
 
 function caixasDaParede(p: Parede): Caixa[] {
   const pedaco = (a: number, b: number, altura = ALTURA, base = 0) => {
@@ -316,11 +286,13 @@ export const VAOS_DOS_GUICHES: Caixa[] = GUICHES.map((g) => {
   return caixa(g.x, g.z, deLado ? ESPESSURA : GUICHE.largura, deLado ? GUICHE.largura : ESPESSURA, GUICHE.topo - GUICHE.base, GUICHE.base);
 });
 /** Piso e teto só interessam à câmera. */
-export const PISO_E_TETO: Caixa[] = [[-4, -8], [-4, -73], [5, -132]].flatMap(([x, z]) => [caixa(x!, z!, 40, 42, 1, -1), caixa(x!, z!, 40, 42, 1, ALTURA)]);
+export const PISO_E_TETO: Caixa[] = [[-4, -8], [-4, -73], [5, -132], [0, -207], [0, -311], [0, -411]].flatMap(([x, z]) => [caixa(x!, z!, 40, 42, 1, -1), caixa(x!, z!, 40, 42, 1, ALTURA)]);
 /** O que bloqueia a passagem em cada andar, sem as portas. */
 const TUDO = [...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS, ...ESCADAS.flatMap((e) => e.vao ?? [])];
 export const doAndar = <C extends { z0: number }>(cs: readonly C[], a: Andar): C[] => cs.filter((c) => andarEm({ z: c.z0 }) === a);
-export const SOLIDOS: Record<Andar, Caixa[]> = { 1: doAndar(TUDO, 1), 2: doAndar(TUDO, 2), 3: doAndar(TUDO, 3) };
+export const SOLIDOS: Record<Andar, Caixa[]> = porAndar((a) => doAndar(TUDO, a));
+/** A porta de cada ala, fechada. */
+export const CAIXAS_DAS_ALAS: Caixa[] = PORTAS_DAS_ALAS.map((p) => caixa(p.x, p.z, p.giro ? ESPESSURA : p.largura, p.giro ? p.largura : ESPESSURA, 2.35));
 /** As cordas que interditam a escada e o resto da entrada na primeira expedição (D-121). Só bloqueiam o jogador. */
 export const CORDAS: Caixa[] = MOVEIS.filter((m) => m.tipo === 'corda').map(doMovel);
 export function escadaPerto(p: Ponto, giro: number): Escada | undefined {
@@ -333,9 +305,9 @@ export const areaEm = (p: Ponto): Area | undefined =>
 /** Onde o jogador cabe (D-145): os guarda-roupas e os armários de serviço. `ponto` é o lugar logo à frente. */
 export interface Esconderijo { caixa: Caixa; tipo: 'guardaRoupa' | 'armario'; area: string; frente: number; ponto: Ponto }
 export const ESCONDERIJOS: Esconderijo[] = MOVEIS.flatMap((m) => {
-  if (m.tipo !== 'guardaRoupa' && m.tipo !== 'armario') return [];
+  if (m.tipo !== 'guardaRoupa' && m.tipo !== 'armario' && m.tipo !== 'armarinho') return [];
   const frente = m.frente ?? 0;
   const dx = -Math.sin(frente), dz = -Math.cos(frente);
   const sai = (Math.abs(dx) > 0.5 ? m.largura : m.profundidade) / 2 + 0.4;
-  return [{ caixa: caixa(m.x, m.z, m.largura, m.profundidade, m.altura), tipo: m.tipo, area: areaEm(m)!.id, frente, ponto: { x: m.x + dx * sai, z: m.z + dz * sai } }];
+  return [{ caixa: caixa(m.x, m.z, m.largura, m.profundidade, m.altura), tipo: m.tipo === 'armario' ? 'armario' : 'guardaRoupa', area: areaEm(m)!.id, frente, ponto: { x: m.x + dx * sai, z: m.z + dz * sai } }];
 });

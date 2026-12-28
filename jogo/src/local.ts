@@ -15,6 +15,9 @@ import { CameraDoOmbro } from './visual/camera';
 /** Onde um item pode estar com o painel aberto. */
 export type Lado = 'mochila' | 'recipiente';
 
+/** Uma pergunta com poucas respostas: o painel das alas, a mesa de mapas. */
+export interface Escolha { titulo: string; texto: string; opcoes: { nome: string; nota: string; pode: boolean; atual?: boolean }[] }
+
 /** O que o hotel e a garagem têm em comum: um corpo, uma câmera, a mochila e o painel que mexe nela. */
 export abstract class Local {
   abstract readonly nome: 'hotel' | 'garagem';
@@ -26,6 +29,7 @@ export abstract class Local {
   aberto: Recipiente | undefined;
   /** A loja da garagem ocupa o lado do recipiente. */
   loja = false;
+  escolha: Escolha | undefined;
   /** Último item que apareceu, para a animação. */
   revelado: { pilha: PilhaNaGrade; quando: number } | undefined;
   aviso = { texto: '', ate: 0 };
@@ -47,6 +51,16 @@ export abstract class Local {
   /** Largar sem nenhum recipiente aberto. Devolve quantos sobraram. */
   protected abstract semRecipiente(p: Pilha): number;
   protected aoFechar(): void {}
+  /** A resposta à pergunta aberta, a partir de 0. */
+  escolher(_i: number): void {}
+  /** Com uma pergunta aberta, as teclas só servem para responder. */
+  protected teclasDaEscolha(): boolean {
+    const { entrada: e, escolha } = this;
+    if (!escolha) return false;
+    if (e.tocou('fechar') || e.tocou('usar')) { this.escolha = undefined; e.digitos(); return true; }
+    for (const d of e.digitos()) if (escolha.opcoes[Number(d) - 1]) { this.escolher(Number(d) - 1); break; }
+    return true;
+  }
 
   get jogador(): Jogador { return this.casa.jogador; }
   get mouse(): { x: number; y: number } { return this.entrada.mouse; }
@@ -69,6 +83,7 @@ export abstract class Local {
   protected teclaFechar(): void { if (this.entrada.tocou('fechar') && this.painelAberto && !this.painel.desistir()) this.fechar(); }
   fechar(): void {
     this.painelAberto = false;
+    this.escolha = undefined;
     this.aoFechar();
     this.aberto = this.abrindo = undefined;
   }

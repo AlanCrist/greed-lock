@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { caminho } from '../src/regras/caminho';
 import { encosta } from '../src/regras/geometria';
 import { atualizarInimigo, novaCamareira, novoDancarino, novoMensageiro, voltaInteira, PISTA, type EventoDoInimigo, type Inimigo, type Mundo } from '../src/regras/inimigo';
-import { AREAS, CORDAS, ESCADAS, FORA_DO_COMECO, INICIO, MOVEIS, SOLIDOS, andarEm, areaEm, avista, doAndar } from '../src/regras/mapa';
+import { AREAS, CORDAS, ESCADAS, FORA_DO_COMECO, INICIO, MOVEIS, SOLIDOS, andarEm, areaEm, avista, doAndar, inicioDo } from '../src/regras/mapa';
 import { valorTotal } from '../src/regras/mochila';
 import { atualizarQuartos, novosQuartos } from '../src/regras/quartos';
 import { NO_COMECO, deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
@@ -32,11 +32,11 @@ describe('o hotel da etapa 5C', () => {
     for (let s = 0; s < 40; s++) expect(FORA_DO_COMECO.has(novoComprador(0, sorteio(s), 1, true).area)).toBe(false);
   });
   it('as escadas e o elevador ligam os andares aos pares, e as saídas e escadas se alcançam a pé', () => {
-    expect(ESCADAS.map((e) => [andarEm(e.ponto), andarEm(e.chega), areaEm(e.ponto)!.id, areaEm(e.chega)!.id])).toEqual([
+    expect(ESCADAS.slice(0, 8).map((e) => [andarEm(e.ponto), andarEm(e.chega), areaEm(e.ponto)!.id, areaEm(e.chega)!.id])).toEqual([
       [1, 2, 'saguao', 'patamar-200'], [2, 1, 'patamar-200', 'saguao'], [1, 2, 'cozinha', 'lavanderia'], [2, 1, 'lavanderia', 'cozinha'],
       [2, 3, 'salao', 'patamar-000'], [3, 2, 'patamar-000', 'salao'], [2, 3, 'lavanderia', 'corredor-000-b'], [3, 2, 'corredor-000-b', 'lavanderia']]);
     for (const p of [...SAIDAS, ...ESCADAS].map((o) => o.ponto)) {
-      const c = caminho(andarEm(p) === 1 ? INICIO : ESCADAS.find((e) => andarEm(e.chega) === andarEm(p))!.chega, p);
+      const c = caminho(andarEm(p) === 1 ? INICIO : andarEm(p) === 4 ? inicioDo('hospital') : ESCADAS.find((e) => andarEm(e.chega) === andarEm(p))!.chega, p);
       expect(Math.hypot(c.at(-1)!.x - p.x, c.at(-1)!.z - p.z), JSON.stringify(p)).toBeLessThan(0.3);
     }
   });
@@ -109,7 +109,7 @@ it('loot por lugar: valores para conferir o equilíbrio', () => {
     const r = sorteio(s), rs = novosRecipientes();
     deixarCalmantes(rs, r); espalharLoot(rs, r); espalharLoot(rs, r, 2); espalharLoot(rs, r, 3);
     for (const x of rs) {
-      const v = valorTotal(x.grade) / N, a = andarEm({ z: x.caixa.z0 }), k = x.area.replace(/-\d+$/, ['', ' da entrada', ' do meio', ' do fundo'][a]!);
+      const v = valorTotal(x.grade) / N, a = andarEm({ z: x.caixa.z0 }) as 1 | 2 | 3, k = x.area.replace(/-\d+$/, ['', ' da entrada', ' do meio', ' do fundo'][a]!);
       soma[a] += v; porArea.set(k, (porArea.get(k) ?? 0) + v);
       if (!x.grade.pilhas.length) vazios[a] += 1 / N;
     }

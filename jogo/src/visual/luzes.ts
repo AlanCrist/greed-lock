@@ -10,6 +10,9 @@ const CORES: Record<Andar, { luz: number; ceu: number; chao: number; ar: number 
   1: { luz: 0xffd3a0, ceu: 0xa89a88, chao: 0x30261f, ar: 0x1c110b },
   2: { luz: 0xb8ffd0, ceu: 0x7f9a90, chao: 0x1f2a28, ar: 0x0c1614 },
   3: { luz: 0xff9c84, ceu: 0x9a7670, chao: 0x2c1819, ar: 0x180809 },
+  4: { luz: 0xe6fff0, ceu: 0x9aaaa4, chao: 0x2a322e, ar: 0x0f1816 },
+  5: { luz: 0xe8f4b8, ceu: 0x8c9478, chao: 0x26291c, ar: 0x11140b },
+  6: { luz: 0xffcfa0, ceu: 0x84776a, chao: 0x241c18, ar: 0x120d0a },
 };
 
 /** Só as lâmpadas mais próximas acendem. O custo é fixo, qualquer que seja o tamanho do hotel. */
@@ -55,7 +58,7 @@ export class Luzes {
     const engasgo = aviso > 0.75 && Math.sin(tempo * 34) + Math.sin(tempo * 13) > -0.3 ? 0.05 : 1;
     LUMINOSO.color.multiplyScalar(engasgo < 1 ? 0.35 : 1);
     const quer = this.lampadas
-      .filter((l) => visiveis.has(l.area))
+      .filter((l) => visiveis.has(l.area) && !l.apagada)
       .map((l) => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, VAGAS)

@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { ITEM_CALMANTE } from '../src/regras/combate';
 import { atualizarInimigo, novoMensageiro, type Mundo } from '../src/regras/inimigo';
 import { CATALOGO, type Item } from '../src/regras/itens';
-import { ANDARES, ESCONDERIJOS, SOLIDOS, andarEm, areaEm, type Andar } from '../src/regras/mapa';
+import { ANDARES_DO, ESCONDERIJOS, SOLIDOS, andarEm, areaEm, type Andar } from '../src/regras/mapa';
 import { encosta } from '../src/regras/geometria';
 import { guardar, novaMochila, valorTotal } from '../src/regras/mochila';
 import { atualizarQuartos, novosQuartos, usarPorta } from '../src/regras/quartos';
 import { deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
 import { ITEM_CHAVE, NIVEIS_DAS_CHAVES, TRANCADOS, consegueAbrir, dentroDe, encherTrancados, esconderChaves, fechado, temLugarParaODinheiro, trancarQuartos, trocarPorDinheiro, type NivelDaChave } from '../src/regras/tesouros';
 import { dinheiroEm, vendavel } from '../src/regras/venda';
+
+const ANDARES = ANDARES_DO.hotel;
 
 const item = (id: string): Item => CATALOGO.find((i) => i.id === id)!;
 /** Como o jogo monta uma expedição. */

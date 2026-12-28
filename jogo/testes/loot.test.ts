@@ -16,10 +16,10 @@ const roupao = item('Roupão/Branco');
 const colcha = item('Colcha/Xadrez');
 
 describe('catálogo', () => {
-  it('é igual ao documento, com 199 itens', () => {
-    expect(CATALOGO).toHaveLength(199);
+  it('é igual ao documento, com 199 itens do hotel e 168 do hospital', () => {
+    expect(CATALOGO).toHaveLength(199 + 168);
     expect(CATALOGO).toEqual(lerCatalogo());
-    expect(new Set(CATALOGO.map((i) => i.id)).size).toBe(199);
+    expect(new Set(CATALOGO.map((i) => i.id)).size).toBe(199 + 168);
   });
   it('todo tema de recipiente existe', () => {
     const nomes = new Set(CATALOGO.flatMap((i) => [i.tema, i.tipo]));
@@ -229,7 +229,7 @@ describe('recipientes', () => {
   });
   it('todo recipiente é alcançável de frente, e nenhum através da parede', () => {
     const rs = novosRecipientes();
-    expect(rs).toHaveLength(MOVEIS.filter((m) => m.tipo in TEMAS).length);
+    expect(rs).toHaveLength(MOVEIS.filter((m) => m.tipo in TEMAS && m.z > -180).length);
     const guardaRoupa = rs.find((r) => r.tipo === 'guardaRoupa' && r.quarto === 103)!;
     const cx = (guardaRoupa.caixa.x0 + guardaRoupa.caixa.x1) / 2;
     expect(recipientePerto(rs, { x: cx, z: guardaRoupa.caixa.z0 - 0.5 }, Math.PI)).toBe(guardaRoupa);

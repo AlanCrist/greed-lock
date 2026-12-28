@@ -1,4 +1,5 @@
 import type { Ponto } from './geometria';
+import { NECROTERIO } from './hospital';
 import { GERENCIA, areaEm, type Andar } from './mapa';
 import type { Mochila } from './mochila';
 import type { EstadoDoQuarto, Evento } from './quartos';
@@ -18,7 +19,7 @@ export const novaAtencao = (): Atencao => ({ base: 0, pico: 0, sanidade: 100, av
 
 export const LIMITES = { atento: 35, auge: 70 };
 /** Por segundo, sem nada raro na mochila: cerca de 15 em 5 minutos na entrada, e mais rápido no fundo (D-20). */
-const POR_SEGUNDO: Record<Andar, number> = { 1: 0.05, 2: 0.08, 3: 0.12 };
+const POR_SEGUNDO: Record<Andar, number> = { 1: 0.05, 2: 0.08, 3: 0.12, 4: 0.06, 5: 0.09, 6: 0.13 };
 /** Cada unidade rara acelera a subida. */
 const PESO: Record<string, number> = { A: 0.15, S: 0.6, 'S+': 1.2 };
 const PICO_SOME = 2.5;
@@ -26,13 +27,17 @@ const PICO_MAXIMO = 30;
 export const QUEBRA = {
   repetir: { atencao: 25, sanidade: 34 },
   porta: { atencao: 18, sanidade: 20 },
+  // as do hospital
+  senha: { atencao: 18, sanidade: 20 },
+  acordar: { atencao: 20, sanidade: 25 },
+  hora: { atencao: 22, sanidade: 30 },
 };
 export type Regra = keyof typeof QUEBRA;
 export type NivelDaAtencao = 'calmo' | 'atento' | 'auge';
 
-/** Na Gerência, o lugar está sempre no auge, sem que a atenção suba por isso: quem sai de lá volta ao que era. */
+/** Na Gerência e no Necrotério, o lugar está sempre no auge, sem que a atenção suba por isso: quem sai de lá volta ao que era. */
 export const nivelDaAtencao = (a: Atencao, area?: string): NivelDaAtencao => {
-  if (area === GERENCIA.id) return 'auge';
+  if (area === GERENCIA.id || area === NECROTERIO) return 'auge';
   const v = a.base + a.pico;
   return v >= LIMITES.auge ? 'auge' : v >= LIMITES.atento ? 'atento' : 'calmo';
 };

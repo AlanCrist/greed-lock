@@ -1,4 +1,5 @@
 import catalogo from '../dados/catalogo.json';
+import type { Lugar } from './planta';
 import { DE_FOGO, DE_PERTO, type Estilo, type EstiloDeFogo, type EstiloDePerto } from './armas';
 
 export const NIVEIS = ['C', 'B', 'A', 'S', 'S+'] as const;
@@ -12,6 +13,8 @@ export interface Item {
   nivel: Nivel | 'Kit'; valor: number;
   /** Curativo, munição e calmante: vão na mochila e se gastam. */
   uso?: 'curativo' | 'municao' | 'calmante' | 'dinheiro' | 'chave' | 'broca';
+  /** Só nos do hospital. */
+  lugar?: 'hospital';
   /** Quantos cabem no mesmo espaço, quando não são 3. */
   pilha?: number;
   /** Só em equipamento (D-170). */
@@ -20,7 +23,9 @@ export interface Item {
   municao?: EstiloDeFogo;
 }
 
+/** O de todos os lugares: a gravação precisa achar qualquer item. */
 export const CATALOGO = catalogo as Item[];
+export const catalogoDo = (l: Lugar): Item[] => CATALOGO.filter((i) => (i.lugar ?? 'hotel') === l);
 
 /** Um valor por nível de equipamento: kit, C, B e A. S e S+ só saem da bancada (D-43). */
 type PorNivel<T> = Record<NivelDaPeca, T>;

@@ -1,6 +1,6 @@
 # 12. Mapas e desafios
 
-**Situação:** definido para o hotel. A mesa de mapas fica para depois da primeira versão.
+**Situação:** definido para o hotel e o hospital.
 
 - Cada mapa é um lugar anômalo independente, acessado por expedição (D-04, D-12).
 - Lugares novos são liberados na mesa de mapas, em casa (D-45). Ela pede o item único do lugar anterior, sem gastá-lo, e 100.000 (D-218).
@@ -13,9 +13,9 @@
 
 ## Primeiros lugares
 
-O [mapa do hotel](../mapas/hotel.md) tem 8 áreas em 3 profundidades (D-117). Em cada visita funcionam 3 saídas e 2 pontos de venda (D-119).
+O [mapa do hotel](../mapas/hotel.md) tem 8 áreas em 3 profundidades (D-117). Em cada visita funcionam 3 saídas e 2 pontos de venda (D-119). O [mapa do hospital](../mapas/hospital.md) tem as mesmas 3 profundidades, mas sobe (D-223).
 
 | Lugar | Marca do espaço | Regras próprias |
 |---|---|---|
 | Hotel | Quartos e corredores que se repetem (D-54) | Nunca entrar duas vezes no mesmo quarto; fechar toda porta que abrir (D-60); depois do fundo, atender o telefone quando ele tocar e receber uma encomenda (D-79, D-90). Ignorá-lo faz a atenção subir muito (D-98) |
-| Hospital | Alas trancadas (D-54) | Ficar parado quando chamarem uma senha no alto-falante; não acordar as pessoas com camisa de força, figuras presas pelo lugar (D-61, D-64, D-74) |
+| Hospital | Alas trancadas (D-54) | Ficar parado quando chamarem uma senha no alto-falante; não acordar as pessoas com camisa de força, figuras presas pelo lugar (D-61, D-64, D-74); depois do fundo, deitar-se quando o sino tocar (D-228) |

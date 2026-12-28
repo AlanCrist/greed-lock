@@ -8,7 +8,7 @@ Protótipo da primeira versão, em Three.js com TypeScript (D-176). As regras do
 ./jogar.sh
 ```
 
-O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a velocidade do jogo. O jogo começa na garagem, e o progresso fica gravado no navegador. Com `?semente=7` no endereço, ele vai direto para uma expedição que sempre se repete, sem mexer no progresso. Com `&expedicao=2`, a escada já vem liberada, e com `&equipamento=A` (ou `B`, `C`), o conjunto daquele nível já vem em uso.
+O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a velocidade do jogo. O jogo começa na garagem, e o progresso fica gravado no navegador. Com `?semente=7` no endereço, ele vai direto para uma expedição que sempre se repete, sem mexer no progresso. Com `&expedicao=2`, a escada já vem liberada, e com `&equipamento=A` (ou `B`, `C`), o conjunto daquele nível já vem em uso. Com `&lugar=hospital`, a expedição é no hospital, e com `&topo=1`, a terceira regra dele já vale. Exemplo: `?semente=7&lugar=hospital&equipamento=A`.
 
 ## Etapas
 
@@ -23,28 +23,33 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 5C. O resto da entrada e do meio | Restaurante e cozinha, lavanderia, salão de baile, mais 4 quartos no Corredor 100, escada de serviço e três saídas no meio (D-117, D-119) | Aprovada (D-221) |
 | 5D. O fundo | Corredor 000 com 6 quartos, Gerência, cofre final com código e bilhete, maquete, quarto de chave S+, duas saídas, elevador de carga (D-70, D-77, D-117, D-122) | Em avaliação |
 | 5E. Depois do fundo | Telefone, encomendas e a terceira regra (D-72, D-79, D-90), inimigos mais fortes (D-135) | A fazer |
-| 6. Visual e melhorias | Personagens, ambientes e imagens dos itens no Blender, animações, sons, móveis de coleta (D-191, D-199) | A fazer |
-
-Os modelos são provisórios até a etapa 6.
+| 6A. Figuras e ambientes | Personagens esculpidos, com traço de quadrinho, e móveis redesenhados (D-222) | Em avaliação |
+| 6B. Melhorias | Imagens dos itens, animações que faltam, músicas, móveis de coleta, acessibilidade e inglês (D-191, D-211 a D-216) | A fazer |
+| 7A. Hospital: o lugar | Mesa de mapas, plantas dos três andares, catálogo próprio, térreo (D-218, D-223, D-226) | Em avaliação |
+| 7B. Hospital: a senha | Regra da senha, Maqueiro, luz dos quartos, esconderijos (D-61, D-225) | Em avaliação |
+| 7C. Hospital: as alas | Painel, três alas trancadas, barra de pânico, atalhos (D-54, D-224) | Em avaliação |
+| 7D. Hospital: quem não dorme | Internos e Cirurgião (D-64, D-217) | Em avaliação |
+| 7E. Hospital: o fundo | Último andar, Gaveta 000, prontuário e a hora de dormir (D-227, D-228) | Em avaliação |
 
 ## Como o código se divide (D-177)
 
 - `src/regras/`: o jogo em si. Não conhece Three.js nem o navegador, e por isso se testa sozinho.
-- `src/dados/catalogo.json`: os itens, gerados de [docs/catalogo/hotel.md](../docs/catalogo/hotel.md) com `npm run catalogo`. Para mudar um item, altere o documento.
+- `src/dados/catalogo.json`: os itens, gerados de [docs/catalogo/](../docs/catalogo/) com `npm run catalogo`. Para mudar um item, altere o documento.
+- `src/dados/figuras.bin`: as formas dos personagens, esculpidas por `ferramentas/figuras/` com `npm run figuras`.
 - `src/interface/`: HUD, mochila e minimapa, em HTML sobre o jogo.
 - `src/visual/`: desenha o estado das regras, sem alterá-lo.
 - `src/entrada.ts` e `src/som.ts`: teclado, mouse e som.
-- `src/local.ts`: o que o hotel e a garagem têm em comum: corpo, câmera, mochila e painel.
+- `src/local.ts`: o que a expedição e a garagem têm em comum: corpo, câmera, mochila e painel.
 - `src/jogo.ts`: a expedição, que liga as partes. As regras andam em passo fixo de 1/60 s.
 - `src/garagem.ts`: a garagem, com depósito e loja.
 - `src/gravador.ts`: a gravação no navegador e a cópia em arquivo.
-- `src/main.ts`: página, troca entre garagem e hotel, pausa e resolução.
+- `src/main.ts`: página, troca entre garagem e expedição, pausa e resolução.
 
 `regras/armas.ts` traz todos os números das armas, por tipo e por nível.
 
 Os números escolhidos durante a construção estão em [números do protótipo](../docs/avaliacoes/numeros-do-prototipo.md) (D-219).
 
-`regras/mapa.ts` é a única descrição do lugar: as colisões e o desenho saem dela. Os andares ficam no mesmo plano, longe um do outro, e só o andar do jogador é desenhado e tem inimigos em movimento. `FORA_DO_COMECO` diz o que a primeira expedição deixa atrás das cordas.
+`regras/mapa.ts` e `regras/hospital.ts` são a única descrição dos lugares: as colisões e o desenho saem delas. Os andares ficam no mesmo plano, longe um do outro, e só o andar do jogador é desenhado e tem inimigos em movimento. `FORA_DO_COMECO` diz o que a primeira expedição deixa atrás das cordas.
 
 ## Conferir
 
@@ -53,7 +58,8 @@ npm run build             # tipos e versão publicável
 npm test                  # regras
 npm run economia          # simula o progresso com as regras do jogo
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas, hotel, fundo ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas, hotel, fundo, hospital, alas, topo ou medir
+node testes/vitrine.mjs figuras    # fotografa as figuras de perto
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
 

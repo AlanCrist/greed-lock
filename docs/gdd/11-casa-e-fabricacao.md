@@ -8,7 +8,8 @@
 - Começa com depósito e loja; depois vem a bancada; por fim, a mesa de coleção (D-92).
 - A primeira saída com vida libera a compra da bancada; chegar ao meio do hotel, a da mesa (D-105).
 - Depois de completa, recebe oito melhorias visuais, sem vantagem no jogo (D-116, D-212).
-- A maquete do hotel fica exposta na casa e não pode ser vendida (D-104).
+- A maquete do hotel e o prontuário do hospital ficam expostos na casa e não podem ser vendidos (D-104, D-227).
+- Na mesa de mapas, o jogador escolhe para onde o portão leva (D-218).
 
 ## Mesa de coleção
 

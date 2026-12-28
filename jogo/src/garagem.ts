@@ -1,10 +1,11 @@
 import type { Entrada } from './entrada';
 import { Local } from './local';
-import { OFERTAS, comprar, desequipar, limparKit, melhorarDeposito, type Aba, type Casa } from './regras/casa';
+import { OFERTAS, TAXA_DO_LUGAR, comprar, desequipar, escolherLugar, limparKit, lugarLiberado, melhorarDeposito, type Aba, type Casa } from './regras/casa';
 import { caixa, distanciaDaCaixa, type Caixa } from './regras/geometria';
 import { CLASSES, type Classe } from './regras/itens';
 import { guardar, type Pilha, type PilhaNaGrade } from './regras/mochila';
 import { barulho, mover, rapidez } from './regras/movimento';
+import { LUGARES } from './regras/planta';
 import type { Lado } from './local';
 import type { Som } from './som';
 import { Luzes } from './visual/luzes';
@@ -17,9 +18,10 @@ const PAREDES: Caixa[] = [caixa(0, -4, 10, 0.2), caixa(0, 4, 10, 0.2), caixa(-5,
 const PISO_E_TETO = [caixa(0, 0, 30, 30, 1, -1), caixa(0, 0, 30, 30, 1, 3)];
 const MESA = caixa(1.7, -3.4, 1.7, 0.75, 1.3);
 const PORTAO = caixa(0, 3.9, 3.3, 0.2);
-const MOVEIS = [MESA, caixa(4.3, 1.4, 0.85, 2, 0.5), caixa(4.5, -3.4, 0.6, 0.6, 0.9), caixa(-4.35, 3.2, 0.7, 0.7, 0.7)];
+const MAPAS = caixa(4.48, -1.3, 0.8, 1.6, 0.85);
+const MOVEIS = [MESA, MAPAS, caixa(4.3, 1.4, 0.85, 2, 0.5), caixa(4.5, -3.4, 0.6, 0.6, 0.9), caixa(-4.35, 3.2, 0.7, 0.7, 0.7)];
 const SEGUNDA = caixa(-4.55, 1.45, 0.7, 1.9, 2.2);
-type Alvo = 'deposito' | 'loja' | 'portao';
+type Alvo = 'deposito' | 'loja' | 'portao' | 'mapas';
 const VAZIO = { golpe: 0, impacto: 0.4, esquiva: 0, mira: false, ferido: 0, morto: false, arma: null };
 
 /** A base do jogador, por onde se anda com a mesma câmera (D-151). Aqui nada se perde. */
@@ -37,7 +39,7 @@ export class Garagem extends Local {
   constructor(entrada: Entrada, som: Som, casa: Casa) {
     super(entrada, som, casa, { x: 0, z: 2.4 });
     this.cena.add(this.oficina.grupo, this.personagem.grupo);
-    entrada.aoMoverMouse = (dx, dy) => { if (!this.painelAberto) this.ombro.olhar(dx, dy); };
+    entrada.aoMoverMouse = (dx, dy) => { if (!this.painelAberto && !this.escolha) this.ombro.olhar(dx, dy); };
     entrada.aoClicar = (botao, apertou, quando) => { if (this.painelAberto) this.painel.botao(botao, apertou, quando); };
   }
 
@@ -46,7 +48,7 @@ export class Garagem extends Local {
 
   private alvo(): Alvo | undefined {
     const { corpo: c, ombro } = this;
-    const lugares: [Alvo, Caixa][] = [['deposito', this.casa.deposito.caixa], ['loja', MESA], ['portao', PORTAO]];
+    const lugares: [Alvo, Caixa][] = [['deposito', this.casa.deposito.caixa], ['loja', MESA], ['portao', PORTAO], ['mapas', MAPAS]];
     if (this.casa.nivel) lugares.push(['deposito', SEGUNDA]);
     for (const [nome, b] of lugares) {
       if (distanciaDaCaixa(c, b) > 1.1) continue;
@@ -56,9 +58,9 @@ export class Garagem extends Local {
     return undefined;
   }
   get acao(): string {
-    if (this.painelAberto) return '';
+    if (this.painelAberto || this.escolha) return '';
     const a = this.alvo();
-    return a === 'deposito' ? 'Abrir o depósito' : a === 'loja' ? 'Abrir a loja' : a === 'portao' ? 'Segure: ir para o hotel' : '';
+    return a === 'deposito' ? 'Abrir o depósito' : a === 'loja' ? 'Abrir a loja' : a === 'portao' ? `Segure: ir para o ${this.casa.destino ?? 'hotel'}` : a === 'mapas' ? 'Olhar a mesa de mapas' : '';
   }
 
   quadro(dt: number): void {
@@ -69,7 +71,7 @@ export class Garagem extends Local {
       this.sobra -= PASSO;
       this.tempo += PASSO;
       const cmd = this.entrada.comando();
-      if (this.painelAberto) Object.assign(cmd, { frente: 0, lado: 0 });
+      if (this.painelAberto || this.escolha) Object.assign(cmd, { frente: 0, lado: 0 });
       mover(c, cmd, this.ombro.giro, PASSO, this.solidos);
     }
     this.oficina.atualizar(this.casa);
@@ -83,6 +85,7 @@ export class Garagem extends Local {
 
   private comandos(dt: number): void {
     const { entrada: e } = this;
+    if (this.teclasDaEscolha()) return;
     this.teclaFechar();
     if (e.tocou('mochila')) { if (this.painelAberto) this.fechar(); else this.painelAberto = true; }
     if (e.tocou('ombro')) this.ombro.lado = this.ombro.lado === 1 ? -1 : 1;
@@ -91,12 +94,36 @@ export class Garagem extends Local {
       const a = this.alvo();
       if (a === 'deposito') { this.aberto = this.casa.deposito; this.painelAberto = true; this.som.porta(this.corpo.x, this.corpo.z, true); }
       if (a === 'loja') { this.loja = this.painelAberto = true; this.som.clique(this.corpo.x, this.corpo.z); }
+      if (a === 'mapas') this.abrirMapas();
       if (a === 'portao') this.segurando = 0.001;
     }
     if (!this.segurando) return;
     if (!e.segura('usar') || this.alvo() !== 'portao') { this.segurando = 0; return; }
     this.segurando += dt / IR;
     if (this.segurando >= 1) { this.segurando = 0; this.partiu = true; }
+  }
+
+  /** A mesa de mapas (D-45, D-218): escolhe para onde o portão leva, e libera o próximo lugar. */
+  private abrirMapas(): void {
+    const { casa } = this, taxa = `$ ${TAXA_DO_LUGAR.toLocaleString('pt-BR')}`;
+    this.som.item(this.corpo.x, this.corpo.z);
+    this.escolha = {
+      titulo: 'Mesa de mapas', texto: `Você tem $ ${casa.dinheiro.toLocaleString('pt-BR')}`,
+      opcoes: LUGARES.map((l) => {
+        const atual = (casa.destino ?? 'hotel') === l, livre = lugarLiberado(casa, l), pago = casa.dinheiro >= TAXA_DO_LUGAR;
+        const nota = livre ? (atual ? 'É para onde o portão leva' : 'Liberado') : !casa.maquete ? `Pede a maquete do hotel e ${taxa}` : pago ? `Liberar por ${taxa}. A maquete continua aqui` : `A maquete está aqui. Faltam $ ${(TAXA_DO_LUGAR - casa.dinheiro).toLocaleString('pt-BR')}`;
+        return { nome: l === 'hotel' ? 'Hotel' : 'Hospital', nota, atual, pode: !atual && (livre || (!!casa.maquete && pago)) };
+      }),
+    };
+  }
+  override escolher(i: number): void {
+    const l = LUGARES[i];
+    if (!l || !this.escolha?.opcoes[i]?.pode) return;
+    const como = escolherLugar(this.casa, l);
+    if (como !== 'escolhido' && como !== 'liberado') return;
+    this.escolha = undefined;
+    if (como === 'liberado') this.som.revelar('S'); else this.som.clique(this.corpo.x, this.corpo.z);
+    this.avisar(como === 'liberado' ? 'Hospital liberado. O portão já leva para lá' : `O portão agora leva ao ${l}`);
   }
 
   protected override aoFechar(): void { this.loja = false; }
