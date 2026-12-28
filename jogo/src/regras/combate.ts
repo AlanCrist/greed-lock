@@ -65,8 +65,8 @@ export function atualizarLuta(l: Luta, j: Jogador, dt: number): { impacto: boole
   return r;
 }
 
-const EFEITO = { curativo: `Recupera ${CURATIVO.saude} de saúde`, municao: `Caixa com ${TIRO.carregador} tiros`, dinheiro: '', calmante: `Recupera ${CALMANTE} de sanidade` };
-const usavel = (uso: NonNullable<Item['uso']>, nome: string): Item =>
+const EFEITO: Record<NonNullable<Item['uso']>, string> = { curativo: `Recupera ${CURATIVO.saude} de saúde`, municao: `Caixa com ${TIRO.carregador} tiros`, dinheiro: '', calmante: `Recupera ${CALMANTE} de sanidade`, chave: 'Só vale nesta expedição', broca: 'Abre um cofre e quebra' };
+export const usavel = (uso: NonNullable<Item['uso']>, nome: string): Item =>
   ({ id: `uso/${uso}`, tema: 'Uso', tipo: nome, curto: nome, nome: EFEITO[uso], largura: 1, altura: 1, nivel: 'Kit', valor: 0, uso });
 /** Ocupam 1 espaço cada (D-131, D-155). */
 export const ITEM_CURATIVO = usavel('curativo', 'Curativo');
@@ -75,7 +75,7 @@ export const ITEM_CALMANTE = usavel('calmante', 'Calmante');
 
 export const quantos = (j: Jogador, uso: NonNullable<Item['uso']>): number =>
   j.mochila.pilhas.reduce((s, p) => s + (p.item.uso === uso ? p.n : 0), 0);
-function gastarItem(j: Jogador, uso: NonNullable<Item['uso']>): boolean {
+export function gastarItem(j: Jogador, uso: NonNullable<Item['uso']>): boolean {
   const p = j.mochila.pilhas.find((o) => o.item.uso === uso);
   if (!p) return false;
   if (--p.n === 0) tirar(j.mochila, p);

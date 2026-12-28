@@ -3,10 +3,10 @@ import { DEPOSITO, OFERTAS } from '../regras/casa';
 import { CLASSES, ORDEM_DAS_CLASSES, efeito, melhorQue, type Classe, type Item } from '../regras/itens';
 import { pilhaEm, valorTotal, type PilhaNaGrade } from '../regras/mochila';
 import { NOMES, visivel } from '../regras/recipientes';
-import { ICONES, icone } from './icones';
+import { consegueAbrir, fechado, tempoDeAbrir } from '../regras/tesouros';
+import { CORES, ICONES, icone } from './icones';
 
-const CORES: Record<Item['nivel'], string> = { Kit: '#3f3a37', C: '#7a5c45', B: '#378f4e', A: '#2f69cf', S: '#8446bd', 'S+': '#b9860f' };
-const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ', dinheiro: '' };
+const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ', dinheiro: '', chave: '', broca: 'Segure E em um cofre: usar · ' };
 const el = (id: string) => document.getElementById(id)!;
 const texto = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dinheiro = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
@@ -97,6 +97,7 @@ export class Painel {
     if (o.de === 'recipiente') this.jogo.pegar(o.pilha);
     else if (o.de === 'mochila' && o.pilha.item.peca) this.jogo.equiparPeca('mochila', o.pilha);
     else if (o.de === 'mochila' && this.jogo.aberto) this.jogo.tirarDaMochila(o.pilha);
+    else if (o.de === 'mochila' && fechado(o.pilha.item)) this.jogo.abrir?.(o.pilha);
   }
 
   private destino(a: Arrasto): Destino {
@@ -173,12 +174,13 @@ export class Painel {
     const a = this.arrasto;
     if (a && !this.existe(a.origem)) this.arrasto = undefined;
     if (this.condenado && !this.existe(this.condenado)) this.condenado = undefined;
-    const chave = [jogo.versao, jogo.loja, this.oferta(), r?.id, r?.ocultos.length, r?.conferido, this.sobre?.item.id, this.sobre?.x, this.sobre?.y, this.sobre?.n, this.arrasto?.moveu, !!this.condenado, innerWidth, innerHeight].join();
+    const chave = [jogo.versao, jogo.abrindo?.pilha.x, jogo.abrindo?.pilha.y, jogo.loja, this.oferta(), r?.id, r?.ocultos.length, r?.conferido, this.sobre?.item.id, this.sobre?.x, this.sobre?.y, this.sobre?.n, this.arrasto?.moveu, !!this.condenado, innerWidth, innerHeight].join();
     if (chave !== this.desenhado) {
       this.desenhado = chave;
       this.desenhar();
     }
     if (r) document.getElementById('grade-recipiente')?.style.setProperty('--p', r.progresso.toFixed(3));
+    if (jogo.abrindo) this.raiz.querySelector<HTMLElement>('.abrindo')?.style.setProperty('--p', (jogo.abrindo.tempo / jogo.abrindo.total).toFixed(3));
     this.cursor.style.transform = `translate(${this.x}px, ${this.y}px)`;
     const levando = this.arrasto?.moveu ? this.arrasto : undefined;
     this.fantasma.hidden = !levando;
@@ -230,7 +232,7 @@ export class Painel {
       const lugar = `left:${p.x * casa}px;top:${p.y * casa}px;width:${item.largura * casa}px;height:${item.altura * casa}px`;
       if (r?.ocultos.includes(p)) return `<div class="item oculto ${r.ocultos[0] === p ? 'buscando' : ''}" style="${lugar}"></div>`;
       const novo = this.jogo.revelado?.pilha === p ? performance.now() - this.jogo.revelado.quando : BRILHO;
-      const classes = ['item', p === this.sobre && 'sobre', this.arrasto?.moveu && this.arrasto.origem.pilha === p && 'saindo',
+      const classes = ['item', p === this.jogo.abrindo?.pilha && 'abrindo', p === this.sobre && 'sobre', this.arrasto?.moveu && this.arrasto.origem.pilha === p && 'saindo',
         novo < BRILHO && 'novo', novo < BRILHO && item.nivel.startsWith('S') && 'raro'].filter(Boolean).join(' ');
       // o atraso negativo continua a animação de onde estava quando a tela é redesenhada
       return `<div class="${classes}" style="${lugar};background-color:${CORES[item.nivel]};animation-delay:-${Math.round(novo)}ms">${this.miolo(item, p.n)}</div>`;
@@ -261,7 +263,7 @@ export class Painel {
     if (this.jogo.loja) achados = this.desenharLoja();
     this.raiz.innerHTML = `${achados}<section id="bolsa">
       <div id="equipado"><h2>Equipado</h2>${pecas}</div>
-      <div><header><h2>${equipado.mochila!.tipo}</h2><strong>Valor total ${dinheiro(valorTotal(mochila))}</strong></header>
+      <div><header><h2>${equipado.mochila!.tipo}</h2>${this.jogo.chaves.map((n) => `<span class="chave" style="background:${CORES[n]}">${ICONES.chave}${n}</span>`).join('')}<strong>Valor total ${dinheiro(valorTotal(mochila))}</strong></header>
       ${this.desenharGrade('mochila', casa)}
       <div id="detalhe">${this.detalhe()}</div></div></section>${this.confirmacao()}`;
   }
@@ -289,6 +291,14 @@ export class Painel {
       <div><button data-resposta="nao">Cancelar</button><button data-resposta="sim">Jogar fora</button></div></section></div>`;
   }
 
+  /** Um item fechado: vender assim, ou gastar tempo para ver o que há dentro (D-39). */
+  private comoAbrir(item: Item): string {
+    if (!this.jogo.abrir) return 'Fechado: a ferramenta abre no hotel · ';
+    const f = this.jogo.jogador.equipado.ferramenta!;
+    if (this.jogo.abrindo?.pilha === this.sobre) return 'Abrindo… Duplo clique: parar · ';
+    if (!consegueAbrir(f.peca!.nivel, item)) return item.nivel.startsWith('S') ? 'Fechado: nenhuma ferramenta abre · ' : `Fechado: precisa de uma ferramenta ${item.nivel} · `;
+    return this.jogo.aberto ? 'Fechado: só com a mochila sozinha dá para abrir · ' : `Duplo clique: abrir em ${tempoDeAbrir(f.peca!.nivel)} s · `;
+  }
   private detalhe(): string {
     const p = this.sobre;
     const largar = this.jogo.aberto?.tipo === 'comprador' ? 'oferecer' : this.jogo.nome === 'garagem' ? 'guardar no depósito' : this.jogo.aberto ? 'devolver' : 'largar';
@@ -306,6 +316,6 @@ export class Painel {
     } else linhas += '</p>';
     const emUso = Object.values(this.jogo.jogador.equipado).includes(item) && !naMochila && !this.jogo.aberto?.grade.pilhas.includes(p);
     const ajuda = emUso && this.jogo.guardarEquipado && item.nivel !== 'Kit' ? 'Em uso · Botão direito: guardar no depósito' : emUso ? 'Em uso · Arraste sobre outra peça do mesmo tipo: trocar' : !naMochila ? 'Duplo clique ou arraste: pegar' : `${item.peca ? 'Duplo clique: equipar · ' : item.uso ? USAR[item.uso] : ''}Botão direito: ${largar}`;
-    return `${linhas}<p class="ajuda">${ajuda}</p>`;
+    return `${linhas}<p class="ajuda">${naMochila && fechado(item) ? this.comoAbrir(item) : ''}${ajuda}</p>`;
   }
 }

@@ -7,6 +7,7 @@ import type { Ponto } from './regras/geometria';
 import { equipar, executar, guardar, planejar, podeEquipar, tirar, type Jogador, type Mochila, type Pilha, type PilhaNaGrade, type Plano } from './regras/mochila';
 import { novoCorpo, type Corpo } from './regras/movimento';
 import { devolver, visivel, type Recipiente } from './regras/recipientes';
+import type { NivelDaChave } from './regras/tesouros';
 import { vendavel } from './regras/venda';
 import type { Som } from './som';
 import { CameraDoOmbro } from './visual/camera';
@@ -30,6 +31,8 @@ export abstract class Local {
   aviso = { texto: '', ate: 0 };
   /** Sobe quando a mochila ou um recipiente muda: diz à interface quando redesenhar. */
   versao = 0;
+  /** Item fechado que a ferramenta está abrindo, e quantos segundos já se passaram. */
+  abrindo: { pilha: PilhaNaGrade; tempo: number; total: number } | undefined;
   /** De 0 a 1: quanto falta para a ação que pede para segurar E. */
   segurando = 0;
 
@@ -67,7 +70,7 @@ export abstract class Local {
   fechar(): void {
     this.painelAberto = false;
     this.aoFechar();
-    this.aberto = undefined;
+    this.aberto = this.abrindo = undefined;
   }
 
   grade(lado: Lado): Mochila | undefined { return lado === 'mochila' ? this.jogador.mochila : this.aberto?.grade; }
@@ -130,6 +133,10 @@ export abstract class Local {
   /** Só na garagem: comprar, guardar o que está em uso, melhorar o depósito. */
   comprar(_oferta: string): void {}
   guardarEquipado?(classe: Classe): void;
+  /** Só no hotel: abre um item fechado da mochila (D-134). */
+  abrir?(p: PilhaNaGrade): void;
+  /** Só no hotel: chaves achadas nesta expedição (D-82). */
+  get chaves(): readonly NivelDaChave[] { return []; }
   /** Só no hotel: fecha a venda do que está sobre a mesa. */
   vender(): void {}
   protected mudou(): void { this.versao++; this.som.item(this.corpo.x, this.corpo.z); }

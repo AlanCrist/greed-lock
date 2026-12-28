@@ -13,6 +13,8 @@ export interface EstadoDoQuarto {
   /** 0 fechada, 1 aberta. */
   abertura: number;
   dentro: boolean;
+  /** Nível da chave que o abre. Destrancado, some. */
+  tranca?: 'A' | 'S';
   visitas: number;
   /** O jogador esteve nele desde a última arrumação. */
   revirado?: boolean;
@@ -50,7 +52,7 @@ export function portaPerto(es: readonly EstadoDoQuarto[], p: Ponto): EstadoDoQua
 
 /** Abre ou fecha. Não fecha em cima do personagem. */
 export function usarPorta(e: EstadoDoQuarto, p: Ponto): Evento | undefined {
-  if (e.aberta && encosta(p, RAIO, caixaDaPorta(e.quarto))) return undefined;
+  if (e.tranca || (e.aberta && encosta(p, RAIO, caixaDaPorta(e.quarto)))) return undefined;
   e.aberta = !e.aberta;
   e.dono = 'jogador';
   e.esquecida = 0;

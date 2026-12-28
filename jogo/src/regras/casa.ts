@@ -3,6 +3,7 @@ import { caixa } from './geometria';
 import { CLASSES, GRADE, peca, type Classe, type Item, type NivelDaPeca } from './itens';
 import { guardar, novaMochila, novoJogador, trocarGrade, type Jogador, type Pilha } from './mochila';
 import type { Recipiente } from './recipientes';
+import { ITEM_BROCA, PRECO_DA_BROCA } from './tesouros';
 import { ITEM_DINHEIRO, dinheiroEm } from './venda';
 
 /** Depósito (D-137) e o preço para chegar a cada nível (D-113). Os níveis 3 e 4 ficam para quando houver o hotel inteiro. */
@@ -18,12 +19,13 @@ export const novaCasa = (): Casa => ({
   deposito: { id: 0, tipo: 'deposito', caixa: caixa(-4.55, -1.2, 0.7, 3, 2.2), area: 'garagem', grade: novaMochila(DEPOSITO[0]!.grade), ocultos: [], progresso: 0, conferido: true, aberto: true },
 });
 
-/** Um produto da loja (D-43): equipamento até o nível A, curativo e munição. */
+/** Um produto da loja (D-43): equipamento até o nível A, curativo, munição e broca de cofre. */
 export interface Oferta { id: string; item: Item; preco: number }
-const NA_LOJA: Classe[] = ['corpo', 'fogo', 'protecao', 'mochila'];
+const NA_LOJA: Classe[] = ['corpo', 'fogo', 'protecao', 'mochila', 'ferramenta'];
 export const OFERTAS: Oferta[] = [
   ...NA_LOJA.flatMap((c) => (['C', 'B', 'A'] as NivelDaPeca[]).map((n) => ({ id: `${c}-${n}`, item: peca(c, n), preco: CLASSES[c].loja[n] }))),
   { id: 'curativo', item: ITEM_CURATIVO, preco: 500 }, { id: 'municao', item: ITEM_MUNICAO, preco: 1500 },
+  { id: 'broca', item: ITEM_BROCA, preco: PRECO_DA_BROCA },
 ];
 
 /** Compra e põe em uso, se o lugar tiver só o kit; senão, na mochila ou no depósito. */

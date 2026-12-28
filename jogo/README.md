@@ -19,7 +19,7 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 3. Perigo | Mensageiro, combate com esquiva, atenção do lugar, duas regras do hotel, sanidade | Aprovada (D-187 a D-198) |
 | 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Ajustada (D-200 a D-204) |
 | 5A. Descer no hotel | Escada, Corredor 200 com 10 quartos, Camareira, Hóspede, loot, venda e saída do meio (D-199) | Aprovada (D-205 a D-207) |
-| 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, novas armas | A fazer |
+| 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, novas armas | Em andamento: faltam as armas (Q-89) |
 | 5C. O resto do meio | Restaurante, lavanderia, salão de baile e mais quartos no Corredor 100 | A fazer |
 | 6. Visual e melhorias | Personagens, ambientes e imagens dos itens no Blender, animações, sons, móveis de coleta (D-191, D-199) | A fazer |
 
@@ -46,7 +46,7 @@ Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final v�
 npm run build             # tipos e versão publicável
 npm test                  # regras
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros ou medir
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
 

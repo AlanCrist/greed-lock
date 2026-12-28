@@ -1,5 +1,7 @@
 import type { Ponto } from '../regras/geometria';
 import { SAIDAS, funciona, type Saidas } from '../regras/saidas';
+import type { EstadoDoQuarto } from '../regras/quartos';
+import { CORES } from './icones';
 import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, ESCADAS, PORTA, QUARTOS, andarEm, areaEm, type Andar } from '../regras/mapa';
 
 /** Tamanho e centro de cada andar no mapa ampliado. */
@@ -11,10 +13,10 @@ export class Minimapa {
   private antes = '';
   constructor(private tela: HTMLCanvasElement) { this.g = tela.getContext('2d')!; }
 
-  atualizar(p: Ponto, giro: number, vistas: ReadonlySet<string>, grande: boolean, saidas: Saidas, venda: Ponto & { area: string }, escadas: boolean): void {
+  atualizar(p: Ponto, giro: number, vistas: ReadonlySet<string>, grande: boolean, saidas: Saidas, venda: Ponto & { area: string }, escadas: boolean, quartos: readonly EstadoDoQuarto[]): void {
     const andar = andarEm(p);
     const inteiro = INTEIRO[andar];
-    const chave = `${p.x.toFixed(2)} ${p.z.toFixed(2)} ${giro.toFixed(2)} ${vistas.size} ${grande} ${innerHeight} ${saidas.ativa} ${venda.x}`;
+    const chave = `${p.x.toFixed(2)} ${p.z.toFixed(2)} ${giro.toFixed(2)} ${vistas.size} ${grande} ${innerHeight} ${saidas.ativa} ${venda.x} ${quartos.filter((q) => q.tranca).length}`;
     if (chave === this.antes) return;
     this.antes = chave;
     const { g, tela } = this;
@@ -61,7 +63,11 @@ export class Minimapa {
       g.fillRect(x - l / 2, z - 0.6, l, 1.2);
       texto(t, x, z + 0.04, 0.85, '#fff');
     };
-SAIDAS.forEach((s, i) => {
+    // porta trancada já vista: a cor e a letra da chave
+    for (const { tranca, quarto: { porta: p, lado } } of quartos) {
+      if (tranca && andarEm(p) === andar && vistas.has(areaEm({ x: p.x - lado * 0.6, z: p.z })?.id ?? '')) etiqueta(tranca, p.x, p.z, 1.2, CORES[tranca]);
+    }
+    SAIDAS.forEach((s, i) => {
       if (!vistas.has(s.area) || andarEm(s.ponto) !== andar) return;
       const abre = funciona(saidas, i);
       etiqueta(abre ? 'SAÍDA' : 'FECHADA', s.ponto.x, s.ponto.z + (i ? -0.3 : 1.1), abre ? 3.2 : 4, abre ? '#2f7d46' : '#6b5f55');

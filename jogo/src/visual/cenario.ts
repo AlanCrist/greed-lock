@@ -3,6 +3,7 @@ import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, GUICHE, GUICHES
 import { comLuz, type EstadoDoQuarto } from '../regras/quartos';
 import { TEMAS, type Recipiente } from '../regras/recipientes';
 import { funciona, type Saidas } from '../regras/saidas';
+import { CORES } from '../interface/icones';
 import { Construtor, letreiro } from './quadrinho';
 
 const COR = { parede: 0x27433f, faixa: 0x305049, madeira: 0x5a3a2a, escura: 0x3a241a, ouro: 0xa8843c, creme: 0xe8e2d4, tapete: 0x5a2429, teto: 0xb7a88c, porta: 0x6a4030, painel: 0x4f2d20 };
@@ -30,6 +31,8 @@ export class Cenario {
   readonly intrusas = new T.Group();
   /** Placa de cada saída, acesa e apagada. */
   private placas: [T.Object3D, T.Object3D][] = [];
+  private cadeados = new Map<number, T.Group>();
+  private cofres = new Map<number, { t: number; porta: T.Group }>();
   private montes = new Map<number, T.Group>();
   /** Cada guichê, aberto e fechado. */
   private guiches: [T.Group, T.Group][] = [];
@@ -66,6 +69,52 @@ export class Cenario {
   mostrarAndar(a: Andar): void { this.andares[1].visible = a === 1; this.andares[2].visible = a === 2; }
   liberarEscada(livre: boolean): void { this.interdicao.visible = !livre; this.escadaLivre.visible = livre; }
 
+  /** Só existem nos quartos trancados: a placa com o nível da chave, a bagagem e o cofre (D-75, D-76, D-111). */
+  porTesouros(rs: readonly Recipiente[], es: readonly EstadoDoQuarto[]): void {
+    for (const { tranca, quarto: q } of es) {
+      if (!tranca) continue;
+      const g = new T.Group();
+      const sai = -q.lado;
+      const l = PORTA.largura / 2 - 0.015;
+      new Construtor().caixa(0.05, 0.34, 0.3, COR.ouro, sai * 0.06, 1.05, l * 2 - 0.17).caixa(0.06, 0.16, 0.13, 0x8b8f94, sai * 0.11, 0.98, l * 2 - 0.17)
+        .cilindro(0.05, 0.05, 0.03, 0x8b8f94, sai * 0.11, 1.09, l * 2 - 0.17, { giro: [0, 0, Math.PI / 2] }).montar(g, false);
+      const placa = letreiro(`CHAVE ${tranca}`, 0.62, 0.2, CORES[tranca], '#ffffff');
+      placa.position.set(sai * 0.075, 1.72, l);
+      placa.rotation.y = (sai * Math.PI) / 2;
+      g.add(placa);
+      this.portas.get(q.numero)!.folha.add(g);
+      this.cadeados.set(q.numero, g);
+    }
+    for (const r of rs) {
+      if (r.tipo !== 'cofre' && r.tipo !== 'bagagem') continue;
+      const { x0, x1, z0, z1, y1 } = r.caixa;
+      const x = (x0 + x1) / 2, z = (z0 + z1) / 2, l = x1 - x0, p = z1 - z0;
+      const g = new T.Group();
+      g.position.set(x, 0, z);
+      const c = new Construtor();
+      this.andares[andarEm({ z })].add(g);
+      if (r.tipo === 'bagagem') {
+        c.caixa(l, 0.26, p, 0x7a3b3b, 0, 0.13, 0).caixa(l * 0.86, 0.2, p * 0.9, 0x5f6a3a, 0.02, 0.36, 0.01, { giro: [0, 0.12, 0] }).caixa(l * 0.6, 0.14, p * 0.7, 0xa8682f, -0.03, 0.53, 0, { giro: [0, -0.2, 0] });
+        for (const d of [-1, 1]) c.caixa(0.05, 0.27, p + 0.01, COR.escura, d * l * 0.3, 0.13, 0, { traco: 0 });
+        c.caixa(0.16, 0.05, 0.03, COR.ouro, 0, 0.17, -p / 2 - 0.02).montar(g, false);
+        continue;
+      }
+      // caixa oca, com a porta virada para o meio do quarto
+      const aco = 0x46535a;
+      c.caixa(l, 0.07, p, aco, 0, 0.035, 0).caixa(l, 0.07, p, aco, 0, y1 - 0.035, 0).caixa(l, y1, 0.07, aco, 0, y1 / 2, -p / 2 + 0.035);
+      for (const d of [-1, 1]) c.caixa(0.07, y1, p, aco, d * (l / 2 - 0.035), y1 / 2, 0);
+      c.caixa(l - 0.14, 0.03, p - 0.12, COR.madeira, 0, y1 / 2, -0.02, { traco: 0 }).montar(g, false);
+      const porta = new T.Group();
+      porta.position.set(l / 2 - 0.05, 0, p / 2 - 0.01);
+      const w = l - 0.1;
+      const f = new Construtor().caixa(w, y1 - 0.1, 0.07, 0x5b6a72, -w / 2, y1 / 2, 0).cilindro(0.11, 0.11, 0.04, COR.ouro, -w / 2 - 0.08, y1 * 0.6, 0.05, { giro: [Math.PI / 2, 0, 0] })
+        .cilindro(0.045, 0.045, 0.06, 0x1a1714, -w / 2 - 0.08, y1 * 0.6, 0.06, { giro: [Math.PI / 2, 0, 0] }).caixa(0.05, 0.2, 0.05, COR.ouro, -w / 2 + 0.17, y1 * 0.58, 0.06);
+      f.montar(porta, false);
+      g.add(porta);
+      this.cofres.set(r.id, { t: 0, porta });
+    }
+  }
+
   /** Sapatos deixados para fora: ali há um Hóspede. */
   porSapatos(quartos: readonly number[]): void {
     const c = new Construtor();
@@ -85,6 +134,8 @@ export class Cenario {
       const suave = e.abertura * e.abertura * (3 - 2 * e.abertura);
       p.folha.rotation.y = e.quarto.lado * suave * 3.09;
       p.fresta.visible = comLuz(e);
+      const cadeado = this.cadeados.get(e.quarto.numero);
+      if (cadeado) cadeado.visible = !!e.tranca;
       p.feita.visible = !!e.cama;
       p.desfeita.visible = !e.cama;
     }
@@ -99,6 +150,8 @@ export class Cenario {
         continue;
       }
       const p = this.tampas[r.id];
+      const cofre = this.cofres.get(r.id);
+      if (cofre) { cofre.t += Math.max(-dt * 2, Math.min(dt * 2, (r.aberto ? 1 : 0) - cofre.t)); cofre.porta.rotation.y = -cofre.t * 1.9; continue; }
       if (!p) continue;
       const alvo = r.aberto ? 1 : 0;
       if (p.t === alvo) continue;

@@ -4,17 +4,18 @@ import { ITEM_CALMANTE, ITEM_MUNICAO } from './combate';
 import { MOVEIS, andarEm, areaEm, type Andar, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
-export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao' | 'comprador' | 'deposito';
+export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao' | 'comprador' | 'deposito' | 'cofre' | 'bagagem';
 export const NOMES: Record<TipoDeRecipiente, string> = {
-  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Mala do Mensageiro', chao: 'No chão', comprador: 'A figura', deposito: 'Depósito',
+  frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Mala do Mensageiro', chao: 'No chão', comprador: 'A figura', deposito: 'Depósito', cofre: 'Cofre', bagagem: 'Bagagem',
 };
 /** Cada recipiente dá itens do seu tema (D-115). Vale o tema inteiro do catálogo ou um tipo. */
-export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'deposito'>, string[]> = {
+export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'deposito' | 'cofre'>, string[]> = {
   frigobar: ['Frigobar'],
   guardaRoupa: ['Cama e banho', 'Chinelos', 'Bolsa', 'Frasqueira'],
   criadoMudo: ['Higiene e uso pessoal', 'Rádio', 'Despertador', 'Telefone', 'Abajur', 'Cinzeiro', 'Carta'],
   balcao: ['Recepção e equipe', 'Placa de porta', 'Carta', 'Estatueta', 'Relógio de parede'],
   malas: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Recepção e equipe', 'Joia esquecida', 'Relógio de bolso'],
+  bagagem: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Baú de viagem', 'Joia esquecida', 'Relógio de bolso', 'Perfume', 'Quadro'],
   carrinho: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Baú de viagem', 'Quadro'],
 };
 /** Chances por item em cada andar: S e S+ só saem do meio em diante (D-85, D-200). E de equipamento (D-173). */
@@ -34,7 +35,7 @@ export const CHANCE_DE_REPETIR = 0.6;
 const CHANCE_DE_VIR_JUNTO = 0.6;
 /** Tamanho fixo da grade de cada lugar (D-180). A do chão cresce se precisar. */
 export const GRADES: Record<TipoDeRecipiente, [number, number]> = {
-  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], malas: [5, 5], chao: [6, 4], comprador: [6, 6], deposito: [10, 6],
+  frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], malas: [5, 5], chao: [6, 4], comprador: [6, 6], deposito: [10, 6], cofre: [3, 3], bagagem: [5, 5],
 };
 
 export const ALCANCE_DO_RECIPIENTE = 1;
@@ -50,6 +51,8 @@ export interface Recipiente {
   progresso: number;
   /** Um lugar vazio também leva o tempo de um item até o jogador ter certeza. */
   conferido: boolean; aberto: boolean;
+  /** Cofre ainda por furar. */
+  lacrado?: boolean;
 }
 
 export type Sorteio = () => number;
@@ -64,7 +67,7 @@ export function sorteio(semente: number): Sorteio {
   };
 }
 const um = <T>(r: Sorteio, lista: readonly T[]): T => lista[Math.floor(r() * lista.length)]!;
-function porPeso<K extends string>(r: Sorteio, pesos: Record<K, number>): K {
+export function porPeso<K extends string>(r: Sorteio, pesos: Record<K, number>): K {
   const chaves = Object.keys(pesos) as K[];
   let v = r() * chaves.reduce((s, k) => s + pesos[k], 0);
   for (const k of chaves) if ((v -= pesos[k]) < 0) return k;
@@ -129,6 +132,11 @@ export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, andar: Andar
       if (item) { jaSairam.push(item); break; }
     }
   }
+}
+
+/** Itens com chances próprias, sem equipamento nem repetidos: os quartos trancados. */
+export function espalharNiveis(rs: readonly Recipiente[], r: Sorteio, total: number, chances: Record<Nivel, number>): void {
+  for (let i = 0; i < total; i++) colocarSorteado(rs.filter((x) => x.grade.pilhas.length < LUGARES), porPeso(r, chances), undefined, r);
 }
 
 function colocarSorteado(livres: readonly Recipiente[], nivel: Nivel, so: Item | undefined, r: Sorteio): Item | undefined {

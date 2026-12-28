@@ -361,6 +361,8 @@ function andar(i: Inimigo, ate: Ponto, velocidade: number, m: Mundo, dt: number,
   if (!p) { i.refazer = 0; return true; }
   const numero = portaNoTrecho(i, p);
   const porta = m.quartos.find((e) => e.quarto.numero === numero);
+  // trancado: ele confere a maçaneta e segue
+  if (porta?.tranca && longe(i, porta.quarto.porta) < 0.85) { i.rota = []; i.refazer = 0; return true; }
   if (porta && porta.abertura < 0.5 && longe(i, porta.quarto.porta) < 0.85) {
     vira(i, rumo(i, porta.quarto.porta), dt, 6);
     if (porta.aberta) return false;

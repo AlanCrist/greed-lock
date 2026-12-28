@@ -3,13 +3,14 @@ import type { Entrada } from './entrada';
 import { Local } from './local';
 import { acalmar, atualizarAtencao, conferirRegras, estadoDoMapa, estrondo, nivelDaAtencao, novaAtencao, quebrarRegra, type NivelDaAtencao, type Regra } from './regras/atencao';
 import type { Casa, Resumo } from './regras/casa';
-import { GOLPE, ESQUIVA, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, danoDoTiro, esquivar, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante } from './regras/combate';
+import { GOLPE, ESQUIVA, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, danoDoTiro, esquivar, gastarItem, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante } from './regras/combate';
 import { explorar } from './regras/exploracao';
 import { caixa, distanciaDaCaixa, distanciaLivre, type Caixa } from './regras/geometria';
 import { atualizarInimigo, ferir, novosInimigos, perderDeVista, trocarMensageiro, type EventoDoInimigo, type Inimigo, type Mundo, type Ruido } from './regras/inimigo';
 import { AREAS, CAIXAS_DOS_MOVEIS, CORDA, ESCONDERIJOS, GUICHES, INICIO, PISO_E_TETO, SAGUAO, SOLIDOS, VAOS_DOS_GUICHES, andarEm, areaEm, balcaoDoGuiche, doAndar, escadaPerto, type Andar, type Escada, type Esconderijo } from './regras/mapa';
 import type { EstadoDaExpedicao } from './regras/expedicao';
-import { guardar, valorTotal, type Jogador, type Pilha } from './regras/mochila';
+import { COFRE, ITEM_CHAVE, NIVEIS_DAS_CHAVES, TRANCADOS, consegueAbrir, dentroDe, encherTrancados, esconderChaves, temLugarParaODinheiro, tempoDeAbrir, trancarQuartos, trocarPorDinheiro, type NivelDaChave } from './regras/tesouros';
+import { guardar, tirar, valorTotal, type Jogador, type Pilha, type PilhaNaGrade } from './regras/mochila';
 import { RAIO_DO_BARULHO, barulho, deslocar, mover, rapidez } from './regras/movimento';
 import { arrumar, atualizarQuartos, comLuz, novosQuartos, portaPerto, portasFechadas, usarPorta, type EstadoDoQuarto, type Evento } from './regras/quartos';
 import { ALCANCE_DO_RECIPIENTE, NOMES, deixarCalmantes, deixarMalas, espalharLoot, largar, novosRecipientes, recipientePerto, sorteio, vasculhar, type Recipiente, type Sorteio } from './regras/recipientes';
@@ -57,6 +58,7 @@ export class Jogo extends Local {
   /** A regra quebrada, dita com todas as letras (D-194). */
   /** `saida`: o aviso é sobre ela, e uma seta a aponta. `espera`: só aparece com o painel fechado. */
   regra: { titulo: string; texto: string; ate: number; saida?: number; espera?: boolean } = { titulo: '', texto: '', ate: 0 };
+  private bolsoDasChaves: NivelDaChave[];
   private sorte: Sorteio;
   private ruidos: Ruido[] = [];
   private tempo: number;
@@ -83,6 +85,7 @@ export class Jogo extends Local {
     this.atencao = retomar?.atencao ?? novaAtencao();
     this.luta = retomar?.luta ?? novaLuta();
     this.inimigos = retomar?.inimigos ?? novosInimigos(sorteio(semente + 1));
+    this.bolsoDasChaves = retomar?.chaves ?? [];
     this.corpos = this.inimigos.map((inimigo) => ({ inimigo, corpo: new CorpoDoInimigo(inimigo.tipo), passadas: 0 }));
     this.escadaLivre = casa.contas.expedicoes > 1;
     this.tempo = retomar?.tempo ?? 0;
@@ -93,9 +96,15 @@ export class Jogo extends Local {
       this.ombro.giro = retomar.giro;
       for (const v of retomar.vistas) this.vistas.add(v);
     } else {
-      deixarCalmantes(this.recipientes, this.sorte);
-      espalharLoot(this.recipientes, this.sorte);
-      espalharLoot(this.recipientes, this.sorte, 2);
+      const tesouro = sorteio(semente + 2);
+      trancarQuartos(this.quartos, tesouro, this.inimigos.flatMap((i) => i.casa ?? []));
+      const trancados = this.quartos.flatMap((q) => (q.tranca ? [q.quarto.numero] : []));
+      const livres = this.recipientes.filter((r) => !trancados.includes(r.quarto!));
+      deixarCalmantes(livres, this.sorte);
+      esconderChaves(livres, tesouro, this.escadaLivre ? [1, 2] : [1]);
+      espalharLoot(livres, this.sorte);
+      espalharLoot(livres, this.sorte, 2);
+      encherTrancados(this.recipientes, this.quartos, tesouro);
       for (const a of [1, 2] as const) this.recipientes.push(novoComprador(this.recipientes.length, this.sorte, a));
     }
     this.saidas = retomar?.saidas ?? novasSaidas(casa.contas.expedicoes <= 1, this.sorte);
@@ -105,6 +114,7 @@ export class Jogo extends Local {
       return { figura: new Figura(g.x + Math.sin(g.giro) * 0.58, g.z + Math.cos(g.giro) * 0.58, g.giro), andar: andarEm(g) };
     });
     this.cenario.abrirGuiches(this.compradores.map(guicheDe));
+    this.cenario.porTesouros(this.recipientes, this.quartos);
     this.cenario.liberarEscada(this.escadaLivre);
     this.cenario.porSapatos(this.inimigos.flatMap((i) => i.casa ?? []));
     this.cena.add(...this.figuras.map((f) => f.figura.grupo), ...this.corpos.map((c) => c.corpo.grupo));
@@ -121,6 +131,7 @@ export class Jogo extends Local {
   /** O mesmo jogador até o fim, mesmo depois de a garagem já ter preparado outro kit. */
   private meu = this.casa.jogador;
   override get jogador(): Jogador { return this.meu; }
+  override get chaves(): readonly NivelDaChave[] { return this.bolsoDasChaves; }
   get andar(): Andar { return andarEm(this.corpo); }
   /** O Mensageiro da entrada. */
   get inimigo(): Inimigo { return this.inimigos[0]!; }
@@ -130,11 +141,11 @@ export class Jogo extends Local {
   get comprador(): Recipiente { return this.compradores.find((r) => andarEm({ z: r.caixa.z0 }) === this.andar)!; }
   get lugarDaFigura(): { x: number; z: number; area: string } { const { caixa: c, area } = this.comprador; return { x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, area }; }
   estado(): EstadoDaExpedicao {
-    const { corpo, quartos, recipientes, atencao, luta, inimigos, saidas, tempo } = this;
-    return { corpo, quartos, recipientes, vistas: [...this.vistas], atencao, luta, inimigos, saidas, giro: this.ombro.giro, tempo };
+    const { corpo, quartos, recipientes, atencao, luta, inimigos, saidas, tempo, bolsoDasChaves: chaves } = this;
+    return { corpo, quartos, recipientes, vistas: [...this.vistas], atencao, luta, inimigos, saidas, chaves, giro: this.ombro.giro, tempo };
   }
   /** Os móveis e o balcão da figura. */
-  private get fixos(): Caixa[] { return [...SOLIDOS[this.andar].filter((c) => c !== CORDA || !this.escadaLivre), this.comprador.caixa]; }
+  private get fixos(): Caixa[] { return [...SOLIDOS[this.andar].filter((c) => c !== CORDA || !this.escadaLivre), this.comprador.caixa, ...this.recipientes.filter((r) => r.tipo === 'cofre' && andarEm({ z: r.caixa.z0 }) === this.andar).map((r) => r.caixa)]; }
   private get portas(): Caixa[] { return portasFechadas(this.quartos.filter((q) => andarEm(q.quarto.porta) === this.andar)); }
 
   private alvo(): Alvo {
@@ -162,6 +173,7 @@ export class Jogo extends Local {
     if (this.painelAberto || !this.vivo) return '';
     if (this.escondido) return 'Sair do esconderijo';
     const a = this.alvo();
+    if (a.porta?.tranca) { const { tranca: n, quarto: { numero } } = a.porta; return this.chaves.includes(n) ? `Destrancar o ${numero} com a chave ${n}` : `O ${numero} está trancado: precisa de uma chave ${n}`; }
     if (a.porta) return `${a.porta.aberta ? 'Fechar' : 'Abrir'} o ${a.porta.quarto.numero}`;
     if (a.escada) return `Segure: ${a.escada.nome.toLowerCase().replace('corredor', 'Corredor').replace('saguão', 'Saguão')}`;
     if (a.saida !== undefined) {
@@ -171,6 +183,7 @@ export class Jogo extends Local {
     if (!a.recipiente) return a.esconderijo ? 'Esconder-se no armário' : '';
     const { tipo } = a.recipiente;
     if (tipo === 'comprador') return 'Vender';
+    if (a.recipiente.lacrado) return quantos(this.jogador, 'broca') ? 'Segure: furar o cofre' : 'Cofre: precisa de uma broca, da loja da garagem';
     if (tipo === 'guardaRoupa') return `${a.recipiente.conferido ? 'Olhar de novo' : 'Vasculhar'} · Segure: esconder-se`;
     return tipo === 'chao' ? 'Ver o que está no chão' : `${a.recipiente.conferido ? 'Olhar de novo' : 'Vasculhar'}: ${NOMES[tipo]}`;
   }
@@ -213,7 +226,7 @@ export class Jogo extends Local {
     if (e.tocou('usar')) {
       if (this.escondido) { this.escondido = undefined; this.som.porta(this.corpo.x, this.corpo.z, true); return; }
       const a: Alvo = this.painelAberto ? {} : this.alvo();
-      if (a.saida === undefined && !a.escada && a.recipiente?.tipo !== 'guardaRoupa') { if (a.esconderijo) this.esconder(a.esconderijo); else this.usar(); return; }
+      if (a.saida === undefined && !a.escada && a.recipiente?.tipo !== 'guardaRoupa' && !a.recipiente?.lacrado) { if (a.esconderijo) this.esconder(a.esconderijo); else this.usar(); return; }
       this.segurando = 0.001;
     }
     if (!this.segurando) return;
@@ -234,12 +247,29 @@ export class Jogo extends Local {
       if (this.segurando >= 1) { this.segurando = 0; this.deixarOHotel(); }
       return;
     }
+    if (r?.lacrado) { this.furar(r, dt); return; }
     if (r?.tipo !== 'guardaRoupa' || !esconderijo || this.painelAberto) { this.segurando = 0; return; }
     if (!e.segura('usar')) { this.segurando = 0; this.usar(); return; }
     this.segurando += dt / SEGURAR;
     if (this.segurando < 1) return;
     this.segurando = 0;
     this.esconder(esconderijo);
+  }
+  /** A broca faz barulho o tempo todo, e quebra ao abrir o cofre (D-83). */
+  private furar(r: Recipiente, dt: number): void {
+    const { corpo: c, jogador: j } = this;
+    if (!quantos(j, 'broca')) this.avisar('O cofre só abre com uma broca, que se compra na loja');
+    if (!quantos(j, 'broca') || !this.entrada.segura('usar') || this.luta.ferido > 0.9) { this.segurando = 0; return; }
+    const antes = this.segurando;
+    this.segurando += dt / COFRE.tempo;
+    if (Math.floor(antes * 24) !== Math.floor(this.segurando * 24)) { this.som.broca(c.x, c.z); this.ruidos.push({ x: c.x, z: c.z, raio: COFRE.ruido }); }
+    if (this.segurando < 1) return;
+    this.segurando = 0;
+    gastarItem(j, 'broca');
+    estrondo(this.atencao, COFRE.estrondo);
+    delete r.lacrado;
+    this.som.destrancar(c.x, c.z);
+    this.usar();
   }
   private usarEscada({ chega }: Escada): void {
     for (const i of this.daqui) perderDeVista(i);
@@ -362,6 +392,7 @@ export class Jogo extends Local {
       this.avisar('Outro Mensageiro chegou');
     }
     this.ruidos = [];
+    this.andarAbertura();
     explorar(this.vistas, this.corpo);
     const r = this.aberto;
     if (!r) return;
@@ -369,9 +400,46 @@ export class Jogo extends Local {
     else {
       const pilha = vasculhar(r, PASSO);
       if (!pilha) return;
+      const nivel = NIVEIS_DAS_CHAVES.find((n) => pilha.item === ITEM_CHAVE[n]);
+      if (nivel) { this.acharChave(r, pilha, nivel); return; }
       this.revelado = { pilha, quando: performance.now() };
       this.som.revelar(pilha.item.nivel);
     }
+  }
+
+  /** A chave não ocupa espaço: vai direto para o bolso (D-138). */
+  private acharChave(r: Recipiente, pilha: PilhaNaGrade, n: NivelDaChave): void {
+    tirar(r.grade, pilha);
+    this.bolsoDasChaves.push(n);
+    this.som.chave();
+    this.aviso = { texto: `Chave ${n}! Abre um quarto trancado do ${TRANCADOS[n].corredor}`, ate: performance.now() + 4500 };
+    this.versao++;
+  }
+
+  /** Abrir leva tempo, com a mochila aberta e o hotel andando. Fechar a mochila ou levar um golpe interrompe. */
+  override abrir = (pilha: PilhaNaGrade): void => {
+    const { nivel } = this.jogador.equipado.ferramenta!.peca!;
+    if (this.abrindo) { this.abrindo = undefined; return; }
+    if (!consegueAbrir(nivel, pilha.item)) { this.avisar(pilha.item.nivel.startsWith('S') ? 'Nenhuma ferramenta abre isto aqui' : `Precisa de uma ferramenta de nível ${pilha.item.nivel}`); return; }
+    if (!temLugarParaODinheiro(this.jogador.mochila, pilha)) { this.avisar('Falta espaço para o que há dentro'); return; }
+    this.abrindo = { pilha, tempo: 0, total: tempoDeAbrir(nivel) };
+  };
+  private andarAbertura(): void {
+    const a = this.abrindo;
+    if (!a) return;
+    const { mochila } = this.jogador;
+    if (!this.painelAberto || !mochila.pilhas.includes(a.pilha)) { this.abrindo = undefined; return; }
+    const antes = a.tempo;
+    a.tempo += PASSO;
+    if (Math.floor(antes) !== Math.floor(a.tempo)) this.som.clique(this.corpo.x, this.corpo.z);
+    if (a.tempo < a.total) return;
+    this.abrindo = undefined;
+    const { valor, sorte } = dentroDe(a.pilha.item, this.sorte);
+    if (!trocarPorDinheiro(mochila, a.pilha, valor)) { this.avisar('Falta espaço para o que há dentro'); return; }
+    this.som.moedas();
+    if (sorte !== 'comum') this.som.revelar(sorte === 'rara' ? 'S' : 'A');
+    this.aviso = { texto: `${sorte === 'rara' ? 'Que sorte! ' : ''}Dentro havia $ ${valor.toLocaleString('pt-BR')}`, ate: performance.now() + 3000 };
+    this.versao++;
   }
 
   private anunciou = false;
@@ -452,6 +520,16 @@ export class Jogo extends Local {
       r.aberto = this.painelAberto = true;
       this.aberto = r;
       return;
+    }
+    if (a.porta?.tranca) {
+      const { tranca, quarto: { numero, porta } } = a.porta;
+      const k = this.bolsoDasChaves.indexOf(tranca);
+      if (k < 0) { this.som.clique(porta.x, porta.z); this.avisar(`Trancado. Procure uma chave ${tranca}`); return; }
+      this.bolsoDasChaves.splice(k, 1);
+      delete a.porta.tranca;
+      this.som.destrancar(porta.x, porta.z);
+      this.avisar(`${numero} destrancado`);
+      this.versao++;
     }
     const evento = a.porta && usarPorta(a.porta, this.corpo);
     if (!a.porta || !evento) return;

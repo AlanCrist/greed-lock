@@ -214,10 +214,10 @@ function telaDaGaragem(g: Garagem): void {
   efeitos.classList.remove('escondido');
 }
 function telaDoHotel(jogo: Jogo): void {
-  hud.atualizar(jogo.jogador, jogo.atencao.sanidade);
+  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.chaves);
   telaDoCorpo(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
-  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre);
+  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre, jogo.quartos);
   if (breu.style.opacity !== String(jogo.breu)) breu.style.opacity = String(jogo.breu);
   const quebrada = performance.now() < jogo.regra.ate && !(jogo.regra.espera && jogo.painelAberto) ? jogo.regra.texto : '';
   if (quebrada !== regraAtual) {
