@@ -67,6 +67,15 @@ export class Oficina {
     b.caixa(0.04, 0.9, 1.7, COR.papelao, 4.87, 1.72, -1.3).caixa(0.05, 0.05, 1.8, COR.escura, 4.86, 2.19, -1.3).caixa(0.05, 0.05, 1.8, COR.escura, 4.86, 1.25, -1.3);
     for (const [y, z, cor] of [[1.85, -1.75, 0xe8e2d4], [1.6, -0.85, 0xe8e2d4], [1.9, -0.9, 0xb8d0c8]] as const) b.caixa(0.012, 0.3, 0.42, cor, 4.845, y, z, { traco: 0.006 }).esfera(0.018, 0xb02a2a, 4.83, y + 0.12, z);
     b.montar(this.grupo, false);
+    // o espelho de corpo inteiro e a arara das roupas
+    const v = new Construtor();
+    v.caixa(0.78, 1.86, 0.07, COR.madeira, 2.5, 0.97, 3.66, { giro: [0.07, 0, 0] }).caixa(0.64, 1.7, 0.02, 0xa9c6c8, 2.5, 0.97, 3.62, { giro: [0.07, 0, 0], traco: 0.006 });
+    for (const [x, y, l] of [[2.42, 1.2, 0.05], [2.53, 1.16, 0.02], [2.5, 0.6, 0.03]] as const) v.caixa(l, 0.62, 0.008, 0xdff0ee, x, y, 3.607 + (y - 0.97) * 0.07, { giro: [0.07, 0, -0.5], traco: 0 });
+    for (const x of [2.15, 2.85]) v.caixa(0.06, 0.06, 0.5, COR.escura, x, 0.04, 3.6);
+    v.cilindro(0.018, 0.018, 0.95, COR.metal, 3.45, 1.62, 3.6, { giro: [0, 0, Math.PI / 2] });
+    for (const x of [3.0, 3.9]) v.cilindro(0.018, 0.018, 1.6, COR.metal, x, 0.82, 3.6).caixa(0.05, 0.04, 0.46, COR.metal, x, 0.03, 3.6);
+    for (const [i, cor] of [0x4a6f8c, 0xa83a30, 0xc06a2c, 0x5d4a78, 0xb08a5a].entries()) { const x = 3.14 + i * 0.155, a = i === 4 ? 0.95 : 0.66; v.caixa(0.075, a, 0.4, cor, x, 1.5 - a / 2, 3.6, { macio: 0.03, estampa: 'tecido' }).cilindro(0.006, 0.006, 0.12, COR.ferro, x, 1.56, 3.6); }
+    v.montar(this.grupo, false);
     // o prontuário, na parede
     const p = new Construtor().caixa(0.56, 0.72, 0.05, COR.escura, -2.75, 1.7, -3.87);
     prontuario(p, -2.75, 1.7, -3.835, 1.5);
@@ -88,6 +97,7 @@ export class Oficina {
     placa('DEPÓSITO', 1.1, 0.22, -4.86, 2.5, -1.2, Math.PI / 2);
     placa('LOJA', 0.6, 0.2, 1.7, 1.9, -3.87, 0);
     placa('MAPAS', 0.7, 0.2, 4.86, 2.36, -1.3, -Math.PI / 2);
+    placa('ROUPAS', 0.8, 0.2, 2.9, 2.18, 3.87, Math.PI);
     this.rumos = { hotel: placa('HOTEL', 0.8, 0.24, 0, 2.78, 3.8, Math.PI), hospital: placa('HOSPITAL', 1.1, 0.24, 0, 2.78, 3.8, Math.PI, '#b8d8cc') };
   }
   private estante(c: Construtor, z: number, larg: number): void {

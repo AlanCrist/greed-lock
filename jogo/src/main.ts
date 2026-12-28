@@ -5,12 +5,14 @@ import { abrir, apagar, baixar, escrever, ler } from './gravador';
 import { Jogo } from './jogo';
 import type { Escolha } from './local';
 import { Hud } from './interface/hud';
+import { Provador } from './interface/provador';
 import { Minimapa } from './interface/minimapa';
 import { DE_FOGO } from './regras/armas';
 import { estiloDeFogo } from './regras/itens';
 import { estadoDoMapa } from './regras/atencao';
 import { OFERTAS, comprar, morrer, novaCasa, voltar, type Resumo } from './regras/casa';
 import type { Unico } from './regras/fundo';
+import { ROUPAS } from './regras/roupas';
 import type { Gravacao } from './regras/gravacao';
 import { SAIDAS } from './regras/saidas';
 import { HORA } from './regras/hora';
@@ -120,11 +122,13 @@ function encerrar(fim: Resumo): void {
     <p>${fim.como === 'saiu' ? (cobrado ? `Você saiu com pouca sanidade, e ${o} ficou com ${cifrao(cobrado)} do seu loot.` : 'O que está na mochila agora é seu.') : `${o[0]!.toUpperCase()}${o.slice(1)} ficou com a mochila e com tudo o que você usava. O que está na garagem continua lá.`}</p>
     <dl>${linha(fim.como === 'saiu' ? 'Dinheiro' : 'Dinheiro perdido', cifrao(fim.dinheiro))}${linha(fim.como === 'saiu' ? 'Itens na mochila' : 'Itens perdidos', `${fim.itens}, que valem ${cifrao(fim.valor)}`)}${linha('Tempo', minutos)}</dl>
     ${fim.unico ? `<p class="unico">${TEXTO_DO_UNICO[fim.unico][fim.como]}</p>` : ''}
+    ${fim.roupa ? `<p class="unico">${fim.como === 'saiu' ? `${ROUPAS[fim.roupa].nome}: está no espelho da garagem, para vestir.` : `${ROUPAS[fim.roupa].nome}: ficou no hotel.`}</p>` : ''}
     <p class="segue">Clique para ir à garagem</p></section>`;
   resumo.hidden = false;
   entrada.aoClicar = (botao, apertou) => { if (botao === 0 && apertou) irPara(() => new Garagem(entrada, som, casa)); };
 }
 const hud = new Hud();
+const provador = new Provador(() => (local instanceof Garagem ? local : undefined));
 const breu = el('breu');
 const mapa = new Minimapa(el<HTMLCanvasElement>('mapa'));
 const aviso = el('aviso');
@@ -174,13 +178,13 @@ function telaDoCorpo(jogo: Jogo): void {
   const { luta: l, atencao: a, jogador: j } = jogo;
   const usando = l.curativo > 0 ? 1 - l.curativo / 1.5 : l.calmante > 0 ? 1 - l.calmante / 1.5 : l.recarga > 0 ? 1 - l.recarga / DE_FOGO[estiloDeFogo(j.equipado.fogo)].recarga : Math.min(1, jogo.segurando);
   const dor = Math.max(l.ferido, j.saude < 30 ? 0.35 : 0);
-  const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), jogo.guardado].join();
+  const chave = [dor.toFixed(2), a.aviso.toFixed(2), a.sanidade, usando.toFixed(2), jogo.naFresta].join();
   if (chave !== efeitoAtual) {
     efeitoAtual = chave;
     efeitos.style.setProperty('--dor', dor.toFixed(2));
     efeitos.style.setProperty('--delirio', Math.min(1, a.aviso * 0.8 + (1 - a.sanidade / 100) * 0.4).toFixed(2));
     efeitos.style.setProperty('--usando', usando.toFixed(2));
-    efeitos.classList.toggle('escondido', jogo.guardado);
+    efeitos.classList.toggle('escondido', jogo.naFresta);
   }
   mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || jogo.digitando !== undefined || !!jogo.escolha || jogo.guardado || !jogo.vivo;
 }
@@ -217,7 +221,8 @@ function painel(): void {
   const digitando = local instanceof Jogo ? local.digitando : undefined;
   telaDoTeclado(digitando, digitando === undefined ? undefined : local as Jogo);
   telaDaEscolha(local.escolha);
-  entrada.soltarMouse(local.painelAberto || digitando !== undefined || !!local.escolha);
+  provador.atualizar();
+  entrada.soltarMouse(local.painelAberto || digitando !== undefined || !!local.escolha || (local instanceof Garagem && !!local.provador));
   const fala = performance.now() < local.aviso.ate ? local.aviso.texto : '';
   if (aviso.textContent !== fala) aviso.textContent = fala;
   const c = local.corpo;

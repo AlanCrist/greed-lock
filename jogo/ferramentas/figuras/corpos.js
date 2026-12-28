@@ -3,101 +3,18 @@ import { bloco, corta, dobra, elipse, espelha, infla, malha, naSuperficie, osso,
 
 const { sin, abs, exp, max, min } = Math;
 /** Os ossos que movem o que está acima e abaixo da cintura. */
-const CIMA = ['tronco', 'bracoE', 'bracoD', 'anteE', 'anteD'], BAIXO = ['quadril', 'coxaE', 'coxaD', 'canelaE', 'canelaD'];
-const sino = (v, c, l) => exp(-(((v - c) / l) ** 2));
+export const CIMA = ['tronco', 'bracoE', 'bracoD', 'anteE', 'anteD'], BAIXO = ['quadril', 'coxaE', 'coxaD', 'canelaE', 'canelaD'];
+export const sino = (v, c, l) => exp(-(((v - c) / l) ** 2));
 
 /** Mão com cinco dedos, a partir do pulso, apontada para baixo. `d`: lado. */
-const mao = (d, [x, y, z], e = 1, fecha = 0.25) => {
+export const mao = (d, [x, y, z], e = 1, fecha = 0.25) => {
   const p = (a, b, c) => [x + a * e * d, y - b * e, z + c * e];
   const dedos = [-0.034, -0.0115, 0.0115, 0.033].map((o, i) => { const l = [0.052, 0.062, 0.058, 0.044][i]; return une(0.006, osso(p(0, 0.075, -o * 0.9), p(-0.006, 0.088 + l * 0.6, -o), 0.0112 * e, 0.0108 * e), osso(p(-0.006, 0.088 + l * 0.6, -o), p(-0.006 - l * fecha * 1.6, 0.09 + l * 1.25, -o * 1.04), 0.0108 * e, 0.0088 * e)); });
   return une(0.012 * e, osso(p(0, -0.02, 0), p(0, 0.03, 0), 0.026 * e, 0.03 * e), osso(p(0, 0.035, 0.012), p(0, 0.075, -0.012), 0.027 * e, 0.027 * e), osso(p(0, 0.04, -0.01), p(0, 0.078, -0.024), 0.024 * e, 0.02 * e), une(0.004, osso(p(-0.004, 0.03, 0.026), p(-0.016, 0.066, 0.052), 0.016 * e, 0.0125 * e), osso(p(-0.016, 0.066, 0.052), p(-0.024, 0.1, 0.056), 0.0125 * e, 0.01 * e)), une(0.003, ...dedos));
 };
 
 /** Aumenta tudo o que se monta em volta de um ponto: a cabeça, um pouco maior que a real (D-156). */
-const maior = (peca, traco, cy, s) => { const f2 = (f) => (x, y, z) => f(x / s, cy + (y - cy) / s, z / s) * s, v = ([x, y, z]) => [x * s, cy + (y - cy) * s, z * s]; return [(f, cor, a, b, c, o) => peca(f2(f), cor, v(a), v(b), c * s, o), (f, pts, r, cor) => traco(f2(f), pts.map(v), r * s, cor)]; };
-
-export function catador({ peca: peca0, traco: traco0, em }) {
-  let [peca, traco] = maior(peca0, traco0, 1.45, 1.17);
-  const fino = true;
-  em('cabeca');
-  const pele = 0xd39a74, jaq = 0x4a6f8c, cal = 0x4a4038, couro = 0x6a3d22, lona = 0xb5743a, cab = 0x35201a, camisa = 0xe2d3b4;
-  // cabeça
-  const cabeca = une(0.03, elipse(0, 1.62, -0.005, 0.115, 0.132, 0.125), elipse(0, 1.555, 0.03, 0.082, 0.082, 0.09), espelha(elipse(0.055, 1.57, 0.062, 0.042, 0.036, 0.04)), osso([0, 1.505, 0.062], [0, 1.51, 0.075], 0.033, 0.03), osso([0, 1.4, -0.02], [0, 1.52, -0.01], 0.056, 0.058));
-  const nariz = une(0.02, osso([0, 1.622, 0.116], [0, 1.578, 0.143], 0.012, 0.019), espelha(elipse(0.015, 1.573, 0.13, 0.012, 0.01, 0.013)));
-  const orelhas = espelha(tira(0.01, elipse(0.119, 1.602, -0.005, 0.017, 0.036, 0.025), elipse(0.137, 1.606, 0.004, 0.01, 0.022, 0.013)));
-  const orbita = espelha(elipse(0.044, 1.618, 0.142, 0.03, 0.021, 0.028));
-  const rosto = tira(0.022, une(0.016, cabeca, nariz, orelhas), orbita);
-  peca(rosto, pele, [-0.16, 1.36, -0.16], [0.16, 1.78, 0.19], 0.0065);
-  for (const d of [-1, 1]) {
-    peca(elipse(d * 0.044, 1.617, 0.097, 0.0285, 0.0215, 0.022), 0xf7f1e4, [d * 0.044 - 0.04, 1.58, 0.06], [d * 0.044 + 0.04, 1.65, 0.13], 0.004, { liso: true, contorno: 0.0016 });
-    peca(elipse(d * 0.042, 1.616, 0.1155, 0.0135, 0.0145, 0.006), 0x4a2c18, [d * 0.044 - 0.02, 1.59, 0.1], [d * 0.044 + 0.02, 1.64, 0.13], 0.0025, { liso: true, contorno: 0 });
-    peca(elipse(d * 0.042, 1.616, 0.12, 0.007, 0.0078, 0.004), 0x0c0806, [d * 0.044 - 0.02, 1.6, 0.11], [d * 0.044 + 0.02, 1.635, 0.13], 0.002, { liso: true, contorno: 0 });
-    peca(elipse(d * 0.042 + 0.005, 1.622, 0.1235, 0.0035, 0.0035, 0.002), 0xffffff, [d * 0.044 - 0.02, 1.61, 0.115], [d * 0.044 + 0.02, 1.63, 0.13], 0.0013, { brilho: true, contorno: 0 });
-    // pálpebra e sobrancelha
-    peca(corta(elipse(d * 0.044, 1.6185, 0.0985, 0.0315, 0.0235, 0.0235), (x, y) => 1.627 - y - 0.12 * (0.02 - abs(x - d * 0.044))), pele, [d * 0.044 - 0.04, 1.6, 0.06], [d * 0.044 + 0.04, 1.65, 0.13], 0.004, { contorno: 0.0014 });
-    peca(une(0.008, osso([d * 0.018, 1.652, 0.123], [d * 0.046, 1.664, 0.118], 0.007, 0.0085), osso([d * 0.046, 1.664, 0.118], [d * 0.074, 1.652, 0.1], 0.0085, 0.004)), cab, [d * 0.045 - 0.05, 1.63, 0.08], [d * 0.045 + 0.05, 1.68, 0.14], 0.004, { contorno: 0 });
-  }
-  traco(rosto, [[-0.034, 1.531, 0.13], [-0.012, 1.527, 0.14], [0.012, 1.528, 0.14], [0.038, 1.538, 0.128]], 0.0034, 0x4a1e18);
-  if (fino) { traco(rosto, [[-0.012, 1.512, 0.13], [0.012, 1.512, 0.13]], 0.0018, 0x8a5238); for (const d of [-1, 1]) traco(rosto, [[d * 0.028, 1.572, 0.13], [d * 0.043, 1.55, 0.12]], 0.0016, 0x9a6040); }
-  // cabelo em mechas
-  const touca = corta(infla(cabeca, 0.014), (x, y, z) => 1.705 - y - max(0, -z) * 1.6 - max(0, abs(x) - 0.085) * 1.6);
-  const mechas = [[-0.09, 1.72, 0.05, -0.122, 1.668, 0.06], [-0.045, 1.75, 0.06, -0.098, 1.7, 0.098], [0, 1.76, 0.06, -0.055, 1.703, 0.126], [0.05, 1.76, 0.055, 0.004, 1.71, 0.134], [0.085, 1.73, 0.05, 0.07, 1.7, 0.115], [0.07, 1.74, 0.03, 0.118, 1.69, 0.07], [0.1, 1.68, 0.02, 0.121, 1.62, 0.04], [-0.105, 1.68, 0.01, -0.122, 1.62, 0.035], [0.05, 1.765, -0.02, 0.1, 1.79, 0.01], [-0.02, 1.765, -0.03, 0.02, 1.805, 0.01], [-0.06, 1.75, -0.04, -0.11, 1.765, -0.02], [0.09, 1.6, -0.08, 0.09, 1.52, -0.09], [-0.09, 1.6, -0.08, -0.09, 1.52, -0.09], [0, 1.6, -0.12, 0, 1.5, -0.11], [0.05, 1.6, -0.11, 0.05, 1.505, -0.105], [-0.05, 1.6, -0.11, -0.05, 1.505, -0.105]];
-  peca(une(0.02, touca, elipse(0, 1.7, -0.02, 0.118, 0.075, 0.118), ...mechas.map((m) => osso(m.slice(0, 3), m.slice(3), 0.032, 0.006))), cab, [-0.17, 1.47, -0.18], [0.17, 1.83, 0.17], 0.0075);
-  [peca, traco] = [peca0, traco0];
-  em('tronco');
-  // camisa, jaqueta aberta no colarinho
-  peca(une(0.03, elipse(0, 1.3, 0.01, 0.13, 0.14, 0.1), osso([0, 1.36, -0.01], [0, 1.43, -0.01], 0.075, 0.066)), camisa, [-0.17, 1.12, -0.13], [0.17, 1.52, 0.15], 0.01);
-  const braco = (d) => { const o = [d * 0.19, 1.355, -0.01], c = [d * 0.262, 1.1, -0.03], p = [d * 0.285, 0.87, 0.045]; return [une(0.03, osso(o, c, 0.074, 0.058), osso(c, p, 0.06, 0.05)), o, c, p]; };
-  const tronco = une(0.07, elipse(0, 1.29, -0.01, 0.195, 0.15, 0.125), elipse(0, 1.08, 0, 0.165, 0.17, 0.12), elipse(0, 0.95, 0, 0.17, 0.07, 0.125), espelha(osso([0.06, 1.38, -0.01], [0.18, 1.36, -0.01], 0.06, 0.066)));
-  const veste = tira(0.012, une(0.045, tronco, braco(-1)[0], braco(1)[0]), elipse(0, 1.43, 0.12, 0.055, 0.17, 0.09), bloco(0, 0.86, 0, 1, 0.09, 1, 0.005));
-  const rugas = (x, y, z) => { const a = max(0, abs(x) - 0.17) * 9; return Math.min(1, a) * (sin(y * 118 + x * 34 + z * 40) * (sino(y, 1.1, 0.075) + 0.9 * sino(y, 0.93, 0.05))) + (1 - Math.min(1, a)) * sin(y * 74 + abs(x) * 52) * sino(y, 0.985, 0.045) * 0.9; };
-  const jaqueta = fino ? dobra(veste, 0.0058, rugas) : veste;
-  em(...CIMA);
-  peca(jaqueta, jaq, [-0.37, 0.8, -0.18], [0.37, 1.48, 0.18], 0.0095);
-  for (const d of [-1, 1]) {
-    // gola, punhos, bolsos
-    em('tronco');
-    peca(corta(infla(tronco, 0.013), (x, y, z) => max(elipse(0, 1.44, 0.12, 0.112, 0.185, 0.2)(x, y, z), -elipse(0, 1.43, 0.12, 0.054, 0.172, 0.2)(x, y, z), 1.335 - y - abs(x) * 0.4, 0.008 - x * d, -z)), 0x35536a, [d * 0.07 - 0.09, 1.28, -0.02], [d * 0.07 + 0.09, 1.5, 0.18], 0.0036);
-    const p = braco(d)[3];
-    em(d < 0 ? 'anteE' : 'anteD');
-    peca(corta(osso([p[0] - d * 0.004, 0.91, 0.032], [p[0], 0.845, 0.053], 0.056, 0.056), (x, y) => abs(y - 0.875) - 0.024), 0x3a5a73, [p[0] - 0.08, 0.83, -0.04], [p[0] + 0.08, 0.92, 0.13], 0.007);
-    peca(mao(d, [p[0], 0.84, 0.052], 1.12, d < 0 ? 1.05 : 0.35), pele, [p[0] - 0.09, 0.62, -0.05], [p[0] + 0.09, 0.88, 0.16], 0.006);
-    em('tronco');
-    peca(bloco(d * 0.088, 1.2, 0.112, 0.085, 0.085, 0.022, 0.01, [-0.08, d * 0.3, 0]), 0x436680, [d * 0.09 - 0.07, 1.13, 0.06], [d * 0.09 + 0.07, 1.27, 0.16], 0.006);
-    peca(bloco(d * 0.088, 1.236, 0.118, 0.094, 0.032, 0.024, 0.009, [-0.08, d * 0.3, 0]), 0x3a5a73, [d * 0.09 - 0.07, 1.2, 0.06], [d * 0.09 + 0.07, 1.27, 0.16], 0.005);
-    // alças da mochila
-    peca(corta(infla(tronco, 0.02), (x, y, z) => max(abs(x - d * 0.128) - 0.021, 1.06 - y, -z - 0.09)), couro, [d * 0.13 - 0.05, 1.04, -0.12], [d * 0.13 + 0.05, 1.5, 0.18], 0.0045);
-    peca(bloco(d * 0.128, 1.17, 0.134, 0.055, 0.04, 0.014, 0.006, [0, d * 0.35, 0]), 0xcaa04a, [d * 0.128 - 0.05, 1.14, 0.1], [d * 0.128 + 0.05, 1.2, 0.17], 0.005, { contorno: 0.002 });
-  }
-  // gola em pé, atrás do pescoço
-  peca(corta(tira(0.004, osso([0, 1.38, -0.012], [0, 1.52, -0.02], 0.108, 0.084), osso([0, 1.36, -0.012], [0, 1.56, -0.022], 0.094, 0.068)), (x, y, z) => max(1.4 - y, y - 1.475 + max(0, z) * 0.35, z - 0.062)), 0x35536a, [-0.14, 1.38, -0.14], [0.14, 1.5, 0.08], 0.0042);
-  traco(jaqueta, [[0.004, 1.25, 0.14], [0.004, 1.1, 0.14], [0.004, 0.92, 0.14]], 0.003, 0x1c2c38);
-  for (const y of [1.2, 1.1, 1.0]) { const q = naSuperficie(jaqueta, [0.02, y, 0.14]); peca(elipse(...q, 0.0095, 0.0095, 0.006), 0xcaa04a, [q[0] - 0.02, y - 0.02, q[2] - 0.015], [q[0] + 0.02, y + 0.02, q[2] + 0.015], 0.003, { contorno: 0.0016 }); }
-  if (fino) for (const d of [-1, 1]) { traco(jaqueta, [[d * 0.175, 1.42, 0.02], [d * 0.185, 1.36, 0.09], [d * 0.175, 1.28, 0.1]], 0.0018, 0x22384a); traco(jaqueta, [[d * 0.03, 0.935, 0.14], [d * 0.1, 0.935, 0.12], [d * 0.17, 0.935, 0.06]], 0.0016, 0x22384a); }
-  em('quadril', 'tronco');
-  // cinto, calça e botas
-  peca(corta(elipse(0, 0.93, 0, 0.166, 0.2, 0.118), (x, y) => abs(y - 0.9) - 0.026), couro, [-0.19, 0.86, -0.14], [0.19, 0.94, 0.14], 0.008);
-  peca(bloco(0, 0.9, 0.12, 0.05, 0.05, 0.014, 0.006), 0xcaa04a, [-0.04, 0.86, 0.1], [0.04, 0.94, 0.14], 0.004, { contorno: 0.002 });
-  const perna = (d) => une(0.03, osso([d * 0.085, 0.82, 0], [d * 0.105, 0.48, 0.016], 0.088, 0.066), osso([d * 0.105, 0.48, 0.016], [d * 0.115, 0.2, -0.012], 0.066, 0.062));
-  em(...BAIXO);
-  const pernas = une(0.05, elipse(0, 0.86, 0, 0.158, 0.08, 0.112), perna(-1), perna(1));
-  peca(fino ? dobra(pernas, 0.0055, (x, y, z) => sin(y * 104 + z * 44 + x * 22) * (sino(y, 0.49, 0.055) + sino(y, 0.22, 0.05) + 0.6 * sino(y, 0.79, 0.04))) : pernas, cal, [-0.22, 0.13, -0.13], [0.22, 0.94, 0.13], 0.0095);
-  if (fino) for (const d of [-1, 1]) traco(pernas, [[d * 0.17, 0.78, 0.01], [d * 0.17, 0.5, 0.02], [d * 0.177, 0.24, 0]], 0.0017, 0x241c18);
-  for (const d of [-1, 1]) {
-    em(d < 0 ? 'canelaE' : 'canelaD');
-    peca(une(0.03, osso([d * 0.115, 0.23, -0.012], [d * 0.115, 0.09, -0.014], 0.068, 0.056), osso([d * 0.117, 0.07, -0.02], [d * 0.13, 0.062, 0.11], 0.052, 0.05)), couro, [d * 0.12 - 0.1, 0.01, -0.1], [d * 0.12 + 0.1, 0.32, 0.19], 0.008);
-    peca(une(0.01, bloco(d * 0.123, 0.02, 0.045, 0.108, 0.036, 0.235, 0.017, [0, d * 0.09, 0]), bloco(d * 0.115, 0.024, -0.045, 0.1, 0.048, 0.075, 0.012)), 0x2a1a12, [d * 0.12 - 0.1, -0.01, -0.1], [d * 0.12 + 0.1, 0.06, 0.19], 0.007);
-    for (let i = 0; i < 4; i++) traco(une(0.03, osso([d * 0.115, 0.23, -0.012], [d * 0.115, 0.09, -0.014], 0.068, 0.056), osso([d * 0.117, 0.07, -0.02], [d * 0.13, 0.062, 0.11], 0.052, 0.05)), [[d * 0.1, 0.12 + i * 0.03, 0.09 - i * 0.012], [d * 0.14, 0.128 + i * 0.03, 0.09 - i * 0.012]], 0.0042, 0xd8c08a);
-  }
-  em('tronco');
-  // mochila de lona, com aba, bolso, fivelas e manta enrolada
-  const M = [0, 1.18, -0.245];
-  peca(une(0.03, bloco(...M, 0.36, 0.42, 0.19, 0.055), bloco(0, 1.06, -0.25, 0.4, 0.2, 0.2, 0.06)), lona, [-0.24, 0.9, -0.4], [0.24, 1.44, -0.1], 0.0115);
-  peca(bloco(0, 1.355, -0.25, 0.375, 0.13, 0.215, 0.05), couro, [-0.22, 1.26, -0.4], [0.22, 1.45, -0.1], 0.0105);
-  peca(bloco(0, 1.08, -0.36, 0.24, 0.17, 0.08, 0.03), couro, [-0.16, 0.96, -0.43], [0.16, 1.2, -0.28], 0.009);
-  peca(osso([-0.19, 1.465, -0.24], [0.19, 1.465, -0.24], 0.066, 0.066), 0x7a3b3b, [-0.28, 1.38, -0.33], [0.28, 1.55, -0.15], 0.0105);
-  for (const d of [-1, 1]) peca(corta(osso([-0.3, 1.465, -0.24], [0.3, 1.465, -0.24], 0.071, 0.071), (x) => abs(x - d * 0.11) - 0.014), 0x2a1a12, [d * 0.11 - 0.04, 1.37, -0.34], [d * 0.11 + 0.04, 1.56, -0.14], 0.008);
-}
+export const maior = (peca, traco, cy, s) => { const f2 = (f) => (x, y, z) => f(x / s, cy + (y - cy) / s, z / s) * s, v = ([x, y, z]) => [x * s, cy + (y - cy) * s, z * s]; return [(f, cor, a, b, c, o) => peca(f2(f), cor, v(a), v(b), c * s, o), (f, pts, r, cor) => traco(f2(f), pts.map(v), r * s, cor)]; };
 
 export function mensageiro({ peca: peca0, traco: traco0, em }) {
   let [peca, traco] = maior(peca0, traco0, 1.62, 1.1);
@@ -173,8 +90,8 @@ const crescida = (kit, cy, s) => { const [peca, traco] = maior(kit.peca, kit.tra
 /** Cabeça com o centro em 1,62 e o queixo em 1,49. `fino`: rosto mais magro. */
 const cranio = (fino = 1) => une(0.03, elipse(0, 1.62, -0.005, 0.115, 0.132, 0.125), elipse(0, 1.553, 0.03, 0.082 * fino, 0.086, 0.09), espelha(elipse(0.055, 1.57, 0.062, 0.042 * fino, 0.036, 0.04)), osso([0, 1.503, 0.062], [0, 1.508, 0.075], 0.033 * fino, 0.03), osso([0, 1.38, -0.02], [0, 1.52, -0.01], 0.052, 0.054));
 /** O rosto comum aos vivos e aos quase vivos. */
-function rosto({ peca, traco }, o) {
-  const { pele, olho = 0xf7f1e4, iris = 0x4a2c18, sobrancelha = 0x35201a, magro = 1, aberto = 1, boca = 'seria', risco = 0x9a6040, nariz = 1 } = o;
+export function rosto({ peca, traco }, o) {
+  const { pele, olho = 0xf7f1e4, iris = 0x4a2c18, sobrancelha = 0x35201a, magro = 1, aberto = 1, boca = 'seria', risco = 0x9a6040, nariz = 1, franze = 1 } = o;
   const cabeca = cranio(magro);
   const nar = une(0.02, osso([0, 1.622, 0.116], [0, 1.576, 0.12 + 0.024 * nariz], 0.011, 0.018), espelha(elipse(0.014, 1.572, 0.13, 0.0115, 0.01, 0.013)));
   const orelhas = espelha(tira(0.01, elipse(0.119, 1.602, -0.005, 0.017, 0.036, 0.025), elipse(0.137, 1.606, 0.004, 0.01, 0.022, 0.013)));
@@ -188,7 +105,7 @@ function rosto({ peca, traco }, o) {
     }
     const palpebra = 1.6 + 0.027 * aberto;
     peca(corta(elipse(x, 1.6185, 0.0985, 0.0315, 0.0235, 0.0235), (px, y) => palpebra - y - 0.12 * (0.02 - abs(px - x)), 0.002), pele, [x - 0.05, 1.58, 0.05], [x + 0.05, 1.66, 0.14], 0.004, { contorno: 0.35 });
-    if (sobrancelha !== null) peca(une(0.008, osso([d * 0.018, 1.652, 0.123], [d * 0.046, 1.664, 0.118], 0.0065, 0.0078), osso([d * 0.046, 1.664, 0.118], [d * 0.074, 1.652, 0.1], 0.0078, 0.004)), sobrancelha, [x - 0.06, 1.62, 0.07], [x + 0.06, 1.69, 0.15], 0.004, { contorno: 0 });
+    if (sobrancelha !== null) peca(une(0.008, osso([d * 0.018, franze ? 1.652 : 1.662, 0.123], [d * 0.046, franze ? 1.664 : 1.67, 0.118], 0.0065, 0.0078), osso([d * 0.046, franze ? 1.664 : 1.67, 0.118], [d * 0.074, 1.652, 0.1], 0.0078, 0.004)), sobrancelha, [x - 0.06, 1.62, 0.07], [x + 0.06, 1.69, 0.15], 0.004, { contorno: 0 });
     // olheiras e a prega do rosto
     traco(pele3, [[d * 0.022, 1.594, 0.13], [d * 0.044, 1.588, 0.13], [d * 0.066, 1.594, 0.12]], 0.0018, risco);
     traco(pele3, [[d * 0.028, 1.572, 0.13], [d * 0.043, 1.55, 0.12]], 0.0016, risco);
@@ -283,24 +200,25 @@ export function hospede(kit) {
   descalco(kit, pele);
 }
 
-/** Quem compra: casaco até o chão, cachecol e chapéu. `velho`: o rosto do catador, muitos anos depois (D-160). */
-const comprador = (velho) => (kit) => {
-  const { peca, traco, em } = kit, pano = 0x2a2632, escuro = 0x1c1922, fita = 0x7a2b30;
-  em('cabeca');
-  const c = crescida(sobe(kit, 0.16), 1.62, 1.12);
-  if (velho) {
-    const branco = 0xd9d3c6, { cabeca, pele3 } = rosto(c, { pele: 0xc2946f, sobrancelha: branco, boca: 'seria', aberto: 0.8, risco: 0x7d5a46, nariz: 1.15 });
-    for (const y of [1.682, 1.694]) c.traco(pele3, [[-0.05, y, 0.11], [0, y + 0.004, 0.125], [0.05, y, 0.11]], 0.0016, 0x7d5a46);
-    c.peca(corta(infla(cabeca, 0.014), (x, y, z) => 1.7 - y - max(0, -z) * 1.7 - max(0, abs(x) - 0.085) * 1.7), branco, [-0.17, 1.46, -0.18], [0.17, 1.8, 0.17], 0.008);
-    const barba = tira(0.012, une(0.02, corta(infla(cabeca, 0.016), (x, y, z) => max(y - 1.548 - max(0, abs(x) - 0.05) * 1.1, -z - 0.02)), osso([0, 1.5, 0.08], [0, 1.43, 0.085], 0.05, 0.02)), elipse(0, 1.531, 0.145, 0.034, 0.011, 0.03));
-    c.peca(barba, branco, [-0.15, 1.38, -0.05], [0.15, 1.62, 0.18], 0.0065);
-    for (const d of [-1, 1]) c.peca(osso([d * 0.008, 1.552, 0.137], [d * 0.05, 1.54, 0.118], 0.012, 0.005), branco, [d * 0.03 - 0.05, 1.52, 0.08], [d * 0.03 + 0.05, 1.58, 0.17], 0.005, { contorno: 0.4 });
-  } else c.peca(une(0.03, elipse(0, 1.62, -0.005, 0.114, 0.132, 0.122), elipse(0, 1.55, 0.02, 0.08, 0.08, 0.085)), 0x0b0a0e, [-0.15, 1.42, -0.16], [0.15, 1.78, 0.16], 0.01);
+const PANO = 0x2a2632, FITA = 0x7a2b30;
+/** O chapéu de quem compra, de aba larga, um pouco caída na frente. Devolve a cabeça dele, para se fazer o rosto. */
+export const chapeu = (kit) => {
+  const pano = PANO, fita = FITA, c = crescida(sobe(kit, 0.16), 1.62, 1.12);
   // chapéu de aba larga, um pouco caída na frente
   const aba = (x, y, z) => { const r = Math.hypot(x, z), q = 1.705 - r * r * 0.35 - max(0, z) * 0.1; return max(abs(y - q) - 0.007, r - 0.255) * 0.8; };
   c.peca(aba, pano, [-0.3, 1.62, -0.3], [0.3, 1.76, 0.3], 0.0085);
   c.peca(tira(0.03, corta(osso([0, 1.68, -0.005], [0, 1.83, -0.012], 0.132, 0.112), (x, y) => max(1.7 - y, y - 1.865), 0.02), osso([0, 1.885, -0.09], [0, 1.88, 0.09], 0.02, 0.02)), pano, [-0.16, 1.68, -0.17], [0.16, 1.9, 0.16], 0.0085);
   c.peca(corta(osso([0, 1.68, -0.005], [0, 1.83, -0.012], 0.137, 0.117), (x, y) => abs(y - 1.728) - 0.02), fita, [-0.17, 1.69, -0.18], [0.17, 1.77, 0.17], 0.0075);
+  return c;
+};
+/** Quem compra, antes de se ver o rosto (D-165). */
+export function sombra(kit) {
+  kit.em('cabeca');
+  chapeu(kit).peca(une(0.03, elipse(0, 1.62, -0.005, 0.114, 0.132, 0.122), elipse(0, 1.55, 0.02, 0.08, 0.08, 0.085)), 0x0b0a0e, [-0.15, 1.42, -0.16], [0.15, 1.78, 0.16], 0.01);
+}
+/** O corpo de quem compra: casaco até o chão e cachecol. */
+export function casaco(kit) {
+  const { peca, em } = kit, pano = PANO, escuro = 0x1c1922, fita = FITA;
   em('tronco');
   // cachecol em duas voltas
   peca(une(0.012, tira(0.01, elipse(0, 1.585, -0.005, 0.118, 0.046, 0.108), elipse(0, 1.6, -0.005, 0.06, 0.09, 0.06)), osso([-0.05, 1.56, 0.1], [-0.075, 1.28, 0.15], 0.036, 0.042, 0.45)), fita, [-0.16, 1.2, -0.14], [0.16, 1.66, 0.2], 0.0085);
@@ -314,8 +232,7 @@ const comprador = (velho) => (kit) => {
   const barra = (x, y, z) => { const t = (1.08 - y) / 0.95, a = Math.atan2(x, z), r = 0.18 + 0.12 * t + 0.01 * t * sin(a * 8); return max((Math.hypot(x, z / 0.9) - r) * 0.85, 0.1 - y, y - 1.08); };
   peca(barra, pano, [-0.36, 0.06, -0.34], [0.36, 1.12, 0.34], 0.0155);
   maosComuns(kit, 0x4a2c1a, 1.2, 0.5);
-};
-export const figura = comprador(false), figuraVelha = comprador(true);
+}
 
 /** O Maqueiro dobra os joelhos ao contrário (D-217): isso é com a animação. Uniforme verde, avental, touca e máscara. */
 export function maqueiro(kit) {

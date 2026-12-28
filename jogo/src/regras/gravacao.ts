@@ -7,13 +7,14 @@ import { CATALOGO, arma, peca, type Classe, type Item, type NivelDaPeca } from '
 import { QUARTOS, quartosDo } from './mapa';
 import type { Mochila, PilhaNaGrade } from './mochila';
 import type { EstadoDaExpedicao } from './expedicao';
+import { ITEM_ROUPA } from './roupas';
 import { ITEM_BROCA, TODAS_AS_CHAVES } from './tesouros';
 import { ITEM_DINHEIRO } from './venda';
 
 /** O que fica gravado no navegador (D-143). A versão sobe quando o formato mudar. */
 export interface Gravacao { versao: 1; casa: Casa; expedicao?: { retomadas: number; estado: EstadoDaExpedicao } }
 
-const DE_USO = [ITEM_CURATIVO, ...Object.values(MUNICAO), ITEM_CALMANTE, ITEM_DINHEIRO, ITEM_BROCA, ITEM_MAQUETE, ITEM_PRONTUARIO, ...GENERICOS, ...TODAS_AS_CHAVES];
+const DE_USO = [ITEM_CURATIVO, ...Object.values(MUNICAO), ITEM_CALMANTE, ITEM_DINHEIRO, ITEM_BROCA, ITEM_MAQUETE, ITEM_PRONTUARIO, ...GENERICOS, ...Object.values(ITEM_ROUPA), ...TODAS_AS_CHAVES];
 const POR_ID = new Map([...CATALOGO, ...DE_USO].map((i) => [i.id, i]));
 // as chaves de antes da D-232 serviam em qualquer quarto do nível. A expedição delas é encerrada em `deTexto`
 for (const i of TODAS_AS_CHAVES) if (!POR_ID.has(`uso/chave-${i.nivel}`)) POR_ID.set(`uso/chave-${i.nivel}`, i);

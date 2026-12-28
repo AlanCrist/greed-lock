@@ -6,7 +6,7 @@ import { distanciaLivre, type Caixa, type Ponto } from './geometria';
 import { ALA, alaNoTrecho, alasFechadas, type Alas } from './alas';
 import { PORTAS_DAS_ALAS } from './hospital';
 import { PLANTAO, SONO, luzQueChama, rondaDoPlantao, sortearPostos, voltaDoPlantao } from './plantao';
-import { ESCONDERIJOS, QUARTOS, SOLIDOS, andarEm, areaEm, type Andar } from './mapa';
+import { ESCONDERIJOS, MOVEIS, QUARTOS, SOLIDOS, andarEm, areaEm, type Andar } from './mapa';
 import { deslocar } from './movimento';
 import { TRANCADO, arrumar, portasFechadas, type EstadoDoQuarto } from './quartos';
 import type { Sorteio } from './recipientes';
@@ -71,6 +71,8 @@ export interface Inimigo extends Ponto {
   ferido: number; ex: number; ez: number;
   buscas: { ponto: Ponto; armario: boolean }[];
   batendo: number; palpite: number;
+  /** A Camareira está fazendo a cama do quarto em que entrou (D-211). */
+  fazCama?: boolean;
   /** Quem vem no lugar de um morto não traz mala (D-207). */
   semMala?: boolean;
   /** Segundos em que ele não cai de novo. */
@@ -243,6 +245,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
       if (i.tipo === 'camareira') escolherQuarto(i, m); else if (i.tipo === 'cirurgiao') irParaALuz(i, m);
       if (i.espera > 0) {
         i.espera -= dt;
+        if (i.tipo === 'camareira') fazerACama(i, m, dt);
         if (i.espera <= 0 && i.tipo === 'camareira') deixarArrumado(i, m, ev);
         if (i.espera <= 0 && i.tipo === 'cirurgiao') apagarALuz(i, m, ev);
         break;
@@ -405,6 +408,12 @@ function escolherQuarto(i: Inimigo, m: Mundo): void {
   i.volta.unshift(m.ocupados?.includes(q.quarto.numero) ? { x: q.quarto.porta.x - q.quarto.lado, z: q.quarto.porta.z } : doQuarto(q.quarto.numero));
   i.espera = 0;
   i.refazer = 0;
+}
+/** Enquanto espera em um quarto revirado, ela se vira para a cama e a arruma. */
+function fazerACama(i: Inimigo, m: Mundo, dt: number): void {
+  const q = m.quartos.find((o) => o.quarto.id === areaEm(i)?.id), cama = q?.revirado && !q.dentro ? MOVEIS.find((o) => o.tipo === 'cama' && o.quarto === q.quarto.numero) : undefined;
+  i.fazCama = !!cama && i.espera > 0;
+  if (cama) vira(i, rumo(i, cama), dt, 3);
 }
 function deixarArrumado(i: Inimigo, m: Mundo, ev: EventoDoInimigo[]): void {
   const q = m.quartos.find((o) => o.quarto.id === areaEm(i)?.id);

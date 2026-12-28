@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 
-// `roteiro`, `loot`, `coleta`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas`, `hotel`, `fundo`, `hospital`, `alas`, `topo` ou `medir` roda só uma das partes
+// `roteiro`, `loot`, `coleta`, `aparencia`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas`, `hotel`, `fundo`, `hospital`, `alas`, `topo` ou `medir` roda só uma das partes
 const parte = process.argv[2];
 const roda = (nome) => !parte || parte === nome;
 
@@ -704,6 +704,46 @@ try {
     const cheia = await estado(); await p.keyboard.press('KeyE'); await espera(200);
     const ficou = await estado();
     confere('com a mochila cheia, fica no móvel e avisa', ficou.n[1] === cheia.n[1] && ficou.n[1] > 0 && ficou.aviso === 'A mochila está cheia', ficou.aviso);
+  }
+  if (roda('aparencia')) {
+    const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);
+    const le = (f, ...a) => p.evaluate(f, ...a);
+    const malhas = () => le(() => greedlock.jogo.personagem.corpo.vestido);
+    const clica = async (s) => { const c = await p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, s); await p.mouse.click(...c); await espera(350); };
+    const tira = async (n, f) => { await le((f) => { const j = greedlock.jogo; j.corpo.vx = j.corpo.vz = 0; Object.assign(j.luta, { golpe: 0, recarga: 0, curativo: 0, calmante: 0 }, f); }, f); await espera(120); await foto(n); };
+    // na expedição: vasculhar, curar-se e esconder-se têm movimento próprio
+    await semInimigo();
+    const curvado = () => le(() => greedlock.jogo.personagem.ocupado);
+    await poe(0, -4, 0.4);
+    await le(async () => { const { areaEm } = await import('/src/regras/mapa.ts'), j = greedlock.jogo, { x, z } = j.corpo; j.aberto = { ...j.recipientes.find((o) => o.tipo === 'balcao'), area: areaEm(j.corpo).id, caixa: { x0: x - 0.5, x1: x + 0.5, z0: z - 1.2, z1: z - 0.7, y0: 0, y1: 1 } }; j.painelAberto = true; });
+    confere('ao vasculhar, o catador se curva e guarda a arma', await quando(() => greedlock.jogo.personagem.ocupado > 0.8 && greedlock.jogo.personagem.armado === '', 3000), String(await curvado())); await foto('140-vasculha');
+    await le(() => greedlock.jogo.fechar()); await espera(500);
+    confere('e se endireita, com a arma de volta', await le(() => greedlock.jogo.personagem.ocupado < 0.1 && greedlock.jogo.personagem.armado !== ''));
+    await tira('141-curativo', { curativo: 0.8 }); await tira('142-calmante', { calmante: 0.7 });
+    await le(() => { greedlock.jogo.luta.curativo = greedlock.jogo.luta.calmante = 0; });
+    await le(async () => { const { ESCONDERIJOS } = await import('/src/regras/mapa.ts'); const j = greedlock.jogo, e = ESCONDERIJOS.find((o) => o.tipo === 'armario'); Object.assign(j.corpo, { x: e.ponto.x - Math.sin(e.frente) * 1.1, z: e.ponto.z - Math.cos(e.frente) * 1.1 }); j.ombro.giro = e.frente + Math.PI; });
+    await espera(900); await le(async () => { const { ESCONDERIJOS } = await import('/src/regras/mapa.ts'); greedlock.jogo.esconder(ESCONDERIJOS.find((o) => o.tipo === 'armario')); }); await espera(160); await foto('143-entra-no-armario');
+    confere('entra no armário e passa a ver de dentro', await quando(() => !greedlock.jogo.entrando && greedlock.jogo.escondido && !greedlock.jogo.personagem.grupo.visible, 3000)); await foto('144-no-armario');
+    // achada no hotel: o resumo fala dela, e ela vai para o espelho
+    await le(async () => { const { ITEM_ROUPA } = await import('/src/regras/roupas.ts'), { guardar } = await import('/src/regras/mochila.ts'); const j = greedlock.jogo; j.escondido = undefined; j.jogador.mochila.pilhas = []; guardar(j.jogador.mochila, { item: ITEM_ROUPA.farda, n: 1 }); j.painelAberto = true; });
+    await espera(400); await foto('145-farda-na-mochila');
+    await le(() => { greedlock.jogo.atencao.sanidade = 100; greedlock.jogo.deixarOLugar(); }); await quando(() => !document.querySelector('#resumo').hidden);
+    confere('o resumo diz onde a farda está', (await p.$eval('#resumo', (e) => e.textContent)).includes('está no espelho da garagem')); await espera(200);
+    await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.up(); await quando(() => greedlock.jogo.nome === 'garagem'); await espera(500);
+    // o espelho
+    await le(() => { greedlock.casa.dinheiro = 14000; }); await poe(2.6, 3, Math.PI);
+    confere('o espelho convida', (await p.$eval('#acao', (e) => e.textContent)).includes('espelho')); await foto('146-espelho-fechado');
+    await p.keyboard.press('KeyE'); confere('E abre o espelho', await quando(() => !document.querySelector('#provador').hidden)); await espera(500); await foto('147-espelho');
+    await clica('[data-rosto="2"]'); confere('trocar o rosto vale na hora', (await malhas()).startsWith('rosto2,'));
+    await clica('[data-roupa="moletom"]'); confere('experimentar não compra nem veste', (await malhas()).includes('Moletom') && await le(() => greedlock.casa.traje.roupa === 'jaqueta' && greedlock.casa.dinheiro === 14000)); await foto('148-experimenta');
+    await clica('[data-compra]'); confere('comprar desconta e veste', await le(() => greedlock.casa.traje.roupa === 'moletom' && greedlock.casa.dinheiro === 2000));
+    await clica('[data-roupa="sobretudo"]'); confere('sem dinheiro, diz quanto falta', (await p.$eval('[data-compra]', (e) => e.disabled && e.textContent)) === 'Faltam $ 28.000');
+    await p.keyboard.press('Tab'); await espera(400); confere('Tab fecha, e volta a roupa que é dele', (await malhas()).includes('Moletom') && await le(() => document.querySelector('#provador').hidden && greedlock.entrada.ativa));
+    await p.keyboard.press('KeyE'); await espera(300); await clica('[data-roupa="farda"]'); confere('a farda achada se veste de graça', await le(() => greedlock.casa.traje.roupa === 'farda' && greedlock.casa.dinheiro === 2000)); await foto('149-farda');
+    confere('o roupão, que ninguém achou, não se clica', await p.$eval('[data-roupa="roupao"]', (e) => e.disabled)); await p.keyboard.press('Tab'); await espera(300);
+    // a mochila nas costas é a que se usa
+    await le(async () => { const { peca } = await import('/src/regras/itens.ts'); greedlock.casa.jogador.equipado.mochila = peca('mochila', 'A'); }); await espera(200);
+    confere('a mochila muda com o nível', (await malhas()).endsWith('mochilaA')); await foto('150-de-costas');
   }
   if (roda('armas')) {
     const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);

@@ -1,10 +1,10 @@
 import type { Item } from '../../regras/itens';
-import { GENERICO } from './genericos';
+import { GENERICO, ROUPA } from './genericos';
 import { HOSPITAL } from './hospital';
 import { HOTEL } from './hotel';
 
 /** Todos os itens de coleção têm um desenho em quadrinho (D-234): a figura do tipo, com as cores e os detalhes de cada um. */
-const TIPOS = { ...HOTEL, ...HOSPITAL, ...GENERICO };
+const TIPOS = { ...HOTEL, ...HOSPITAL, ...GENERICO, ...ROUPA };
 const feitos = new Map<string, string | undefined>();
 
 export function svg(item: Pick<Item, 'tipo' | 'nome' | 'largura' | 'altura'>): string | undefined {

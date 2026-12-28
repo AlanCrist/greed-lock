@@ -6,6 +6,7 @@ import { caixa } from './geometria';
 import { CLASSES, GRADE, arma, peca, type Classe, type Item } from './itens';
 import { guardar, novaMochila, novoJogador, trocarFogo, trocarGrade, type Jogador, type Pilha } from './mochila';
 import type { Recipiente } from './recipientes';
+import { ACHADAS, ITEM_ROUPA, novoTraje, type Achada, type Traje } from './roupas';
 import { ITEM_BROCA, PRECO_DA_BROCA } from './tesouros';
 import { ITEM_DINHEIRO, dinheiroEm } from './venda';
 
@@ -25,6 +26,8 @@ export interface Casa { dinheiro: number; nivel: number; deposito: Recipiente; j
   hospital?: boolean;
   /** Já chegou ao último andar do hospital: a terceira regra passa a valer (D-228). */
   topo?: boolean;
+  /** O rosto e as roupas (D-211). Ausente nas gravações de antes. */
+  traje?: Traje;
   /** Para onde o portão leva. */
   destino?: Lugar }
 
@@ -109,13 +112,18 @@ export function limparKit(casa: Casa): void {
   for (const g of [casa.deposito.grade, casa.jogador.mochila]) g.pilhas = g.pilhas.filter((p) => !(p.item.peca && p.item.nivel === 'Kit'));
 }
 
-export interface Resumo { como: 'saiu' | 'morreu'; lugar: Lugar; unico?: Unico; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
+export interface Resumo { como: 'saiu' | 'morreu'; lugar: Lugar; unico?: Unico; roupa?: Achada; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
 /** Voltou vivo: o dinheiro sai da mochila para a garagem, e o resto continua nela até o jogador guardar. */
 export function voltar(casa: Casa, j: Jogador): number {
   const n = dinheiroEm(j.mochila);
   // as chaves só valem na expedição (D-82)
   j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO && p.item.uso !== 'chave');
   for (const u of Object.keys(UNICOS) as Unico[]) if (j.mochila.pilhas.some((p) => p.item === UNICOS[u])) { casa[u] = true; j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== UNICOS[u]); }
+  for (const a of ACHADAS) if (j.mochila.pilhas.some((p) => p.item === ITEM_ROUPA[a])) {
+    const t = (casa.traje ??= novoTraje());
+    if (!t.tem.includes(a)) t.tem.push(a);
+    j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_ROUPA[a]);
+  }
   casa.dinheiro += n;
   casa.contas.trazido += n;
   casa.contas.voltas++;

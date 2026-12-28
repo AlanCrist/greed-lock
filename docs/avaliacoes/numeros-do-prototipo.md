@@ -1,6 +1,6 @@
 # Números do protótipo
 
-**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D, e S-155 a S-168, a do visual e do hospital. Todos continuam ajustáveis depois de jogar.
+**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D, S-155 a S-168, a do visual e do hospital, e S-171 a S-175, a da etapa 6B. Todos continuam ajustáveis depois de jogar.
 
 São as escolhas feitas durante a construção que o GDD não definia. Todas já estão no jogo. Onde uma substitui outra, vale a de número maior.
 
@@ -121,3 +121,13 @@ O hospital rende cerca de um terço a mais que o hotel, com inimigos de 1,1 a 2 
 ## Os móveis de coleta
 
 - **S-172** Na entrada, 4 escaninhos (três no Saguão, um no fim do Corredor 100) e 4 roupeiros (três na Cozinha, um na passagem de serviço). No meio, 4 estantes baixas, iguais em cada trecho do Corredor 200, sob os quadros, e 4 cristaleiras no Salão de baile. O fundo não tem. Um toque em E leva tudo para a mochila, sem abri-la e sem fazer barulho. O que se vê no móvel é o item que ele dá, e some ao ser levado; os livros, os uniformes e as taças ficam. Na primeira expedição, três escaninhos estão ao alcance. Na média de 400 sorteios, os da entrada somam de 300 a 380 e os do meio, de 720 a 840, como previsto na entrevista 32. No resumo da expedição, uma pilha de genéricos conta como um item.
+
+## A aparência do catador e os movimentos
+
+![Os quatro rostos e as sete roupas](../imagens/catador-roupas.jpg)
+
+![Uma mochila por nível](../imagens/catador-mochilas.jpg)
+
+- **S-173** O espelho da garagem troca o rosto, de graça e a qualquer hora, e a roupa (D-158, D-211). Todos começam com a jaqueta de brim. À venda: camisa xadrez ($ 2.000), macacão ($ 5.000), moletom ($ 12.000) e sobretudo ($ 30.000). Dá para experimentar antes de comprar. A farda antiga e o roupão da suíte só se acham no hotel (D-166): enquanto o jogador não tiver cada um, há 20% de chance por expedição de ele estar em um andar abaixo da entrada, a farda em uma arara e o roupão em um guarda-roupa. Ocupam 2 × 2 espaços, não se vendem e, ao sair com eles, vão para o espelho. Quem morre os perde, e eles podem aparecer de novo; o que já está na garagem não se perde.
+- **S-174** A mochila nas costas é a que se usa: saco de pano no kit, escolar no C, de lona e couro no B e de trilha no A. A mala de couro com detalhes dourados da D-211 fica para os níveis S e S+, que só saem da bancada (D-43). Quando o rosto da figura que compra aparece (D-165), é o do jogador, envelhecido: há um para cada um dos quatro.
+- **S-175** Movimentos novos do catador: correr com o corpo inclinado, talho de lado com as armas rápidas, as duas mãos nas longas e nas pesadas, o coice do tiro, uma recarga para cada tipo de arma, vasculhar, furar o cofre, abrir a porta, usar o curativo e o calmante, entrar no armário, e cair com os joelhos cedendo. Dos inimigos: o Mensageiro bate na porta com o punho, a Camareira se vira para a cama e a arruma, e o Hóspede do Salão valsa com ninguém. Enquanto faz a cama, a Camareira olha para ela, e dá para passar por trás. Levar a caixa nos braços fica para quando houver encomendas (etapa 5E).

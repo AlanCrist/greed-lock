@@ -1,14 +1,15 @@
 import type * as T from 'three';
 import type { Ponto } from '../regras/geometria';
+import type { Rosto } from '../regras/roupas';
 import { Corpo3D } from './corpo';
 
-/** Quem compra: uma sombra de casaco e chapéu. Não se vê o rosto até o jogador chegar ao fundo (D-165). Depois, é o do catador, mais velho (D-160). */
+/** Quem compra: uma sombra de casaco e chapéu. Não se vê o rosto até o jogador chegar ao fundo (D-165). Depois, é o do jogador, mais velho (D-160). */
 export class Figura {
   private corpo: Corpo3D;
   readonly grupo: T.Group;
   private cabeca: T.Bone;
-  constructor(private x: number, private z: number, giro: number, rosto = false) {
-    this.corpo = new Corpo3D(rosto ? 'figuraVelha' : 'figura');
+  constructor(private x: number, private z: number, giro: number, rosto?: Rosto) {
+    this.corpo = new Corpo3D('casaco', rosto ? `velho${rosto}` : 'sombra');
     this.grupo = this.corpo.grupo;
     this.cabeca = this.corpo.osso('cabeca');
     // as mãos descansam no balcão

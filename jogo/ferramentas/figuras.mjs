@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import * as T from 'three';
 import * as corpos from './figuras/corpos.js';
+import * as catador from './figuras/guarda-roupa.js';
 import { malha, naSuperficie } from './figuras/escultura.js';
 
 const aqui = fileURLToPath(import.meta.url), guardados = fileURLToPath(new URL('../node_modules/.figuras/', import.meta.url)), destino = fileURLToPath(new URL('../src/dados/figuras.bin', import.meta.url));
@@ -16,12 +17,14 @@ const JUNTAS = {
   mensageiro: { o: [0.19, 1.51, -0.01], c: [0.258, 1.13, -0.035], p: [0.27, 0.76, 0.05], q: [0.08, 0.98, 0], j: [0.095, 0.54, 0.012], t: [0.1, 0.1, -0.01], n: 1.62 },
 };
 const SO_RAIZ = new Set(['mala', 'maca']);
-const NOMES = ['catador', 'mensageiro', 'camareira', 'hospede', 'figura', 'figuraVelha', 'maqueiro', 'cirurgiao', 'interno', 'mala', 'maca'];
+/** As peças do catador se vestem umas sobre as outras; as de quem compra, também. */
+const DO_CATADOR = Object.keys(catador).filter((n) => !n.startsWith('velho'));
+const NOMES = [...Object.keys(catador), 'mensageiro', 'camareira', 'hospede', 'casaco', 'sombra', 'maqueiro', 'cirurgiao', 'interno', 'mala', 'maca'];
 
 /** Ossos com o pai, a origem e a cápsula que diz o que é deles. */
 function esqueleto(nome) {
   if (SO_RAIZ.has(nome)) return [{ nome: 'raiz', pai: -1, em: [0, 0, 0], a: [0, 0, 0], b: [0, 1, 0], r: [1, 1] }];
-  const J = JUNTAS[nome] ?? COMUM, y = J.q[1], v = ([x, a, z], d) => [x * d, a, z];
+  const J = JUNTAS[DO_CATADOR.includes(nome) ? 'catador' : nome] ?? COMUM, y = J.q[1], v = ([x, a, z], d) => [x * d, a, z];
   const ossos = [{ nome: 'quadril', pai: -1, em: [0, y, 0], a: [0, y + 0.02, 0], b: [0, y - 0.06, 0], r: [0.15, 0.12] }, { nome: 'tronco', pai: -1, em: [0, y, 0], a: [0, y + 0.12, 0], b: [0, J.o[1] - 0.04, 0], r: [0.16, 0.17] }, { nome: 'cabeca', pai: 1, em: [0, J.n, -0.01], a: [0, J.n + 0.05, 0], b: [0, J.n + 0.25, 0], r: [0.06, 0.13] }];
   for (const [d, l] of [[-1, 'E'], [1, 'D']]) {
     const k = ossos.length;
@@ -72,7 +75,7 @@ async function esculpir(nome) {
       pecas.push({ pos: g.getAttribute('position').array, nor: g.getAttribute('normal').array, idx: new Uint32Array(g.index.array), cor, linha: 0, luz: false, ossos: deQuem, sombra: false, pronta: true });
     },
   };
-  corpos[nome](kit);
+  (catador[nome] ?? corpos[nome])(kit);
   const pos = [], nor = [], cor = [], lin = [], qual = [], peso = [], idx = [];
   let antes = 0;
   for (const p of pecas) {

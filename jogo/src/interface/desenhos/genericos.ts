@@ -1,6 +1,14 @@
+import { casaco } from './hotel';
 import { OURO, brasao, brilho, clara, em, escura, faisca, gira, l, m, oval, p, ret, tubo, txt, varios, type Tipo } from './tracos';
 
 const picotado = (x: number, y: number, larg: number, alt: number): string => { const n = Math.round(larg / 5), k = Math.round(alt / 5); return `M${x} ${y}${varios(n, () => 'q2.5 3 5 0')}${varios(k, () => 'q-3 2.5 0 5')}${varios(n, () => 'q-2.5 -3 -5 0')}${varios(k, () => 'q3 -2.5 0 -5')}Z`; };
+/** As roupas que só se acham no hotel (D-211). Vão para o armário da garagem. */
+export const ROUPA: Record<string, Tipo> = {
+  'Farda antiga do hotel': { f: (c, e) => casaco(c, m(ret(10, 64, 24, 5), e) + m(ret(94, 64, 24, 5), e)) + p('M46 12H82V26Q64 34 46 26Z', escura(c, 0.25), { s: 2, w: 2.2, d: m(ret(46, 12, 36, 4), e) }) + l('M64 32V116', 1.8) + varios(5, (i) => { const y = 42 + i * 15, k = 20 - i * 1.6; return tubo(`M${64 - k} ${y}Q64 ${y + 7} ${64 + k} ${y}`, 2, e) + p(oval(64 - k, y, 4), e, { s: 1, w: 1.8 }) + p(oval(64 + k, y, 4), e, { s: 1, w: 1.8 }); }) + [-1, 1].map((d) => p(oval(64 + d * 36, 27, 15, 6), e, { s: 2, w: 2.2 }) + l(varios(6, (i) => `M${64 + d * (25 + i * 4.4)} 32V41`), 2.6, e)).join('') + tubo('M88 34Q104 52 86 66Q76 60 80 44', 1.6, e),
+    v: { 'Serve em você. O nome bordado foi arrancado': ['#2f6f50', '#d8a840'] } },
+  'Roupão da suíte': { f: (c, e) => casaco(c, m('M42 14L60 66H68L86 14L96 20L76 74V120H52V74L32 20Z', e) + m('M52 14L62 60H66L76 14Z', '#efe4cc') + m(ret(8, 66, 28, 12), e) + m(ret(92, 66, 28, 12), e) + brilho('M26 38Q38 44 40 104Q32 72 24 62Z', 0.25)) + p(ret(32, 68, 64, 11), escura(e, 0.18), { s: 2 }) + p('M60 74L46 102L56 106L66 78ZM66 74L82 100L73 105L60 78Z', escura(e, 0.18), { s: 2, w: 2 }) + p(ret(78, 40, 17, 17, 2), escura(c, 0.2), { s: 1, w: 2 }) + txt(86.5, 53, 'H', 13, e),
+    v: { 'Veludo, com um H dourado no bolso': ['#8a2440', '#d0a044'] } },
+};
 /** Os itens dos móveis de coleta (D-215). */
 export const GENERICO: Record<string, Tipo> = {
   'Selo de carta': { f: (c, e) => gira(10, 32, 32, p(picotado(21, 6, 30, 40), '#e8dcc0', { s: 3, w: 2 })) + gira(-7, 32, 32, p(picotado(13, 14, 30, 40), '#fffaf0', { s: 3, w: 2.2 }) + p(ret(17.5, 18.5, 21, 31), c, { s: 0, w: 1.6, d: m('M14 42H42V52H14Z', e) }) + `<path d="M21 43V28H35V43Z" fill="#fff0d0" stroke-width="1.5"/><path d="M19 28L28 21L37 28Z" fill="${e}" stroke-width="1.5"/>` + varios(4, (i) => m(ret(23.4 + (i % 2) * 6, 31 + Math.floor(i / 2) * 6, 3.4, 3.6), '#5a3a2a')) + txt(28, 48.4, '2', 6.6, '#fff')),

@@ -209,3 +209,31 @@ body.painel:not(:has(#capa:not(.oculta))) * { cursor: none; }
 #painel .fechar kbd { font: inherit; color: #000; background: #ffe066; border: 3px solid #000; border-radius: 6px; padding: 1px 8px; margin-right: 5px; }
 #achados .fechar { margin-top: 12px; }
 #bolsa .fechar { position: absolute; right: 22px; bottom: 16px; }
+
+/* o espelho da garagem */
+#provador { position: fixed; inset: 0; display: grid; align-items: center; justify-items: start; padding-left: 5vw; z-index: 4; }
+#provador[hidden] { display: none; }
+#provador section { background: rgba(28, 21, 17, .96); border: 7px solid #000; border-radius: 12px; padding: 18px 24px; width: min(520px, 46vw); max-height: 94vh; overflow: auto; box-sizing: border-box; box-shadow: 10px 10px 0 #000; }
+#provador h2 { margin: 0; font-size: 25px; display: flex; justify-content: space-between; }
+#provador h2 strong { color: #ffe066; }
+#provador h3 { margin: 12px 0 6px; font-size: 16px; color: #cfc6b8; }
+#provador p { margin: 12px 0; font-size: 16px; color: #cfc6b8; }
+#provador button { font: inherit; color: #1a120b; background: #d8c8a0; border: 4px solid #000; border-radius: 9px; cursor: pointer; }
+#provador button:hover:enabled { background: #ffe066; }
+#provador button.atual { background: #7fc492; }
+#provador button.prova { box-shadow: 0 0 0 3px #ffe066; }
+#provador button:disabled { background: #6d655a; cursor: default; }
+#provador .rostos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+#provador .rostos button { padding: 5px; }
+#provador .rostos svg { display: block; width: min(72px, 100%); margin: 0 auto; }
+#provador .roupas { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+#provador .roupas button { display: grid; grid-template-columns: 42px 1fr; gap: 0 10px; align-items: center; text-align: left; padding: 6px 9px; }
+#provador .roupas svg { grid-row: 1 / 3; width: 42px; }
+#provador .roupas b { font-size: 15px; }
+#provador .roupas span { font-size: 14px; }
+#provador .roupas button:disabled svg { opacity: .35; filter: grayscale(1); }
+#provador .compra { width: 100%; margin: 12px 0; padding: 10px; font-size: 18px; font-weight: bold; background: #ffcf4a; }
+#provador small { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+#provador small button { background: none; border: 0; color: inherit; margin-left: auto; padding: 0; }
+#provador small button:hover:enabled { background: none; color: #ffe066; }
+#provador kbd { font: inherit; color: #000; background: #ffe066; border: 3px solid #000; border-radius: 6px; padding: 1px 8px; }

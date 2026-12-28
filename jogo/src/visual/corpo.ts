@@ -3,7 +3,9 @@ import arquivo from '../dados/figuras.bin?url';
 import { CONTORNO_DE_FIGURA, tintaDeFigura } from './quadrinho';
 
 /** Corpos esculpidos por `npm run figuras`, com esqueleto. A frente é -z, e a esquerda, -x. */
-export type NomeDaFigura = 'catador' | 'mensageiro' | 'camareira' | 'hospede' | 'figura' | 'figuraVelha' | 'maqueiro' | 'cirurgiao' | 'interno' | 'mala' | 'maca';
+/** O catador se monta de três: rosto, roupa e mochila (D-211). Quem compra, de duas: o casaco e a cabeça. */
+type Rosto = 1 | 2 | 3 | 4;
+export type NomeDaFigura = `rosto${Rosto}` | `velho${Rosto}` | `roupa${string}` | `mochila${string}` | 'mensageiro' | 'camareira' | 'hospede' | 'casaco' | 'sombra' | 'maqueiro' | 'cirurgiao' | 'interno' | 'mala' | 'maca';
 interface Osso { nome: string; pai: number; em: [number, number, number]; ate: [number, number, number] }
 interface Molde { ossos: Osso[]; geometria: T.BufferGeometry }
 const linear = (v: number): number => (v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -36,9 +38,13 @@ export class Corpo3D {
   readonly tinta = tintaDeFigura();
   private ossos = new Map<string, T.Bone>();
   private molde: Molde;
+  private esqueleto: T.Skeleton;
+  private vestido = '';
+  private malhas: T.SkinnedMesh[] = [];
 
-  constructor(nome: NomeDaFigura) {
-    this.molde = MOLDES.get(nome)!;
+  /** Peças de um mesmo corpo têm todas o mesmo esqueleto. */
+  constructor(...nomes: NomeDaFigura[]) {
+    this.molde = MOLDES.get(nomes[0]!)!;
     const bones = this.molde.ossos.map((o) => {
       const b = new T.Bone(), pai = this.molde.ossos[o.pai];
       b.position.set(...o.em);
@@ -48,14 +54,22 @@ export class Corpo3D {
     });
     this.molde.ossos.forEach((o, i) => (bones[o.pai] ?? this.grupo).add(bones[i]!));
     this.grupo.updateMatrixWorld(true);
-    const esqueleto = new T.Skeleton(bones);
-    for (const material of [this.tinta, CONTORNO_DE_FIGURA]) {
-      const m = new T.SkinnedMesh(this.molde.geometria, material);
+    this.esqueleto = new T.Skeleton(bones);
+    this.vestir(...nomes);
+  }
+  /** Troca as peças. As mesmas de antes não custam nada. */
+  vestir(...nomes: NomeDaFigura[]): void {
+    if (this.vestido === nomes.join()) return;
+    this.vestido = nomes.join();
+    this.grupo.remove(...this.malhas);
+    this.malhas = nomes.flatMap((n) => [this.tinta, CONTORNO_DE_FIGURA].map((material) => {
+      const m = new T.SkinnedMesh(MOLDES.get(n)!.geometria, material);
       m.castShadow = m.receiveShadow = material === this.tinta;
       m.boundingSphere = EM_VOLTA;
-      m.bind(esqueleto, new T.Matrix4());
-      this.grupo.add(m);
-    }
+      m.bind(this.esqueleto, new T.Matrix4());
+      return m;
+    }));
+    this.grupo.add(...this.malhas);
   }
   osso(nome: string): T.Bone { return this.ossos.get(nome)!; }
   /** Onde fica a palma, a partir do osso do antebraço. */
