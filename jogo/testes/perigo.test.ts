@@ -3,9 +3,9 @@ import { CALMANTE, LIMITES, acalmar, atualizarAtencao, conferirRegras, estadoDoM
 import { caminho } from '../src/regras/caminho';
 import { ESQUIVA, GOLPE, MUNICAO, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, darKit, esquivar, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante, ITEM_CALMANTE } from '../src/regras/combate';
 import { encosta } from '../src/regras/geometria';
-import { OUTRO_EM, trocarMensageiro, MENSAGEIRO, atualizarInimigo, enxerga, ferir, novaCamareira, novaVolta, novoHospede, novoMensageiro, novosInimigos, perderDeVista, giroDoCorpo, TIPOS, type EventoDoInimigo, type Inimigo, type Mundo } from '../src/regras/inimigo';
+import { PISTA, OUTRO_EM, trocarMensageiro, MENSAGEIRO, atualizarInimigo, enxerga, ferir, novaCamareira, novaVolta, novoHospede, novoMensageiro, novosInimigos, perderDeVista, giroDoCorpo, TIPOS, type EventoDoInimigo, type Inimigo, type Mundo } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
-import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, CORDA, ESCADAS, ESCONDERIJOS, QUARTOS, SOLIDOS, andarEm, areaEm, escadaPerto } from '../src/regras/mapa';
+import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, ESCADAS, ESCONDERIJOS, QUARTOS, SOLIDOS, andarEm, areaEm, escadaPerto } from '../src/regras/mapa';
 import { guardar, novaMochila, novoJogador } from '../src/regras/mochila';
 import { VELOCIDADE, novoCorpo } from '../src/regras/movimento';
 import { atualizarQuartos, novosQuartos, usarPorta } from '../src/regras/quartos';
@@ -198,7 +198,7 @@ describe('Mensageiro', () => {
     }
   });
   it('os armários de serviço têm lugar na frente, na mesma área', () => {
-    expect(new Set(ESCONDERIJOS.map((e) => e.area)).size).toBe(6 + 13);
+    expect(new Set(ESCONDERIJOS.map((e) => e.area)).size).toBe(12 + 15);
     for (const e of ESCONDERIJOS) {
       expect(areaEm(e.ponto)?.id).toBe(e.area);
       expect([...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((s) => encosta(e.ponto, 0.28, s))).toBe(false);
@@ -282,7 +282,7 @@ describe('Corredor 200', () => {
   it('todo quarto e todo esconderijo se alcançam, e a escada chega em lugar livre', () => {
     const de = ESCADAS[0]!.chega;
     const pontos = [...QUARTOS.map((q) => ({ x: q.porta.x + q.lado * 1.9, z: q.porta.z })), ...ESCONDERIJOS.map((e) => e.ponto)].filter((p) => andarEm(p) === 2);
-    expect(pontos.length).toBe(10 + 13);
+    expect(pontos.length).toBe(10 + 16);
     for (const p of pontos) {
       const c = caminho(de, p);
       expect(c.length, JSON.stringify(p)).toBeGreaterThan(0);
@@ -290,7 +290,7 @@ describe('Corredor 200', () => {
     }
     for (const e of ESCADAS) {
       expect(SOLIDOS[andarEm(e.chega)].some((s) => encosta(e.chega, 0.28, s))).toBe(false);
-      expect(SOLIDOS[andarEm(e.ponto)].some((s) => s !== CORDA && encosta(e.ponto, 0.28, s))).toBe(false);
+      expect(SOLIDOS[andarEm(e.ponto)].some((s) => encosta(e.ponto, 0.28, s))).toBe(false);
       expect(escadaPerto(e.ponto, e.frente)).toBe(e);
     }
     expect(caminho({ x: 0, z: 5 }, de)).toEqual([]);
@@ -306,7 +306,7 @@ describe('Corredor 200', () => {
     }
   });
   it('e entra no que estiver aberto, e o fecha ao sair', () => {
-    for (const q of QUARTOS.slice(4)) {
+    for (const q of QUARTOS.slice(8)) {
       const i = novaCamareira(), m = mundo(0, -57, { vivo: false });
       Object.assign(quarto(m, q.numero), { aberta: true, dono: 'jogador' });
       const areas = new Set<string>();
@@ -317,7 +317,7 @@ describe('Corredor 200', () => {
     }
   });
   it('arruma o quarto já visitado e fechado: bate, entra, faz a cama e fecha a porta', () => {
-    for (const q of QUARTOS.slice(4)) {
+    for (const q of QUARTOS.slice(8)) {
       const i = novaCamareira(), m = mundo(0, -57, { vivo: false }), e = quarto(m, q.numero);
       Object.assign(e, { visitas: 1, revirado: true });
       const ev = roda(i, m, 75);
@@ -353,7 +353,7 @@ describe('Corredor 200', () => {
     expect(j.saude).toBe(20);
   });
   it('o Hóspede fica no quarto até ouvir barulho; vai ver, volta e fecha a porta', () => {
-    for (const q of QUARTOS.slice(4)) {
+    for (const q of QUARTOS.slice(8)) {
       const i = novoHospede(q.numero), m = mundo(0, -57, { vivo: false });
       roda(i, m, 20);
       expect([areaEm(i)?.id, i.situacao, quarto(m, q.numero).aberta]).toEqual([q.id, 'ronda', false]);
@@ -390,7 +390,10 @@ describe('Corredor 200', () => {
     perderDeVista(i);
     expect([i.situacao, i.suspeita]).toEqual(['ronda', 0]);
     const todos = novosInimigos(sorteio(3));
-    expect(todos.map((o) => o.tipo)).toEqual(['mensageiro', 'camareira', 'hospede', 'hospede']);
+    expect(todos.map((o) => o.tipo)).toEqual(['mensageiro', 'camareira', 'hospede', 'hospede', 'hospede', 'hospede']);
+    expect(todos[4]!.casa).toBeGreaterThan(104); expect(todos[4]!.casa).toBeLessThan(109);
+    expect(todos[5]).toMatchObject({ posto: PISTA });
+    expect(novosInimigos(sorteio(3), false)).toHaveLength(5);
     expect(todos[2]!.casa).not.toBe(todos[3]!.casa);
   });
 });

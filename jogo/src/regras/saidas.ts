@@ -1,31 +1,43 @@
 import type { Ponto } from './geometria';
-import type { Andar } from './mapa';
+import { andarEm, type Andar } from './mapa';
 import type { Sorteio } from './recipientes';
 
-/** As duas saídas da entrada, e a do Corredor 200 (D-119). `ponto` é onde o jogador fica para usá-la. */
+/** Duas saídas na entrada e três no meio (D-119). `ponto` é onde o jogador fica para usá-la. */
 export const SAIDAS: { nome: string; onde: string; ponto: Ponto; area: string; frente: number }[] = [
   { nome: 'porta giratória', onde: 'na entrada do Saguão', ponto: { x: 0, z: 8.2 }, area: 'saguao', frente: Math.PI },
-  { nome: 'porta de entregas', onde: 'no fundo do Corredor 100', ponto: { x: -0.75, z: -13.35 }, area: 'corredor-100', frente: 0 },
-  { nome: 'escada de incêndio', onde: 'do outro lado do Corredor 200', ponto: { x: 1.5, z: -76.1 }, area: 'corredor-200-norte', frente: 0 },
+  { nome: 'porta de entregas', onde: 'na Cozinha, atrás do Restaurante', ponto: { x: -13.35, z: -2 }, area: 'cozinha', frente: Math.PI / 2 },
+  { nome: 'escada de incêndio', onde: 'do outro lado do Corredor 200', ponto: { x: 4.6, z: -76.1 }, area: 'corredor-200-norte', frente: 0 },
+  { nome: 'rampa da lavanderia', onde: 'no fundo da Lavanderia, depois do Salão de baile', ponto: { x: -20.35, z: -85 }, area: 'lavanderia', frente: Math.PI / 2 },
+  { nome: 'varanda do salão', onde: 'no fundo do Salão de baile', ponto: { x: -3.5, z: -89.35 }, area: 'salao', frente: 0 },
 ];
-/** Lá embaixo só há uma por enquanto, e ela fica aberta. */
-export const SAIDA_DO_MEIO = 2;
-/** Na entrada, uma funciona por vez. De tempos em tempos ela se fecha, com aviso, e a outra se abre (D-17, D-34). */
-export interface Saidas { ativa: 0 | 1; falta: number; avisou: boolean }
+/** Uma funciona por vez em cada andar. De tempos em tempos ela se fecha, com aviso, e a `proxima` se abre (D-17, D-34). */
+export interface Troca { ativa: number; proxima: number; falta: number; avisou: boolean }
+export type Saidas = Record<Andar, Troca>;
 export const TROCA = { minimo: 200, varia: 120, aviso: 25 };
 const prazo = (r: Sorteio) => TROCA.minimo + r() * TROCA.varia;
-/** Na primeira expedição, a porta giratória fica sempre aberta (D-121). */
-export const novasSaidas = (primeira: boolean, r: Sorteio): Saidas =>
-  primeira ? { ativa: 0, falta: 1e9, avisou: false } : { ativa: r() < 0.5 ? 0 : 1, falta: prazo(r), avisou: false };
-
-export function atualizarSaidas(s: Saidas, r: Sorteio, dt: number): 'avisa' | 'troca' | undefined {
-  s.falta -= dt;
-  if (s.falta <= 0) { Object.assign(s, { ativa: 1 - s.ativa, falta: prazo(r), avisou: false }); return 'troca'; }
-  if (s.falta <= TROCA.aviso && !s.avisou) { s.avisou = true; return 'avisa'; }
-  return undefined;
+function outra(andar: Andar, menos: number, r: Sorteio): number {
+  const quais = SAIDAS.flatMap((s, i) => (i !== menos && andarEm(s.ponto) === andar ? [i] : []));
+  return quais[Math.floor(r() * quais.length)]!;
 }
-export const funciona = (s: Saidas, i: number): boolean => i === SAIDA_DO_MEIO || i === s.ativa;
-export const saidaDoAndar = (s: Saidas, a: Andar): number => (a === 2 ? SAIDA_DO_MEIO : s.ativa);
+const nova = (andar: Andar, r: Sorteio): Troca => {
+  const ativa = outra(andar, -1, r);
+  return { ativa, proxima: outra(andar, ativa, r), falta: prazo(r), avisou: false };
+};
+/** Na primeira expedição, a porta giratória fica sempre aberta (D-121). */
+export const novasSaidas = (primeira: boolean, r: Sorteio): Saidas => ({ 1: primeira ? { ativa: 0, proxima: 1, falta: 1e9, avisou: false } : nova(1, r), 2: nova(2, r) });
+
+export function atualizarSaidas(s: Saidas, r: Sorteio, dt: number): { andar: Andar; evento: 'avisa' | 'troca' }[] {
+  const saida: { andar: Andar; evento: 'avisa' | 'troca' }[] = [];
+  for (const andar of [1, 2] as const) {
+    const t = s[andar];
+    t.falta -= dt;
+    if (t.falta <= 0) { Object.assign(t, { ativa: t.proxima, proxima: outra(andar, t.proxima, r), falta: prazo(r), avisou: false }); saida.push({ andar, evento: 'troca' }); }
+    else if (t.falta <= TROCA.aviso && !t.avisou) { t.avisou = true; saida.push({ andar, evento: 'avisa' }); }
+  }
+  return saida;
+}
+export const funciona = (s: Saidas, i: number): boolean => s[1].ativa === i || s[2].ativa === i;
+export const saidaDoAndar = (s: Saidas, a: Andar): number => s[a].ativa;
 export function saidaPerto(p: Ponto, giro: number): number | undefined {
   const i = SAIDAS.findIndex((s) => Math.hypot(p.x - s.ponto.x, p.z - s.ponto.z) < 1.3 && Math.cos(giro - s.frente) > 0.3);
   return i < 0 ? undefined : i;

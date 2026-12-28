@@ -12,7 +12,7 @@ function novaGrade(andar: Andar, x0: number, z0: number, colunas: number, linhas
   });
   return { x0, z0, colunas, linhas, livre };
 }
-const GRADES: Record<Andar, Grade> = { 1: novaGrade(1, -7, -14, 57, 97), 2: novaGrade(2, -13, -77, 105, 85) };
+const GRADES: Record<Andar, Grade> = { 1: novaGrade(1, -18, -27.25, 101, 150), 2: novaGrade(2, -21, -90, 137, 137) };
 
 function casaLivre(g: Grade, p: Ponto): number {
   const cx = Math.round((p.x - g.x0) / L);

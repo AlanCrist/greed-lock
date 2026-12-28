@@ -181,7 +181,17 @@ export class Som {
   private proxima = 0;
   private passosEmCima = 6;
   /** A música do salão, distante: toca no calmo, falha no atento e para no auge (D-153). */
-  ambiente(nivel: NivelDaAtencao, x: number, z: number, dt: number): void {
+  private giroDasMaquinas = 0;
+  /** As lavadoras da Lavanderia, que se ouvem do Salão e de parte do corredor. */
+  maquinas(x: number, z: number, dt: number): void {
+    const [mx, mz] = [-18, -87.5], d = Math.hypot(x - mx, z - mz);
+    if (d > 16 || (this.giroDasMaquinas -= dt) > 0) return;
+    this.giroDasMaquinas = 0.42;
+    this.tocar(mx, 0.6, mz, 2.6, 260, 0.4);
+    this.baque(mx, mz, 58, 0.5, 0.2);
+  }
+  /** `festa`: no Salão, a mesma valsa toca mais alto. */
+  ambiente(nivel: NivelDaAtencao, x: number, z: number, dt: number, festa = false): void {
     const { ctx } = this;
     if (!ctx || !this.pronto) return;
     if (nivel === 'atento' && (this.passosEmCima -= dt) <= 0) {
@@ -197,8 +207,9 @@ export class Som {
     const baixo = [131, 110, 147, 98][Math.floor(i / 6) % 4]!;
     const canto = [523, 0, 494, 440, 0, 392, 440, 0, 523, 587, 0, 440, 494, 0, 440, 392, 0, 330, 392, 0, 0, 0, 0, 0][i % 24]!;
     const torto = nivel === 'atento' ? 0.965 + Math.random() * 0.04 : 1;
-    this.nota((i % 3 ? baixo * 2.5 : baixo) * torto, 0, 0.5, i % 3 ? 0.014 : 0.028);
-    if (canto) this.nota(canto * torto, 0, 0.9, 0.02);
+    const alto = festa ? 2.6 : 1;
+    this.nota((i % 3 ? baixo * 2.5 : baixo) * torto, 0, 0.5, (i % 3 ? 0.014 : 0.028) * alto);
+    if (canto) this.nota(canto * torto, 0, 0.9, 0.02 * alto);
   }
 
   porta(x: number, z: number, abrindo: boolean): void {

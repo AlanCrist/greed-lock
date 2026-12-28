@@ -44,6 +44,8 @@ export interface Inimigo extends Ponto {
   dano: number;
   /** O quarto do Hóspede. */
   casa?: number;
+  /** O Hóspede do Salão não tem quarto: dança sozinho no meio da pista. */
+  posto?: Ponto;
   giro: number; saude: number; rapidez: number;
   situacao: Situacao;
   /** Tempo que falta na situação atual, quando ela tem duração. */
@@ -64,14 +66,23 @@ export interface Inimigo extends Ponto {
   firme?: number;
 }
 
-const FUNDO: Ponto = { x: 0, z: -12.4 };
-const NO_SAGUAO: Ponto[] = [{ x: 0, z: 1.5 }, { x: -2.6, z: 5.4 }, { x: 2.8, z: 7 }, { x: 0, z: 1.5 }];
+/** O fundo do corredor: antes da corda na primeira expedição, e o de verdade depois. */
+const FUNDO: Ponto = { x: 0, z: -11.8 };
+const FUNDO_INTEIRO: Ponto = { x: 0, z: -25.4 };
+const NO_SERVICO: Ponto[] = [{ x: -10.6, z: 5.3 }, { x: -16.6, z: 5.3 }, { x: -12, z: -2.6 }, { x: -8.2, z: -7.6 }];
+const NO_SAGUAO: Ponto[] = [{ x: 0, z: 1.5 }, { x: -2.8, z: 7 }, { x: 2.8, z: 7 }, { x: 0, z: 1.5 }];
 const noQuarto = (k: number): Ponto => ({ x: QUARTOS[k]!.porta.x + QUARTOS[k]!.lado * 1.9, z: QUARTOS[k]!.porta.z });
 /** Uma volta: confere dois quartos na ida, o Saguão, e os outros dois na volta ao fundo (D-188). A ordem muda a cada vez. */
 export function novaVolta(r: Sorteio): Ponto[] {
   const a = r() < 0.5 ? 0 : 1;
   const b = r() < 0.5 ? 2 : 3;
   return [noQuarto(b), noQuarto(a), ...NO_SAGUAO, noQuarto(1 - a), noQuarto(5 - b), FUNDO];
+}
+
+/** Com a entrada toda aberta: um quarto de cada linha na ida, o Saguão, o Restaurante e a Cozinha, e dois na volta ao fundo. */
+export function voltaInteira(r: Sorteio): Ponto[] {
+  const [a, b, c, d] = [r() < 0.5 ? 0 : 1, r() < 0.5 ? 2 : 3, r() < 0.5 ? 4 : 5, r() < 0.5 ? 6 : 7] as const;
+  return [noQuarto(d), noQuarto(c), noQuarto(b), noQuarto(a), ...NO_SAGUAO, ...NO_SERVICO, noQuarto(9 - c), noQuarto(13 - d), FUNDO_INTEIRO];
 }
 
 const novo = (tipo: TipoDeInimigo, onde: Ponto, giro: number, casa?: number): Inimigo => {
@@ -81,25 +92,32 @@ const novo = (tipo: TipoDeInimigo, onde: Ponto, giro: number, casa?: number): In
     rapidez: 0, situacao: 'ronda', tempo: 0, suspeita: 0, destino: { ...onde }, semVer: 0, rota: [], refazer: 0, volta: [], espera: 0, ferido: 0, ex: 0, ez: 0, buscas: [], batendo: 0, palpite: 12,
   };
 };
-export const novoMensageiro = (): Inimigo => ({ ...novo('mensageiro', FUNDO, Math.PI), espera: 10 });
+export const novoMensageiro = (inteiro = false): Inimigo => ({ ...novo('mensageiro', inteiro ? FUNDO_INTEIRO : FUNDO, Math.PI), espera: 10 });
 /** Os cantos do Corredor 200. */
 const CANTOS: Ponto[] = [{ x: -6.5, z: -61.4 }, { x: -6.5, z: -75.4 }, { x: 6.5, z: -75.4 }, { x: 6.5, z: -61.4 }];
+/** Às vezes, depois da volta, ela leva a roupa para a Lavanderia. */
+const NA_LAVANDERIA: Ponto[] = [{ x: -5, z: -82 }, { x: -13, z: -83.5 }];
+const CHANCE_DA_LAVANDERIA = 0.5;
 export const novaCamareira = (): Inimigo => novo('camareira', { x: 0, z: -75.2 }, Math.PI / 2);
 const doQuarto = (numero: number): Ponto => noQuarto(QUARTOS.findIndex((q) => q.numero === numero));
 /** De pé no quarto, com o corpo para a porta. A cabeça olha para o outro lado. */
 export const novoHospede = (casa: number): Inimigo => novo('hospede', doQuarto(casa), (QUARTOS.find((q) => q.numero === casa)!.lado * Math.PI) / 2, casa);
 export const HOSPEDES = 2;
-/** O Mensageiro na entrada; no Corredor 200, a Camareira e os Hóspedes, cada um em um quarto sorteado. */
-export function novosInimigos(r: Sorteio): Inimigo[] {
+export const PISTA: Ponto = { x: -3.5, z: -83.3 };
+export const novoDancarino = (): Inimigo => ({ ...novo('hospede', PISTA, 0), posto: { ...PISTA } });
+/** O Mensageiro na entrada; no meio, a Camareira, dois Hóspedes em quartos sorteados e um no Salão. Fora da primeira expedição, há outro no fim do Corredor 100. */
+export function novosInimigos(r: Sorteio, inteiro = true): Inimigo[] {
   const livres = QUARTOS.filter((q) => andarEm(q.porta) === 2).map((q) => q.numero);
   const casas = Array.from({ length: HOSPEDES }, () => livres.splice(Math.floor(r() * livres.length), 1)[0]!);
-  return [novoMensageiro(), novaCamareira(), ...casas.map(novoHospede)];
+  if (inteiro) casas.push(105 + Math.floor(r() * 4));
+  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino()];
 }
 /** A Camareira dá a volta no corredor, sempre no mesmo sentido até completá-la. */
 function novaRonda(i: Inimigo, r: Sorteio): Ponto[] {
   const n = CANTOS.reduce((m, c, k) => (longe(i, c) < longe(i, CANTOS[m]!) ? k : m), 0);
   const sentido = r() < 0.5 ? 1 : 3;
-  return [0, 1, 2, 3].map((k) => CANTOS[(n + k * sentido) % 4]!);
+  const volta = [0, 1, 2, 3].map((k) => CANTOS[(n + k * sentido) % 4]!);
+  return r() < CHANCE_DA_LAVANDERIA ? [...volta, ...NA_LAVANDERIA] : volta;
 }
 const calma = (s: Situacao): boolean => s === 'ronda' || s === 'investiga' || s === 'procura';
 /** Para onde o corpo aponta. O do Hóspede fica de costas para quem ele persegue: é a cabeça que encara. */
@@ -116,6 +134,8 @@ export interface Mundo {
   sabe: boolean;
   /** Quartos com um Hóspede vivo: a Camareira não o incomoda. */
   ocupados?: readonly number[];
+  /** Falso na primeira expedição: a ronda para na corda (D-121). */
+  inteiro?: boolean;
   sorte: Sorteio;
 }
 export type EventoDoInimigo = 'estranhou' | 'percebeu' | 'prepara' | 'golpe' | 'acertou' | 'bateu na porta' | 'abriu a porta' | 'fechou a porta' | 'perdeu' | 'achou no armário' | 'arrumou';
@@ -183,6 +203,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
   switch (i.situacao) {
     case 'ronda': {
       if (i.casa !== undefined) { emCasa(i, i.casa, m, dt, ev); break; }
+      if (i.posto) { dancar(i, i.posto, m, dt, ev); break; }
       fecharPortas(i, m, ev);
       if (i.tipo === 'camareira') escolherQuarto(i, m);
       if (i.espera > 0) {
@@ -190,7 +211,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
         if (i.espera <= 0 && i.tipo === 'camareira') deixarArrumado(i, m, ev);
         break;
       }
-      if (!i.volta.length) i.volta = i.tipo === 'camareira' ? novaRonda(i, m.sorte) : novaVolta(m.sorte);
+      if (!i.volta.length) i.volta = i.tipo === 'camareira' ? novaRonda(i, m.sorte) : m.inteiro ? voltaInteira(m.sorte).filter((p) => !m.ocupados?.some((n) => areaEm(p)?.id === `quarto-${n}`)) : novaVolta(m.sorte);
       if (!andar(i, i.volta[0]!, P.ronda, m, dt, ev)) break;
       i.volta.shift();
       // dentro de um quarto ele se demora: é a hora de passar pelo corredor
@@ -281,6 +302,13 @@ function emCasa(i: Inimigo, casa: number, m: Mundo, dt: number, ev: EventoDoInim
   q.aberta = false;
   ev.push('fechou a porta');
 }
+/** Gira devagar no meio da pista. Quem espera ele virar passa por trás. */
+const GIRO_DA_DANCA = 0.6;
+function dancar(i: Inimigo, posto: Ponto, m: Mundo, dt: number, ev: EventoDoInimigo[]): void {
+  if (i.espera > 0) { i.espera -= dt; return; }
+  if (longe(i, posto) > 0.35 && !andar(i, posto, TIPOS[i.tipo].ronda, m, dt, ev)) return;
+  i.giro += GIRO_DA_DANCA * dt;
+}
 /** A Camareira entra onde o jogador deixou a porta aberta (D-91) e, ao passar em frente, onde ele já esteve (D-205). */
 function escolherQuarto(i: Inimigo, m: Mundo): void {
   // um quarto de cada vez
@@ -305,12 +333,12 @@ function deixarArrumado(i: Inimigo, m: Mundo, ev: EventoDoInimigo[]): void {
 }
 /** Segundos até outro Mensageiro chegar no lugar do que morreu. */
 export const OUTRO_EM = 120;
-const CHEGADAS: Ponto[] = [FUNDO, { x: -2.6, z: 5.4 }, { x: 2.8, z: 7 }];
+const CHEGADAS: Ponto[] = [FUNDO, { x: -2.8, z: 7 }, { x: 2.8, z: 7 }];
 /** O corpo some e outro Mensageiro chega, mas nunca à vista do jogador. Devolve verdadeiro quando chega. */
 export function trocarMensageiro(i: Inimigo, m: Mundo, dt: number): boolean {
   if (i.tipo !== 'mensageiro' || i.situacao !== 'morto' || (i.tempo += dt) < OUTRO_EM) return false;
   const escondido = (p: Ponto) => andarEm(m.jogador) !== andarEm(p) || (longe(m.jogador, p) > 6 && !enxerga(p, m));
-  const onde = escondido(i) && CHEGADAS.find(escondido);
+  const onde = escondido(i) && (m.inteiro ? [FUNDO_INTEIRO, ...CHEGADAS] : CHEGADAS).find(escondido);
   if (!onde) return false;
   Object.assign(i, novoMensageiro(), { x: onde.x, z: onde.z, destino: { ...onde }, espera: 3, semMala: true });
   return true;

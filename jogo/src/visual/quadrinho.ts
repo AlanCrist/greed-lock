@@ -23,6 +23,15 @@ export class Construtor {
   private tinta: T.BufferGeometry[] = [];
   private contorno: T.BufferGeometry[] = [];
   private luz: T.BufferGeometry[] = [];
+  private base: T.Matrix4 | undefined;
+
+  /** Monta algo com a frente para -z e o centro na origem, e o põe em (x, z), virado para `giro`. */
+  em(x: number, z: number, giro: number, monta: (c: this) => void): this {
+    this.base = new T.Matrix4().makeRotationY(giro).setPosition(x, 0, z);
+    monta(this);
+    this.base = undefined;
+    return this;
+  }
 
   peca(geo: T.BufferGeometry, cor: number, x: number, y: number, z: number, o: Opcoes = {}): this {
     const traco = o.traco ?? 0.012;
@@ -31,6 +40,7 @@ export class Construtor {
       new T.Quaternion().setFromEuler(new T.Euler(...(o.giro ?? [0, 0, 0]))),
       new T.Vector3(...(o.escala ?? [1, 1, 1])),
     );
+    if (this.base) matriz.premultiply(this.base);
     geo.deleteAttribute('uv');
     if (traco > 0) {
       geo.computeBoundingBox();

@@ -20,7 +20,7 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Ajustada (D-200 a D-204) |
 | 5A. Descer no hotel | Escada, Corredor 200 com 10 quartos, Camareira, Hóspede, loot, venda e saída do meio (D-199) | Aprovada (D-205 a D-207) |
 | 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, oito tipos de arma (D-208) | Em avaliação |
-| 5C. O resto do meio | Restaurante, lavanderia, salão de baile e mais quartos no Corredor 100 | A fazer |
+| 5C. O resto da entrada e do meio | Restaurante e cozinha, lavanderia, salão de baile, mais 4 quartos no Corredor 100, escada de serviço e três saídas no meio (D-117, D-119) | Em avaliação |
 | 6. Visual e melhorias | Personagens, ambientes e imagens dos itens no Blender, animações, sons, móveis de coleta (D-191, D-199) | A fazer |
 
 Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final vêm depois de o meio ser aprovado.
@@ -40,15 +40,18 @@ Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final v�
 
 `regras/armas.ts` traz todos os números das armas, por tipo e por nível.
 
-`regras/mapa.ts` é a única descrição do lugar: as colisões e o desenho saem dela. Os andares ficam no mesmo plano, longe um do outro, e só o andar do jogador é desenhado e tem inimigos em movimento.
+Os números escolhidos durante a construção estão em [números do protótipo](../docs/avaliacoes/numeros-do-prototipo.md) (D-219).
+
+`regras/mapa.ts` é a única descrição do lugar: as colisões e o desenho saem dela. Os andares ficam no mesmo plano, longe um do outro, e só o andar do jogador é desenhado e tem inimigos em movimento. `FORA_DO_COMECO` diz o que a primeira expedição deixa atrás das cordas.
 
 ## Conferir
 
 ```bash
 npm run build             # tipos e versão publicável
 npm test                  # regras
+npm run economia          # simula o progresso com as regras do jogo
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas, hotel ou medir
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
 

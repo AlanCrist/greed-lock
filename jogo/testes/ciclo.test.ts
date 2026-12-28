@@ -11,7 +11,7 @@ import { equipar, guardar, novaMochila } from '../src/regras/mochila';
 import { novoCorpo } from '../src/regras/movimento';
 import { novosQuartos } from '../src/regras/quartos';
 import { recipientePerto, deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
-import { SAIDAS, TROCA, atualizarSaidas, novasSaidas, saidaPerto } from '../src/regras/saidas';
+import { SAIDAS, TROCA, atualizarSaidas, funciona, novasSaidas, saidaPerto } from '../src/regras/saidas';
 import { ITEM_DINHEIRO, cobrar, dinheiroEm, guicheDe, novoComprador, vender, vendavel } from '../src/regras/venda';
 
 const pequeno = (nivel: string) => CATALOGO.find((i) => i.nivel === nivel && i.largura * i.altura === 1)!;
@@ -68,17 +68,20 @@ describe('lugares', () => {
     }
     expect(vistos.size).toBe(GUICHES.length);
   });
-  it('a saída muda com aviso, e na primeira expedição nunca', () => {
-    const s = novasSaidas(false, sorteio(1));
-    const antes = s.ativa;
-    const ev: [string, number][] = [];
-    for (let t = 0; t < TROCA.minimo + TROCA.varia + 1 && ev.length < 2; t += 0.1) { const e = atualizarSaidas(s, sorteio(1), 0.1); if (e) ev.push([e, t]); }
-    expect(ev.map((e) => e[0])).toEqual(['avisa', 'troca']);
-    expect(ev[1]![1] - ev[0]![1]).toBeCloseTo(TROCA.aviso, 0);
-    expect(s.ativa).toBe(1 - antes);
+  it('em cada andar a saída muda com aviso para outra dali, e na primeira expedição a da entrada nunca', () => {
+    for (const andar of [1, 2] as const) for (let n = 0; n < 20; n++) {
+      const r = sorteio(n), s = novasSaidas(false, r), antes = s[andar].ativa, depois = s[andar].proxima;
+      const ev: [string, number][] = [];
+      for (let t = 0; t < TROCA.minimo + TROCA.varia + 1 && ev.length < 2; t += 0.1) for (const e of atualizarSaidas(s, r, 0.1)) if (e.andar === andar) ev.push([e.evento, t]);
+      expect(ev.map((e) => e[0])).toEqual(['avisa', 'troca']);
+      expect(ev[1]![1] - ev[0]![1]).toBeCloseTo(TROCA.aviso, 0);
+      expect(s[andar].ativa).toBe(depois);
+      expect(depois).not.toBe(antes);
+      expect(SAIDAS.filter((o, k) => andarEm(o.ponto) === andar && funciona(s, k))).toHaveLength(1);
+    }
     const primeira = novasSaidas(true, sorteio(2));
-    for (let t = 0; t < 3600; t++) expect(atualizarSaidas(primeira, sorteio(2), 1)).toBeUndefined();
-    expect(primeira.ativa).toBe(0);
+    for (let t = 0; t < 3600; t++) expect(atualizarSaidas(primeira, sorteio(2), 1).filter((e) => e.andar === 1)).toEqual([]);
+    expect(primeira[1].ativa).toBe(0);
   });
 });
 
@@ -145,7 +148,7 @@ describe('gravação', () => {
     const cheio = volta.expedicao!.estado.recipientes.find((x) => x.ocultos.length)!;
     expect(cheio.grade.pilhas).toContain(cheio.ocultos[0]);
     expect(volta.casa.jogador.mochila.pilhas.at(-1)!.item).toBe(ITEM_DINHEIRO);
-    expect(texto.length).toBeLessThan(80000);
+    expect(texto.length).toBeLessThan(140000);
   });
   it('uma expedição de antes de o hotel crescer acaba na garagem, sem perda', () => {
     const casa = novaCasa();

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, andarEm, areaEm, doAndar, type Andar, type Movel } from '../regras/mapa';
+import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, COZINHA, ESPESSURA, LAVANDERIA, RESTAURANTE, SALAO, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, andarEm, areaEm, doAndar, type Andar, type Area, type Movel } from '../regras/mapa';
 import { comLuz, type EstadoDoQuarto } from '../regras/quartos';
 import { TEMAS, type Recipiente } from '../regras/recipientes';
 import { funciona, type Saidas } from '../regras/saidas';
@@ -8,6 +8,10 @@ import { Construtor, letreiro } from './quadrinho';
 
 const COR = { parede: 0x27433f, faixa: 0x305049, madeira: 0x5a3a2a, escura: 0x3a241a, ouro: 0xa8843c, creme: 0xe8e2d4, tapete: 0x5a2429, teto: 0xb7a88c, porta: 0x6a4030, painel: 0x4f2d20 };
 const COLCHAS = [0x39607a, 0x7a3b3b, 0x5f6a3a, 0x6a4a6a];
+
+const LADRILHOS = new Map<Area, [number, number]>([[COZINHA, [0xc8c2b0, 0x4a5552]], [LAVANDERIA, [0xb4c0b8, 0x8a9a94]], [SALAO, [0x7a5232, 0x6a4428]], [RESTAURANTE, [0x54382a, 0x4a3024]]]);
+/** Comprimento e fundo de um móvel virado: o mapa guarda as medidas já giradas. */
+const medidas = (m: Movel): [number, number] => (Math.abs(Math.sin(m.frente ?? 0)) > 0.5 ? [m.profundidade, m.largura] : [m.largura, m.profundidade]);
 
 /** Uma lâmpada do cenário. `area` evita gastar luz em um quarto que não se vê. */
 export interface Lampada { x: number; y: number; z: number; area: string; forca: number }
@@ -19,6 +23,10 @@ export function mala(c: Construtor, x: number, y: number, z: number, deitada = f
     .caixa(0.215, 0.44, 0.05, COR.escura, x, y, z, { giro, traco: 0 })
     .caixa(0.03, 0.05, 0.18, COR.ouro, x + (deitada ? -0.23 * Math.cos(0.4) : 0), y + (deitada ? 0 : 0.23), z + (deitada ? 0.23 * Math.sin(0.4) : 0), { giro });
 }
+
+/** Cada andar é desenhado em duas partes, para que a que está fora da tela não custe nada. */
+type Parte = 0 | 1;
+const parteDe = ({ x, z }: { x: number; z: number }): Parte => (z < -76.9 || (z > -40 && (x < -7.1 || (x < -6.05 && z > -0.2) || (z < -12.7 && z > -14.5 && x < -2.1))) ? 1 : 0);
 
 export class Cenario {
   readonly grupo = new T.Group();
@@ -48,21 +56,22 @@ export class Cenario {
     for (const andar of [1, 2] as const) {
       this.onde = this.andares[andar];
       this.grupo.add(this.onde);
-      const c = new Construtor();
-      this.pisos(c, andar);
-      this.paredes(c, andar);
-      if (andar === 1) this.saguao(c); else this.meio(c);
+      const partes = [new Construtor(), new Construtor()] as const;
+      const [c, longe] = partes;
+      this.pisos(partes, andar);
+      this.paredes(partes, andar);
+      if (andar === 1) { this.saguao(c); this.servico(longe); } else { this.meio(c); this.baile(longe); }
       for (const m of MOVEIS) {
         if (andarEm(m) !== andar) continue;
         if (m.tipo === 'corda') { const d = new Construtor(); this.movel(d, m); d.montar(this.interdicao, false); continue; }
-        this.movel(c, m);
+        this.movel(partes[parteDe(m)], m);
         if (m.tipo in TEMAS) this.tampa(m);
       }
       if (andar === 1) { this.arandelas(c); this.portasIntrusas(); }
       this.quartos(c, andar);
       for (const g of GUICHES) if (andarEm(g) === andar) this.guiche(g);
       // no Corredor 200 há paredes atrás de paredes
-      c.montar(this.onde, false, andar === 2);
+      for (const parte of partes) parte.montar(this.onde, false, andar === 2);
     }
     this.andares[1].add(this.interdicao, this.escadaLivre);
   }
@@ -117,13 +126,13 @@ export class Cenario {
 
   /** Sapatos deixados para fora: ali há um Hóspede. */
   porSapatos(quartos: readonly number[]): void {
-    const c = new Construtor();
     for (const n of quartos) {
+      const c = new Construtor();
       const q = QUARTOS.find((o) => o.numero === n)!;
       const x = q.porta.x - q.lado * 0.27, z = q.porta.z + 0.72;
       for (const d of [-0.07, 0.07]) c.caixa(0.26, 0.07, 0.1, 0x1c100b, x, 0.045, z + d).caixa(0.11, 0.12, 0.1, 0x1c100b, x + q.lado * 0.08, 0.09, z + d);
+      c.montar(this.andares[andarEm(q.porta)], false);
     }
-    c.montar(this.andares[2], false);
   }
 
   atualizar(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], saidas: Saidas, dt: number): void {
@@ -188,7 +197,8 @@ export class Cenario {
       return g;
     };
     let abrir: (t: number) => void = () => {};
-    if (m.tipo === 'guardaRoupa') {
+    if (m.frente !== undefined) abrir = this.tampaVirada(m);
+    else if (m.tipo === 'guardaRoupa') {
       const folhas = [-1, 1].map((d) => parte(x + d * (l / 2 - 0.03), a / 2, z - p / 2 - 0.02, (c) => {
         const f = l / 2 - 0.05;
         c.caixa(f, a - 0.25, 0.04, COR.porta, (-d * f) / 2, 0, 0).esfera(0.03, COR.ouro, -d * (f - 0.08), 0, -0.04);
@@ -208,6 +218,46 @@ export class Cenario {
       abrir = (t) => (g.rotation.z = -lado * t * 1.5);
     }
     this.tampas.push({ t: 0, abrir });
+  }
+
+  /** As partes que se abrem dos móveis virados para `frente`. Desenhadas com a frente para -z. */
+  private tampaVirada(m: Movel): (t: number) => void {
+    const [l, p] = medidas(m), a = m.altura, frente = -p / 2;
+    const raiz = new T.Group();
+    raiz.position.set(m.x, 0, m.z);
+    raiz.rotation.y = m.frente!;
+    this.onde.add(raiz);
+    const parte = (x: number, y: number, z: number, monta: (c: Construtor) => void): T.Group => {
+      const g = new T.Group();
+      g.position.set(x, y, z);
+      const c = new Construtor();
+      monta(c);
+      c.montar(g, false);
+      raiz.add(g);
+      return g;
+    };
+    if (m.tipo === 'aparador') {
+      const g = parte(0, a - 0.2, frente, (c) => c.caixa(l - 0.2, 0.2, 0.04, COR.porta, 0, 0, 0).caixa(l - 0.3, 0.14, 0.3, COR.escura, 0, 0, 0.17, { traco: 0 }).esfera(0.03, COR.ouro, -0.3, 0, -0.04).esfera(0.03, COR.ouro, 0.3, 0, -0.04));
+      return (t) => (g.position.z = frente - t * 0.24);
+    }
+    if (m.tipo === 'geladeira') {
+      const g = parte(l / 2, a / 2, frente - 0.03, (c) => c.caixa(l, a - 0.06, 0.06, 0xd9d2be, -l / 2, 0, 0).caixa(0.04, 0.5, 0.05, 0x8b8f94, -l + 0.1, 0.1, -0.05));
+      return (t) => (g.rotation.y = -t * 1.8);
+    }
+    if (m.tipo === 'vitrine') {
+      const folhas = [-1, 1].map((d) => parte(d * (l / 2 - 0.03), 1.05, frente - 0.02, (c) => {
+        const f = l / 2 - 0.05;
+        for (const y of [-0.38, 0.38]) c.caixa(f, 0.05, 0.04, COR.ouro, (-d * f) / 2, y, 0);
+        for (const x of [0.02, f - 0.02]) c.caixa(0.04, 0.76, 0.04, COR.ouro, -d * x, 0, 0);
+      }));
+      return (t) => folhas.forEach((f, i) => (f.rotation.y = (i ? -1 : 1) * t * 1.9));
+    }
+    if (m.tipo === 'cesto') {
+      const g = parte(0, a - 0.06, p / 2 - 0.05, (c) => c.caixa(l - 0.04, 0.06, p - 0.04, 0xc9b48a, 0, 0, -p / 2 + 0.05));
+      return (t) => (g.rotation.x = t * 1.5);
+    }
+    // na adega e na arara não há o que abrir
+    return () => {};
   }
 
   /** O guichê com a figura fica iluminado e com a placa acesa. Os outros, de persiana baixa. */
@@ -275,14 +325,21 @@ export class Cenario {
     this.onde.add(this.intrusas);
   }
 
-  private pisos(c: Construtor, andar: Andar): void {
+  private pisos(partes: readonly [Construtor, Construtor], andar: Andar): void {
     for (const a of AREAS) {
       if (andarEm({ z: a.z0 }) !== andar) continue;
       const l = a.x1 - a.x0;
       const p = a.z1 - a.z0;
       const x = (a.x0 + a.x1) / 2;
       const z = (a.z0 + a.z1) / 2;
+      const c = partes[parteDe({ x, z })];
       c.caixa(l, 0.1, p, COR.teto, x, ALTURA + 0.05, z, { traco: 0 });
+      const ladrilho = LADRILHOS.get(a);
+      if (ladrilho) {
+        const n = Math.round(l), k = Math.round(p);
+        for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) c.caixa(l / n, 0.1, p / k, ladrilho[(i + j) % 2]!, a.x0 + ((i + 0.5) * l) / n, -0.05, a.z0 + ((j + 0.5) * p) / k, { traco: 0 });
+        continue;
+      }
       if (a === SAGUAO) {
         for (let i = 0; i < l; i++) for (let j = 0; j < p; j++)
           c.caixa(1, 0.1, 1, (i + j) % 2 ? 0x3a3f3c : 0xa89c80, a.x0 + i + 0.5, -0.05, a.z0 + j + 0.5, { traco: 0 });
@@ -300,13 +357,14 @@ export class Cenario {
     }
   }
 
-  private paredes(c: Construtor, andar: Andar): void {
+  private paredes(partes: readonly [Construtor, Construtor], andar: Andar): void {
     for (const p of doAndar(CAIXAS_DAS_PAREDES, andar)) {
       const l = p.x1 - p.x0;
       const d = p.z1 - p.z0;
       const x = (p.x0 + p.x1) / 2;
       const z = (p.z0 + p.z1) / 2;
       const a = p.y1 - p.y0;
+      const c = partes[parteDe({ x, z })];
       c.caixa(l, a, d, COR.parede, x, (p.y0 + p.y1) / 2, z, { traco: 0 });
       if (p.y1 === ALTURA) c.caixa(l + 0.06, 0.1, d + 0.06, COR.ouro, x, ALTURA - 0.05, z, { traco: 0.008 });
       if (p.y0 > 0) continue;
@@ -357,11 +415,87 @@ export class Cenario {
     this.escadaLivre.add(this.aviso('CORREDOR 200  ▼', 1.8, 0.26, 5.87, 2.68, 2.4, -Math.PI / 2));
     aviso('POR FAVOR,\nMANTENHA A PORTA FECHADA', 1.3, 0.5, 3.1, 1.75, 0.13, 0, '#e8e2d4');
     aviso('MANTENHA A\nPORTA FECHADA', 0.8, 0.36, -1.86, 1.75, -11, Math.PI / 2, '#e8e2d4');
-    // porta de entregas, no fundo do corredor
-    c.caixa(1.1, 2.2, 0.08, COR.ouro, -0.75, 1.1, -13.88).caixa(0.96, 2.1, 0.12, 0x4d5a5c, -0.75, 1.05, -13.86);
-    c.caixa(0.8, 0.12, 0.08, COR.ouro, -0.75, 1, -13.8).caixa(0.8, 0.4, 0.13, 0x39464a, -0.75, 0.3, -13.86, { traco: 0.008 });
+    aviso('RESTAURANTE', 1.7, 0.26, -5.87, 2.66, 7.1, Math.PI / 2);
+    aviso('SERVIÇO', 1.1, 0.22, -1.87, 2.45, -13.6, Math.PI / 2);
+    aviso('MANTENHA A\nPORTA FECHADA', 0.8, 0.36, 0, 1.75, -27.07, 0, '#e8e2d4');
+    this.interdicao.add(this.aviso('INTERDITADO', 0.9, 0.24, 0, 0.66, -12.36, 0, '#e8e2d4'), this.aviso('INTERDITADO', 0.9, 0.24, -5.66, 0.66, 7.1, Math.PI / 2, '#e8e2d4'));
     this.placa(0, 2.8, 8.9, Math.PI);
-    this.placa(-0.75, 2.42, -13.86, 0);
+  }
+
+  /** Uma saída embutida na parede, com a placa em cima. `giro`: para onde ela olha. */
+  private portaDeSaida(c: Construtor, x: number, z: number, giro: number, cor: number, vidro = false): void {
+    c.em(x, z, giro, (d) => {
+      d.caixa(1.1, 2.2, 0.08, COR.ouro, 0, 1.1, -0.12).caixa(0.96, 2.1, 0.12, cor, 0, 1.05, -0.14).caixa(0.8, 0.12, 0.08, COR.ouro, 0, 1, -0.21);
+      if (vidro) for (const l of [-0.24, 0.24]) d.caixa(0.38, 0.85, 0.13, 0x9fc4d8, l, 1.55, -0.145, { traco: 0.008, luminoso: true });
+    });
+    this.placa(x - Math.sin(giro) * 0.14, 2.42, z - Math.cos(giro) * 0.14, giro + Math.PI);
+  }
+  /** Moldura de uma passagem sem porta. `giro` 0: atravessa-se ao longo de z. */
+  private moldura(c: Construtor, x: number, z: number, giro: number, largura: number, altura: number): void {
+    c.em(x, z, giro, (d) => {
+      for (const l of [-1, 1]) d.caixa(0.1, altura, ESPESSURA + 0.1, COR.ouro, l * (largura / 2 + 0.03), altura / 2, 0);
+      d.caixa(largura + 0.16, 0.1, ESPESSURA + 0.1, COR.ouro, 0, altura + 0.03, 0);
+    });
+  }
+  /** Restaurante, Cozinha e passagem de serviço. */
+  private servico(c: Construtor): void {
+    this.escada(c, -14.1, -6, Math.PI / 2, -1);
+    for (const [x, z, giro, l, a] of [[-6, 7.1, Math.PI / 2, 1.8, 2.4], [-11, 0, 0, 1.4, 2.25], [-8.2, -9, 0, 1.6, 2.25], [-2, -13.6, Math.PI / 2, 1.6, 2.25]] as const) this.moldura(c, x, z, giro, l, a);
+    this.aviso('COZINHA', 1.2, 0.24, -11, 2.5, 0.13, 0);
+    this.aviso('RESTAURANTE', 1.4, 0.24, -11, 2.5, -0.13, Math.PI);
+    this.aviso('SAGUÃO', 1.2, 0.24, -6.13, 2.66, 7.1, -Math.PI / 2);
+    this.aviso('CORREDOR 100', 1.4, 0.22, -2.13, 2.45, -13.6, -Math.PI / 2);
+    this.escadaLivre.add(this.aviso('LAVANDERIA  ▼', 1.6, 0.26, -13.87, 2.68, -6, Math.PI / 2));
+    this.portaDeSaida(c, -14, -2, -Math.PI / 2, 0x4d5a5c);
+    c.caixa(8.4, 0.012, 1.8, COR.tapete, -11.6, 0.006, 5.3, { traco: 0 });
+    // lustres baixos sobre as mesas
+    for (const x of [-9, -12.2, -15.4]) for (const z of [3, 7.6]) c.cilindro(0.015, 0.015, 0.6, COR.ouro, x, 2.7, z).cilindro(0.1, 0.3, 0.2, 0xffe0a8, x, 2.32, z, { luminoso: true });
+    for (const [x, z] of [[-9, 3], [-12.2, 7.6], [-15.4, 3], [-9, 7.6], [-15.4, 7.6]] as const) this.lampadas.push({ x, y: 2.1, z, area: RESTAURANTE.id, forca: 6 });
+    // coifa, panelas penduradas sobre a bancada e tubos de luz
+    c.caixa(0.8, 0.5, 1.9, 0x8b8f94, -7.5, 2.1, -2).caixa(0.4, 0.7, 0.6, 0x8b8f94, -7.35, 2.65, -2);
+    c.caixa(0.05, 0.05, 2.6, 0x8b8f94, -10.2, 2.25, -4.4);
+    for (let i = 0; i < 6; i++) c.cilindro(0.13, 0.1, 0.12, i % 2 ? 0xa8683c : 0x6a7074, -10.2, 1.98, -5.5 + i * 0.44).caixa(0.02, 0.16, 0.02, 0x8b8f94, -10.2, 2.14, -5.5 + i * 0.44, { traco: 0 });
+    for (const z of [-1.8, -7]) { c.caixa(1.5, 0.08, 0.2, 0xf2f6e8, -11, ALTURA - 0.06, z, { luminoso: true }); this.lampadas.push({ x: -11, y: 2.6, z, area: COZINHA.id, forca: 8 }); }
+    for (const [x, z, area] of [[-8.2, -12.2, 'passagem-oeste'], [-4.5, -13.6, 'passagem']] as const) { c.cilindro(0.16, 0.1, 0.14, 0xffe8c0, x, ALTURA - 0.08, z, { luminoso: true }); this.lampadas.push({ x, y: 2.5, z, area, forca: 5 }); }
+  }
+  /** Salão de baile, onde a festa acabou há um minuto, e Lavanderia, com as máquinas ligadas. */
+  private baile(c: Construtor): void {
+    this.escada(c, -17, -76.7, Math.PI, 1);
+    this.moldura(c, 0, -76.8, 0, 2.4, 2.6);
+    this.moldura(c, -10, -82, Math.PI / 2, 1.6, 2.25);
+    this.aviso('LAVANDERIA', 1.3, 0.24, -9.87, 2.5, -82, Math.PI / 2);
+    this.aviso('SALÃO DE BAILE', 1.6, 0.24, -10.13, 2.5, -82, -Math.PI / 2);
+    this.aviso('CORREDOR 200', 1.6, 0.24, 0, 2.78, -76.93, Math.PI);
+    this.aviso('COZINHA  ▲', 1.4, 0.26, -17, 2.68, -76.93, Math.PI);
+    this.portaDeSaida(c, -21, -85, -Math.PI / 2, 0x7a6a2f);
+    this.portaDeSaida(c, -3.5, -90, Math.PI, 0x3a5a6a, true);
+    // janelas altas dos lados da varanda, com cortinas
+    for (const x of [-6.6, -0.4]) {
+      c.caixa(1.3, 2.1, 0.06, 0x7f9fc0, x, 1.65, -89.88, { luminoso: true }).caixa(0.05, 2.1, 0.08, COR.ouro, x, 1.65, -89.86).caixa(1.3, 0.05, 0.08, COR.ouro, x, 1.9, -89.86);
+      for (const d of [-1, 1]) c.caixa(0.35, 2.5, 0.12, 0x7a2b30, x + d * 0.78, 1.55, -89.82);
+      c.caixa(2.1, 0.22, 0.16, 0x7a2b30, x, 2.78, -89.8);
+    }
+    // pista encerada, com friso, e confetes que ninguém varreu
+    const pista = { x: -3.5, z: -83.3 };
+    for (const d of [-1, 1]) c.caixa(7.4, 0.012, 0.08, COR.ouro, pista.x, 0.006, pista.z + d * 3.1, { traco: 0 }).caixa(0.08, 0.012, 6.2, COR.ouro, pista.x + d * 3.7, 0.006, pista.z, { traco: 0 });
+    for (let i = 0; i < 70; i++) c.caixa(0.06, 0.01, 0.04, [0xd8b25a, 0xa84a52, 0x5a8aa0, 0xe8e2d4][i % 4]!, -9.4 + ((i * 7.31) % 11.8), 0.008, -89.4 + ((i * 4.77) % 11.6), { giro: [0, i, 0], traco: 0 });
+    // tapeçarias
+    for (const [x, z, giro, cor] of [[2.88, -86, Math.PI / 2, 0x6a2a3a], [-9.88, -87, -Math.PI / 2, 0x2a4a5a]] as const) c.em(x, z, giro, (d) => {
+      d.caixa(1.1, 1.7, 0.04, cor, 0, 1.75, 0).caixa(0.9, 1.5, 0.02, COR.ouro, 0, 1.75, -0.03, { traco: 0 }).caixa(0.8, 1.4, 0.02, cor, 0, 1.75, -0.045, { traco: 0 }).caixa(0.4, 0.4, 0.02, COR.ouro, 0, 1.8, -0.06, { giro: [0, 0, Math.PI / 4], traco: 0 }).cilindro(0.03, 0.03, 1.3, COR.ouro, 0, 2.62, 0, { giro: [0, 0, Math.PI / 2] });
+    });
+    // dois lustres grandes
+    for (const x of [-5.4, -1.6]) {
+      c.cilindro(0.02, 0.02, 0.4, COR.ouro, x, 2.8, pista.z).cilindro(0.65, 0.45, 0.08, COR.ouro, x, 2.58, pista.z).cilindro(0.35, 0.15, 0.1, COR.ouro, x, 2.46, pista.z);
+      for (let i = 0; i < 10; i++) { const g = (i * Math.PI) / 5; c.esfera(0.06, 0xf4fff0, x + Math.cos(g) * 0.58, 2.68, pista.z + Math.sin(g) * 0.58, { luminoso: true }); }
+      this.lampadas.push({ x, y: 2.3, z: pista.z, area: SALAO.id, forca: 11 });
+    }
+    for (const [x, z] of [[-8.6, -78.2], [1.6, -78.6], [-8.4, -87], [1.4, -88.8]] as const) { c.cilindro(0.14, 0.09, 0.12, 0xe8fff0, x, ALTURA - 0.07, z, { luminoso: true }); this.lampadas.push({ x, y: 2.5, z, area: SALAO.id, forca: 6 }); }
+    // Lavanderia: canos, varal com lençóis e tubos de luz
+    for (const z of [-87.7, -87.4]) c.cilindro(0.06, 0.06, 10.6, 0x8b8f94, -15.5, z < -87.5 ? 2.5 : 2.2, z, { giro: [0, 0, Math.PI / 2] });
+    for (const x of [-19.8, -18, -16.2]) c.cilindro(0.05, 0.05, 1.2, 0x8b8f94, x, 1.7, -87.7);
+    c.cilindro(0.012, 0.012, 6.4, 0x1a1412, -16.5, 2.55, -80, { giro: [0, 0, Math.PI / 2], traco: 0 });
+    for (let i = 0; i < 4; i++) c.caixa(1.2, 0.62, 0.03, i % 2 ? 0xd8dcd0 : COR.creme, -18.9 + i * 1.6, 2.26, -80, { giro: [0.04, 0, 0] });
+    for (const [x, z] of [[-18, -84.8], [-13, -84.8], [-18, -79], [-13, -79.4]] as const) { c.caixa(1.5, 0.08, 0.2, 0xe4fff0, x, ALTURA - 0.06, z, { luminoso: true }); this.lampadas.push({ x, y: 2.6, z, area: LAVANDERIA.id, forca: 7 }); }
   }
 
   private aviso(texto: string, l: number, a: number, x: number, y: number, z: number, giro: number, fundo?: string): T.Mesh {
@@ -407,8 +541,8 @@ export class Cenario {
     this.aviso('SAGUÃO  ▲', 1.4, 0.26, 0, 2.68, -56.13, Math.PI);
     this.aviso('CORREDOR 200', 1.7, 0.24, 0, 2.77, -59.88, 0);
     // escada de incêndio
-    c.caixa(1.1, 2.2, 0.08, COR.ouro, 1.5, 1.1, -76.68).caixa(0.96, 2.1, 0.12, 0x7a2f2a, 1.5, 1.05, -76.66).caixa(0.8, 0.12, 0.08, COR.ouro, 1.5, 1, -76.59);
-    this.placa(1.5, 2.42, -76.66, 0);
+    this.portaDeSaida(c, 4.6, -76.8, Math.PI, 0x7a2f2a);
+    this.aviso('SALÃO DE BAILE', 1.7, 0.24, 0, 2.78, -76.67, 0);
     this.aviso('POR FAVOR,\nMANTENHA A PORTA FECHADA', 1.3, 0.5, 0, 1.75, -62.67, 0, '#e8e2d4');
     // sempre o mesmo quadro, nos mesmos lugares
     const quadro = (x: number, z: number, nx: number, nz: number) => {
@@ -447,14 +581,37 @@ export class Cenario {
       this.lampadas.push({ x: x - lado * 0.5, y: 2.15, z, area, forca: 6 });
     };
     for (const lado of [-1, 1]) {
-      for (const z of [-2, -7, -12]) if (lado < 0 || z !== -7) uma(lado * 1.9, z, lado, CORREDOR.id);
+      for (const z of [-2, -7, -12, -20.2, -26]) if (lado < 0 || z !== -7) uma(lado * 1.9, z, lado, CORREDOR.id);
       uma(lado * 5.9, 8.8, lado, SAGUAO.id);
     }
   }
 
   private movel(c: Construtor, m: Movel): void {
     const { x, z, largura: l, profundidade: p, altura: a, lado } = m;
+    if (m.frente !== undefined && m.tipo !== 'armario') { c.em(x, z, m.frente, (d) => this.movelVirado(d, m)); return; }
     switch (m.tipo) {
+      case 'mesaPosta':
+        c.cilindro(0.52, 0.52, 0.04, COR.creme, x, a - 0.04, z).cilindro(0.53, 0.46, 0.4, 0xd8cfba, x, a - 0.25, z, { traco: 0.008 }).cilindro(0.06, 0.2, 0.5, COR.escura, x, 0.25, z);
+        for (const d of [-1, 1]) {
+          c.cilindro(0.13, 0.1, 0.02, 0xf4efe0, x, a - 0.005, z + d * 0.3, { traco: 0.006 }).caixa(0.02, 0.01, 0.18, COR.ouro, x + 0.18, a - 0.01, z + d * 0.3, { traco: 0 }).cilindro(0.035, 0.02, 0.12, 0x9fc4c8, x - 0.18, a + 0.04, z + d * 0.22, { traco: 0.006 });
+          // cadeiras
+          c.caixa(0.42, 0.06, 0.36, 0x7a2b30, x, 0.45, z + d * 0.78).caixa(0.42, 0.5, 0.05, COR.madeira, x, 0.72, z + d * 0.96);
+          for (const e of [-1, 1]) c.caixa(0.04, 0.44, 0.3, COR.madeira, x + e * 0.17, 0.22, z + d * 0.78, { traco: 0.006 });
+        }
+        c.cilindro(0.02, 0.05, 0.16, COR.ouro, x, a + 0.06, z).cilindro(0.015, 0.015, 0.1, 0xffefcf, x, a + 0.18, z, { luminoso: true });
+        break;
+      case 'bancada':
+        c.caixa(l - 0.08, a - 0.1, p - 0.08, 0x4d5a5c, x, (a - 0.1) / 2, z).caixa(l, 0.08, p, m.z < -40 ? 0xb8c4b8 : 0x9a7a50, x, a - 0.04, z);
+        if (m.z < -40) for (let i = 0; i < 4; i++) c.caixa(0.5, 0.05 + (i % 3) * 0.05, 0.4, i % 2 ? COR.creme : 0x8fa8b0, x - 1.15 + i * 0.75, a + 0.05, z, { giro: [0, i * 0.2, 0] });
+        else c.caixa(0.36, 0.03, 0.5, 0x5a3a2a, x, a + 0.02, z - 0.6).cilindro(0.16, 0.12, 0.12, 0xd8cfba, x, a + 0.06, z + 0.2).esfera(0.06, 0xa84a32, x, a + 0.13, z + 0.2).caixa(0.03, 0.02, 0.3, 0xc8ccd0, x + 0.1, a + 0.045, z - 0.6, { giro: [0, 0.4, 0], traco: 0.006 });
+        break;
+      case 'piano':
+        c.caixa(l, 0.34, p, 0x14100e, x, 0.8, z).caixa(l, 0.04, p, 0x241a16, x - 0.08, 1.35, z, { giro: [0, 0, 0.7] });
+        for (const [dx, dz] of [[-1, -1], [-1, 1], [1, 0]] as const) c.cilindro(0.06, 0.04, 0.64, 0x14100e, x + dx * (l / 2 - 0.15), 0.32, z + dz * (p / 2 - 0.2));
+        c.caixa(0.22, 0.04, p - 0.2, COR.creme, x + l / 2 + 0.04, 0.86, z, { traco: 0.008 });
+        for (let i = 0; i < 12; i++) c.caixa(0.12, 0.03, 0.05, 0x0a0807, x + l / 2, 0.89, z - p / 2 + 0.2 + i * 0.11, { traco: 0 });
+        break;
+
       case 'balcao':
         c.caixa(l, a - 0.08, p, COR.madeira, x, (a - 0.08) / 2, z).caixa(l + 0.14, 0.08, p + 0.14, COR.escura, x, a - 0.04, z);
         for (let i = 0; i < 4; i++) c.caixa(0.03, 0.7, 0.75, COR.painel, x + l / 2 + 0.01, 0.52, z - p / 2 + 0.5 + i * 1, { traco: 0.008 });
@@ -498,6 +655,11 @@ export class Cenario {
         c.caixa(l, 0.06, p, COR.escura, x, a - 0.03, z).caixa(l * 0.5, a - 0.06, p * 0.5, COR.ouro, x, (a - 0.06) / 2, z).caixa(0.3, 0.02, 0.22, COR.creme, x, a + 0.01, z + 0.2, { giro: [0, 0.4, 0] });
         break;
       case 'corda':
+        if (l > p) {
+          for (const d of [-1, 1]) c.cilindro(0.03, 0.03, a, COR.ouro, x + d * (l / 2 - 0.05), a / 2, z).cilindro(0.12, 0.14, 0.05, COR.ouro, x + d * (l / 2 - 0.05), 0.03, z).esfera(0.05, COR.ouro, x + d * (l / 2 - 0.05), a, z);
+          c.caixa(l - 0.1, 0.05, 0.05, 0x9a2a2a, x, a - 0.1, z);
+          break;
+        }
         for (const d of [-1, 1]) c.cilindro(0.03, 0.03, a, COR.ouro, x, a / 2, z + d * (p / 2 - 0.05)).cilindro(0.12, 0.14, 0.05, COR.ouro, x, 0.03, z + d * (p / 2 - 0.05)).esfera(0.05, COR.ouro, x, a, z + d * (p / 2 - 0.05));
         c.caixa(0.05, 0.05, p - 0.1, 0x9a2a2a, x, a - 0.1, z);
         break;
@@ -521,6 +683,59 @@ export class Cenario {
       case 'vaso':
         c.cilindro(0.2, 0.13, 0.5, 0x3f6a8a, x, 0.25, z);
         for (let i = 0; i < 6; i++) c.caixa(0.06, 0.75, 0.02, 0x3f6a3a, x + Math.cos(i) * 0.1, 0.8, z + Math.sin(i) * 0.1, { giro: [Math.sin(i) * 0.5, i, -Math.cos(i) * 0.5], traco: 0.008 });
+        break;
+    }
+  }
+
+  /** Móveis da etapa 5C, com a frente para -z. */
+  private movelVirado(c: Construtor, m: Movel): void {
+    const [l, p] = medidas(m), a = m.altura, frente = -p / 2;
+    switch (m.tipo) {
+      case 'aparador':
+        c.caixa(l, a - 0.06, p, COR.madeira, 0, (a - 0.06) / 2, 0).caixa(l + 0.08, 0.06, p + 0.06, COR.creme, 0, a - 0.03, 0);
+        for (const d of [-1, 1]) c.caixa(l / 2 - 0.12, 0.5, 0.03, COR.painel, (d * l) / 4, 0.35, frente - 0.01, { traco: 0.008 });
+        for (let i = 0; i < 4; i++) c.cilindro(0.11, 0.08, 0.03, COR.creme, -l / 2 + 0.25, a + 0.02 + i * 0.03, 0.05, { traco: 0.006 });
+        c.cilindro(0.05, 0.1, 0.18, COR.ouro, 0, a + 0.09, 0.04).cilindro(0.02, 0.06, 0.3, COR.ouro, l / 2 - 0.25, a + 0.15, 0.05).cilindro(0.02, 0.02, 0.14, 0xffefcf, l / 2 - 0.25, a + 0.36, 0.05, { luminoso: true });
+        break;
+      case 'adega':
+        c.caixa(l, a, 0.05, COR.escura, 0, a / 2, p / 2 - 0.03).caixa(l + 0.06, 0.08, p + 0.04, COR.escura, 0, a, 0).caixa(l, 0.1, p, COR.escura, 0, 0.05, 0);
+        for (const d of [-1, 1]) c.caixa(0.06, a, p, COR.madeira, d * (l / 2 - 0.03), a / 2, 0);
+        for (let j = 0; j < 5; j++) {
+          c.caixa(l - 0.1, 0.03, p - 0.04, COR.madeira, 0, 0.3 + j * 0.36, 0, { traco: 0.006 });
+          for (let i = 0; i < 6; i++) if ((i * 5 + j * 3) % 7) c.cilindro(0.05, 0.05, 0.34, [0x2f4a35, 0x4a1c22, 0x2a3040][(i + j) % 3]!, -l / 2 + 0.2 + i * 0.2, 0.37 + j * 0.36, 0.02, { giro: [Math.PI / 2, 0, 0], traco: 0.006 }).cilindro(0.02, 0.02, 0.1, COR.ouro, -l / 2 + 0.2 + i * 0.2, 0.37 + j * 0.36, -0.2, { giro: [Math.PI / 2, 0, 0], traco: 0 });
+        }
+        break;
+      case 'geladeira':
+        c.caixa(l, a, p, 0xc9c2ae, 0, a / 2, 0).caixa(l - 0.1, a - 0.14, 0.02, 0xe4eeee, 0, a / 2, frente - 0.002, { traco: 0 });
+        for (const y of [0.55, 1, 1.4]) c.caixa(l - 0.1, 0.03, 0.03, 0x8b8f94, 0, y, frente - 0.006, { traco: 0 });
+        break;
+      case 'fogao':
+        c.caixa(l, a, p, 0x3a3f42, 0, a / 2, 0).caixa(l + 0.04, 0.05, p + 0.04, 0x8b8f94, 0, a, 0);
+        for (const x of [-0.6, -0.1, 0.45]) c.cilindro(0.15, 0.15, 0.03, 0x15120f, x, a + 0.03, 0);
+        for (const x of [-0.45, 0.45]) c.caixa(0.7, 0.45, 0.03, 0x24282a, x, 0.45, frente - 0.01, { traco: 0.008 }).caixa(0.6, 0.04, 0.04, 0x8b8f94, x, 0.72, frente - 0.04);
+        // a comida ainda está morna
+        c.cilindro(0.17, 0.15, 0.24, 0xa8683c, -0.6, a + 0.16, 0).cilindro(0.16, 0.16, 0.02, 0xd8a050, -0.6, a + 0.28, 0, { traco: 0 }).cilindro(0.18, 0.12, 0.07, 0x24282a, 0.45, a + 0.07, 0);
+        break;
+      case 'lavadora':
+        c.caixa(l, a, p, 0xb9bfb4, 0, a / 2, 0).caixa(l - 0.08, 0.14, 0.02, 0x5b6a72, 0, a - 0.12, frente - 0.01, { traco: 0.006 });
+        c.cilindro(0.29, 0.29, 0.05, 0x8b8f94, 0, 0.48, frente - 0.02, { giro: [Math.PI / 2, 0, 0] }).cilindro(0.22, 0.22, 0.07, 0x3f7f8f, 0, 0.48, frente - 0.02, { giro: [Math.PI / 2, 0, 0], traco: 0, luminoso: true });
+        c.esfera(0.025, 0xffd050, 0.3, a - 0.12, frente - 0.03, { luminoso: true });
+        break;
+      case 'vitrine':
+        c.caixa(l, 0.6, p, COR.madeira, 0, 0.3, 0).caixa(l, 0.06, p, COR.ouro, 0, 0.63, 0).caixa(l, 0.06, p, COR.ouro, 0, a - 0.03, 0).caixa(l - 0.06, a - 0.7, 0.03, 0x23383a, 0, 1.05, p / 2 - 0.03, { traco: 0 });
+        for (const x of [-1, 1]) for (const z of [-1, 1]) c.caixa(0.04, a - 0.66, 0.04, COR.ouro, x * (l / 2 - 0.02), 1.05, z * (p / 2 - 0.02));
+        c.caixa(l - 0.1, 0.02, p - 0.1, 0x8fb0b0, 0, 1.05, 0, { traco: 0 }).caixa(l - 0.14, 0.02, 0.05, 0xf4fff0, 0, a - 0.08, 0.1, { luminoso: true, traco: 0 });
+        c.capsula(0.05, 0.14, COR.ouro, -0.35, 0.78, 0.02).esfera(0.05, COR.ouro, -0.35, 0.93, 0.02).cilindro(0.09, 0.05, 0.14, 0x5f8fa0, 0.05, 0.74, 0.04).capsula(0.05, 0.12, 0xe8e2d4, 0.35, 1.18, 0.02).cilindro(0.1, 0.1, 0.03, COR.ouro, -0.1, 1.17, 0.06, { giro: [Math.PI / 2, 0, 0] });
+        break;
+      case 'cesto':
+        c.caixa(l, a - 0.1, p, 0xb09a6c, 0, (a - 0.1) / 2 + 0.04, 0);
+        for (const y of [0.2, 0.4, 0.6]) c.caixa(l + 0.03, 0.04, p + 0.03, 0x7a6640, 0, y, 0, { traco: 0 });
+        c.caixa(l - 0.12, 0.05, p - 0.12, COR.creme, 0, a - 0.1, 0, { traco: 0 });
+        break;
+      case 'arara':
+        for (const d of [-1, 1]) c.cilindro(0.025, 0.025, a, 0x8b8f94, d * (l / 2 - 0.05), a / 2, 0).caixa(0.06, 0.06, p, 0x8b8f94, d * (l / 2 - 0.05), 0.05, 0);
+        c.cilindro(0.02, 0.02, l - 0.1, 0x8b8f94, 0, a - 0.04, 0, { giro: [0, 0, Math.PI / 2] });
+        for (let i = 0; i < 7; i++) c.caixa(0.09, 0.95, 0.42, [0x8a2630, COR.creme, 0x24303a][i % 3]!, -l / 2 + 0.22 + i * 0.19, a - 0.62, 0, { traco: 0.008 }).caixa(0.03, 0.08, 0.03, 0x8b8f94, -l / 2 + 0.22 + i * 0.19, a - 0.1, 0, { traco: 0 });
         break;
     }
   }

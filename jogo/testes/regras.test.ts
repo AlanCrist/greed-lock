@@ -52,9 +52,9 @@ describe('movimento', () => {
 });
 
 describe('mapa', () => {
-  it('tem o Saguão, 4 quartos na entrada e 10 no Corredor 200, numerados', () => {
-    expect(QUARTOS.map((q) => q.numero).sort()).toEqual([101, 102, 103, 104, ...Array.from({ length: 10 }, (_, i) => 201 + i)]);
-    expect(AREAS).toHaveLength(2 + 5 + 14);
+  it('tem 8 quartos na entrada e 10 no Corredor 200, numerados, e as áreas comuns do mapa', () => {
+    expect(QUARTOS.map((q) => q.numero).sort()).toEqual([...Array.from({ length: 8 }, (_, i) => 101 + i), ...Array.from({ length: 10 }, (_, i) => 201 + i)]);
+    expect(AREAS).toHaveLength(6 + 5 + 2 + 18);
     expect(areaEm(INICIO)?.id).toBe('saguao');
   });
   it('dá para chegar a todos os quartos com as portas abertas, e a nenhum com elas fechadas', () => {
@@ -67,7 +67,7 @@ describe('mapa', () => {
         const [i, j] = fila.pop()! as [number, number];
         const k = `${i},${j}`;
         const p = { x: i * L, z: j * L };
-        if (vistos.has(k) || Math.abs(p.x) > 15 || p.z > 18 || p.z < -90) continue;
+        if (vistos.has(k) || Math.abs(p.x) > 25 || p.z > 18 || p.z < -95) continue;
         if (solidos.some((s) => s.y0 < 1.8 && p.x > s.x0 - 0.28 && p.x < s.x1 + 0.28 && p.z > s.z0 - 0.28 && p.z < s.z1 + 0.28)) continue;
         vistos.add(k);
         areas.add(areaEm(p)?.id ?? 'fora');

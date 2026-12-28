@@ -27,10 +27,14 @@ function expedicao(s: number, andares: (1 | 2)[] = [1, 2]) {
 const chaves = (rs: ReturnType<typeof novosRecipientes>, n: 'A' | 'S') => rs.flatMap((r) => r.grade.pilhas).filter((p) => p.item === ITEM_CHAVE[n]).length;
 
 describe('quartos trancados', () => {
-  it('um de chave A na entrada, dois de chave S no Corredor 200, nunca o de um Hóspede', () => {
+  it('dois de chave A na entrada, um só na primeira expedição, e dois de chave S no Corredor 200, nunca o de um Hóspede', () => {
     for (let s = 0; s < 60; s++) {
       const { es, trancados } = expedicao(s);
-      expect(es.filter((e) => e.tranca === 'A').map((e) => andarEm(e.quarto.porta))).toEqual([1]);
+      expect(es.filter((e) => e.tranca === 'A').map((e) => andarEm(e.quarto.porta))).toEqual([1, 1]);
+      const comeco = novosQuartos();
+      trancarQuartos(comeco, sorteio(s), [], true);
+      expect(comeco.filter((e) => e.tranca === 'A' && e.quarto.numero < 105)).toHaveLength(1);
+      expect(comeco.filter((e) => e.tranca === 'A')).toHaveLength(1);
       expect(es.filter((e) => e.tranca === 'S').map((e) => andarEm(e.quarto.porta))).toEqual([2, 2]);
       expect(trancados).not.toContain(203);
       expect(trancados).not.toContain(208);
@@ -48,8 +52,8 @@ describe('quartos trancados', () => {
       a += chaves(rs, 'A') / N;
       s2 += chaves(rs, 'S') / N;
     }
-    expect(a).toBeGreaterThan(0.72); expect(a).toBeLessThan(0.92);
-    expect(s2).toBeGreaterThan(0.65); expect(s2).toBeLessThan(0.95);
+    expect(a).toBeGreaterThan(1.5); expect(a).toBeLessThan(1.85);
+    expect(s2).toBeGreaterThan(0.9); expect(s2).toBeLessThan(1.3);
   });
   it('com a escada interditada, só há chave do que se pode abrir', () => {
     for (let s = 0; s < 80; s++) expect(chaves(expedicao(s, [1]).rs, 'S')).toBe(0);

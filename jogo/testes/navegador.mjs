@@ -62,7 +62,7 @@ try {
   const segura = async (tecla, ms) => { await p.keyboard.down(tecla); await espera(ms); await p.keyboard.up(tecla); };
 
   // longe e parado, para não atrapalhar os roteiros que não são sobre ele
-  const semInimigo = () => p.evaluate(() => { for (const i of greedlock.jogo.inimigos) Object.assign(i, { situacao: 'morto', z: -200, tempo: -1e9 }); });
+  const semInimigo = () => p.evaluate(() => { for (const i of greedlock.jogo.inimigos) Object.assign(i, { situacao: 'morto', z: -200, tempo: -1e9 }); greedlock.jogo.mudarDeAndar(); });
 
   if (roda('roteiro')) {
   await semInimigo();
@@ -322,7 +322,7 @@ try {
     confere('pegar de volta some com o monte', (await estado()).chao.length === 0);
 
     await poe(-3.7, 4, Math.PI / 2 ); await tecla('KeyE'); await espera(700); await foto('25-balcao'); await tecla('KeyE');
-    await poe(-3.9, 7.7, 2 ); await tecla('KeyE'); await espera(700); await foto('26-carrinho'); await tecla('KeyE');
+    await poe(-3.9, 8.7, 2 ); await tecla('KeyE'); await espera(700); await foto('26-carrinho'); await tecla('KeyE');
     await poe(0, -5, 0); await p.keyboard.press('KeyM'); await espera(300); await foto('27-mapa'); await p.keyboard.press('KeyM');
   }
 
@@ -398,7 +398,7 @@ try {
     confere('E sai', await quando(() => !greedlock.jogo.escondido));
 
     // armários de serviço: um toque basta
-    for (const [n, x, z, g] of [['54-armario-corredor', 0.6, -7, -Math.PI / 2], ['55-armario-saguao', -3.3, 1.4, 0], ['56-armario-fundo', 0.9, -12.6, 0]]) {
+    for (const [n, x, z, g] of [['54-armario-corredor', 0.6, -7, -Math.PI / 2], ['55-armario-saguao', -3.3, 1.4, 0], ['56-armario-fundo', 0.9, -25.8, 0]]) {
       await cena({ corpo: { x, z }, giro: g, dele: { situacao: 'morto', z: -60 } }); await espera(600); await foto(n);
       await p.keyboard.press('KeyE');
       confere(`esconde-se no armário (${n.slice(11)})`, await quando(() => greedlock.jogo.escondido?.tipo === 'armario')); await espera(250);
@@ -502,7 +502,7 @@ try {
     await vai(c.x + dx, c.z + dz, Math.atan2(dx, dz));
     await le(async () => { const { CATALOGO } = await import('/src/regras/itens.ts'); const { guardar } = await import('/src/regras/mochila.ts'); const m = greedlock.jogo.jogador.mochila; for (const n of ['S', 'A', 'B', 'C']) guardar(m, { item: CATALOGO.find((i) => i.nivel === n && i.largura * i.altura === 1), n: 2 }); });
     await espera(900); await foto('65-figura');
-    confere('só os guichês das figuras estão abertos, um por andar', c.guiche.slice(0, 3).filter(Boolean).length === 1 && c.guiche.slice(3).filter(Boolean).length === 1);
+    confere('só os guichês das figuras estão abertos, um por andar', c.guiche.slice(0, 4).filter(Boolean).length === 1 && c.guiche.slice(4).filter(Boolean).length === 1);
     confere('convite para vender', (await texto('#acao')).includes('Vender'));
     await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto?.tipo === 'comprador');
     confere('o curativo ela não compra', await le(() => { const j = greedlock.jogo; j.tirarDaMochila(j.jogador.mochila.pilhas.find((q) => q.item.uso)); return j.aberto.grade.pilhas.length === 0; }));
@@ -552,12 +552,12 @@ try {
 
     // fechar duas vezes conta como morte, e a garagem não perde nada
     await vai(0, 3.1, Math.PI); await espera(400); await segurar(() => greedlock.jogo.nome === 'hotel');
-    await semInimigo(); await le(() => { greedlock.jogo.saidas.falta = 25.5; });
+    await semInimigo(); await le(() => { greedlock.jogo.saidas[1].falta = 25.5; });
     confere('a saída avisa antes de mudar', await quando(() => document.querySelector('#regra').textContent.includes('A saída vai mudar'))); await foto('74-saida-avisa');
-    await le(() => { greedlock.jogo.saidas.falta = 0.1; });
+    await le(() => { greedlock.jogo.saidas[1].falta = 0.1; });
     confere('e muda', await quando(() => document.querySelector('#regra').textContent.includes('Saída aberta')) && await le(() => !!document.querySelector('#regra.saida i')));
     await espera(300); await foto('76-saida-mudou');
-    await le(() => { greedlock.jogo.saidas.ativa = 1; }); await vai(-0.5, -11.5, 0); await espera(900); await foto('75-entregas');
+    await le(() => { greedlock.jogo.saidas[1].ativa = 1; }); await vai(-12.2, -2.2, Math.PI / 2); await espera(900); await foto('75-entregas');
     await p.reload({ waitUntil: 'load' }); await entra(); await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.greedlock');
     confere('a segunda vez conta como morte', (await texto('#convite')).includes('ficou com tudo') && await le(() => greedlock.jogo.nome === 'garagem' && greedlock.casa.contas.mortes === 1 && greedlock.jogo.jogador.mochila.largura === 6));
     confere('o que estava na garagem continua', await le(() => greedlock.casa.dinheiro === 10700 && greedlock.casa.nivel === 1 && greedlock.casa.deposito.grade.pilhas.length > 1));
@@ -589,10 +589,10 @@ try {
     await vai(3, 2.4, -Math.PI / 2); await foto('81-escada-livre');
     await vai(5.2, 2.4, -Math.PI / 2); confere('convite para descer', (await texto('#acao')).includes('descer ao Corredor 200')); await foto('82-descer');
     confere('segurar E desce', await segurar(() => greedlock.jogo.andar === 2)); await espera(1200);
-    confere('lá embaixo, diz onde é a saída', (await texto('#regra')).includes('escada de incêndio')); await foto('83-patamar');
+    confere('lá embaixo, diz onde é a saída', await le(async (t) => { const { SAIDAS } = await import('/src/regras/saidas.ts'); return t.includes(SAIDAS[greedlock.jogo.saidas[2].ativa].nome); }, await texto('#regra')), await texto('#regra')); await foto('83-patamar');
     await vai(0, -61.2, 0.9); await foto('84-corredor-sul');
     await vai(-6.5, -61.5, 0); await foto('85-corredor-oeste');
-    await vai(0.4, -75.2, 0); confere('convite para sair pela escada de incêndio', (await texto('#acao')).includes('sair')); await foto('86-incendio');
+    await le(() => { greedlock.jogo.saidas[2].ativa = 2; }); await vai(4.6, -75.3, 0); confere('convite para sair pela escada de incêndio', (await texto('#acao')).includes('sair')); await foto('86-incendio');
     const casa = await le(() => greedlock.jogo.inimigos[2].casa);
     const q = await le((n) => { const { quarto: q } = greedlock.jogo.quartos.find((o) => o.quarto.numero === n); return { x: q.porta.x, z: q.porta.z, lado: q.lado }; }, casa);
     await vai(q.x - q.lado * 1.7, q.z - 0.9, Math.atan2(-q.lado * 1.4, -1.6) + 0.25, -0.35); await foto('87-sapatos');
@@ -615,7 +615,7 @@ try {
     confere('na entrada, o hotel arruma o quarto fechado', await quando(() => { const j = greedlock.jogo; return j.quartos.find((o) => o.quarto.numero === 101).cama && !j.recipientes.some((r) => r.quarto === 101 && r.aberto); }));
     await vai(5, 8.6, 0); await le(() => { const i = greedlock.jogo.inimigos[0]; Object.assign(i, { situacao: 'morto', saude: 0, tempo: 119, x: 0, z: -12 }); });
     confere('outro Mensageiro chega', await quando(() => greedlock.jogo.inimigos[0].semMala && document.querySelector('#aviso').textContent.includes('Outro Mensageiro')));
-    const g = await le(() => { const { estado } = greedlock.gravacao().expedicao; return estado.inimigos.length; }); confere('a gravação leva os quatro inimigos', g === 4);
+    const g = await le(() => { const { estado } = greedlock.gravacao().expedicao; return estado.inimigos.length; }); confere('a gravação leva os seis inimigos', g === 6);
   }
 
   if (roda('tesouros')) {
@@ -705,11 +705,50 @@ try {
     confere('e gasta uma flecha', (await p.$eval('#arma', (e) => e.textContent)) === '1 / 1');
   }
 
+  if (roda('hotel')) {
+    const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);
+    const le = (f, ...a) => p.evaluate(f, ...a);
+    const texto = (s) => p.$eval(s, (e) => e.textContent);
+    const vai = async (x, z, giro, inclinacao = -0.1, ms = 700) => { await le((x, z, g, i) => { const j = greedlock.jogo; Object.assign(j.corpo, { x, z, vx: 0, vz: 0 }); j.ombro.giro = g; j.ombro.inclinacao = i; }, x, z, giro, inclinacao); await espera(ms); };
+    const segurar = async (f) => { await p.keyboard.down('KeyE'); const ok = await quando(f, 5000); await p.keyboard.up('KeyE'); return ok; };
+    const O = Math.PI / 2, L = -Math.PI / 2, S = Math.PI;
+    // primeira expedição: as cordas
+    await semInimigo();
+    await vai(0, -10.6, 0); await foto('130-corda-corredor'); await vai(-3.6, 7.1, O); await foto('131-corda-restaurante');
+    await segura('KeyW', 1500); confere('a corda segura o jogador', (await corpo()).x > -5.8, `x ${(await corpo()).x.toFixed(2)}`);
+    // com o hotel aberto
+    await p.goto(`${servidor.resolvedUrls.local[0]}?semente=7&expedicao=2`, { waitUntil: 'load' });
+    await p.waitForFunction('window.greedlock'); await espera(500); await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa);
+    await le(() => greedlock.fixarEscala(0)); await semInimigo();
+    await le(() => { for (const q of greedlock.jogo.quartos) delete q.tranca; });
+    await vai(-3.6, 7.1, O); await segura('KeyW', 2200); confere('agora se entra no Restaurante', (await corpo()).x < -7, `x ${(await corpo()).x.toFixed(2)}`);
+    for (const [n, x, z, g] of [['132-restaurante', -7, 5.3, O], ['133-restaurante-volta', -16.8, 6, L + 0.3], ['134-aparador', -13.8, 8.6, S], ['135-adega', -16.5, 9.2, O + 0.3], ['136-cozinha', -11, -0.8, 0], ['137-cozinha-volta', -8.3, -8.2, S + 0.6],
+      ['138-entregas', -12.4, -2.6, O], ['139-escada-servico', -12.2, -6, O], ['140-passagem', -8.2, -9.6, 0], ['141-passagem-corredor', -6, -13.6, L], ['142-corredor-fim', 0, -15.5, 0], ['143-corredor-volta', 0, -25.5, S]]) { await vai(x, z, g); await foto(n); }
+    // o aparador se abre
+    await vai(-13.8, 8.9, S); confere('o aparador se vasculha', (await texto('#acao')).includes('Aparador'), await texto('#acao')); await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.painelAberto); await espera(1800); await foto('144-aparador-aberto'); await p.keyboard.press('Escape'); await quando(() => !greedlock.jogo.painelAberto);
+    await le(() => { for (const a of ['saguao', 'corredor-100', 'restaurante', 'cozinha', 'passagem', 'passagem-oeste', 'quarto-101', 'quarto-102', 'quarto-105', 'quarto-108']) greedlock.jogo.vistas.add(a); });
+    await p.keyboard.press('KeyM'); await espera(400); await foto('145-mapa-entrada'); await p.keyboard.press('KeyM');
+    await vai(-12.6, -6, O); confere('convite para a Lavanderia', (await texto('#acao')).includes('descer à Lavanderia'), await texto('#acao'));
+    confere('desce pela escada de serviço', await segurar(() => greedlock.jogo.andar === 2)); await espera(900); await foto('146-lavanderia-chegada');
+    for (const [n, x, z, g] of [['147-lavanderia', -11.2, -82, O], ['148-lavanderia-roupas', -18.5, -84.6, L - 0.6], ['149-rampa', -18.6, -84.6, O], ['150-lavanderia-escada', -17, -80.4, S], ['151-salao', -9, -82, L], ['152-salao-varanda', -3.5, -79, 0], ['153-salao-porta', -2, -88, S + 0.3],
+      ['154-vitrine', 1.4, -84, L], ['155-corredor-200-porta', 0, -74.9, 0], ['156-incendio', 4.2, -75.2, -0.2]]) { await vai(x, z, g); await foto(n); }
+    await le(() => { for (const a of ['patamar-200', 'corredor-200-sul', 'corredor-200-oeste', 'corredor-200-norte', 'corredor-200-leste', 'salao', 'lavanderia', 'quarto-203']) greedlock.jogo.vistas.add(a); });
+    await vai(-3.5, -79, 0); await p.keyboard.press('KeyM'); await espera(400); await foto('157-mapa-meio'); await p.keyboard.press('KeyM');
+    // o Hóspede da pista
+    await le(() => { const i = greedlock.jogo.inimigos.find((o) => o.posto); Object.assign(i, { situacao: 'ronda', saude: 140, x: i.posto.x, z: i.posto.z, tempo: 0, suspeita: 0, espera: 0, rota: [] }); greedlock.jogo.corpo.agachado = true; });
+    const giro = await le(() => greedlock.jogo.inimigos.find((o) => o.posto).giro); await espera(600); await foto('158-dancarino');
+    confere('ele gira na pista', (await le(() => greedlock.jogo.inimigos.find((o) => o.posto).giro)) !== giro); await semInimigo();
+    // a troca de saída, lá embaixo
+    await le(() => { const s = greedlock.jogo.saidas[2]; s.ativa = 2; s.proxima = 4; s.falta = 0.2; });
+    confere('a varanda se abre, com aviso', await quando(() => greedlock.jogo.regra.titulo.includes('varanda'))); await vai(-3.5, -88.6, 0); await foto('159-varanda-aberta');
+    confere('e dá para sair por ela', await segurar(() => !!greedlock.jogo.fim));
+  }
+
   if (roda('medir')) {
   for (const [w, h, e] of [[1280, 720, 0], [1920, 1080, 0], [1920, 1080, 2]]) {
     await p.evaluate((e) => greedlock.fixarEscala(e), e);
     await p.setViewport({ width: w, height: h });
-    for (const [lugar, x, z, g] of [['saguão', 0, 6.5, 0], ['corredor', 0, -1, 0], ['corredor 200', -6.5, -61, 0]]) {
+    for (const [lugar, x, z, g] of [['saguão', 0, 6.5, 0], ['corredor', 0, -1, 0], ['corredor 200', -6.5, -61, 0], ['restaurante', -7, 5.3, 1.57], ['salão', -3.5, -78, 0], ['lavanderia', -11.2, -82, 1.57]]) {
       await poe(x, z, g); await p.evaluate(() => greedlock.jogo.mudarDeAndar()); await espera(500);
       const r = await p.evaluate(() => new Promise((fim) => {
         const t = []; let u = performance.now();

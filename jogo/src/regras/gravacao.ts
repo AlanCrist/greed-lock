@@ -42,7 +42,7 @@ export function deTexto(texto: string): Gravacao {
     return v;
   }) as Gravacao;
   // o hotel cresceu desde esta gravação: o jogador volta à garagem com o que levava
-  if (g?.expedicao && !('inimigos' in g.expedicao.estado)) { delete g.expedicao; voltar(g.casa, g.casa.jogador); }
+  if (g?.expedicao && g.expedicao.estado.quartos?.length !== QUARTOS.length) { delete g.expedicao; voltar(g.casa, g.casa.jogador); }
   if (g?.versao !== 1 || !g.casa?.jogador?.mochila || !g.casa.deposito?.grade || typeof g.casa.dinheiro !== 'number') throw new Error('não é uma gravação do Greedlock');
   return g;
 }
