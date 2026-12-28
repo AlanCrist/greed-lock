@@ -1,5 +1,6 @@
 import { quantos, reserva } from '../regras/combate';
 import type { Jogador } from '../regras/mochila';
+import { kbd, opcoes, type Acao } from '../opcoes';
 import { ICONES, icone } from './icones';
 
 const el = (id: string) => document.getElementById(id)!;
@@ -20,26 +21,27 @@ export class Hud {
     const barra = el(id).querySelector<HTMLElement>('[role=meter]')!;
     barra.ariaValueNow = String(Math.round(valor));
     for (const f of barra.children) (f as HTMLElement).style.transform = `scaleX(${valor / 100})`;
-    if (antes !== undefined && valor < antes) el(id).animate([0, 7, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), 380);
+    if (antes !== undefined && valor < antes && !opcoes.menosTremor) el(id).animate([0, 7, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), 380);
   }
-  atualizar(j: Jogador, sanidade: number, codigo: string): void {
+  /** `avisos`: o que fica escrito acima da arma, como o código do cofre e a encomenda. */
+  atualizar(j: Jogador, sanidade: number, avisos: readonly string[]): void {
     const { naMao, tiros, saude } = j;
     const municao = reserva(j);
     const curativos = quantos(j, 'curativo');
     const calmantes = quantos(j, 'calmante');
     const fogo = j.equipado.fogo;
-    const chave = [naMao, tiros, municao, curativos, calmantes, saude, sanidade, fogo?.id, j.equipado.corpo?.id, codigo].join();
+    const chave = [naMao, tiros, municao, curativos, calmantes, saude, sanidade, fogo?.id, j.equipado.corpo?.id, ...avisos].join();
     if (chave === this.antes) return;
     this.antes = chave;
     const arma = j.equipado[naMao];
     el('arma').innerHTML = `${arma ? icone(arma) : ''}<span>${naMao === 'fogo' ? `<b>${tiros}</b> / ${municao}` : arma?.tipo ?? ''}</span>`;
-    el('codigo').innerHTML = codigo && `<span>CÓDIGO ${codigo}</span>`;
-    const atalho = (n: number, icone: string, ativo: boolean, tem: boolean, extra = '') =>
-      `<div class="${ativo ? 'ativo' : ''} ${tem ? '' : 'falta'}"><kbd>${n}</kbd>${icone}<small>${extra}</small></div>`;
-    el('atalhos').innerHTML = atalho(1, icone(j.equipado.corpo!), naMao === 'corpo', true)
-      + atalho(2, fogo ? icone(fogo) : ICONES.fogo, naMao === 'fogo', !!fogo)
-      + atalho(3, ICONES.curativo, false, curativos > 0, `×${curativos}`)
-      + atalho(4, ICONES.calmante, false, calmantes > 0, `×${calmantes}`);
+    el('codigo').innerHTML = avisos.map((a) => `<span>${a}</span>`).join('');
+    const atalho = (n: Acao, icone: string, ativo: boolean, tem: boolean, extra = '') =>
+      `<div class="${ativo ? 'ativo' : ''} ${tem ? '' : 'falta'}">${kbd(n)}${icone}<small>${extra}</small></div>`;
+    el('atalhos').innerHTML = atalho('arma1', icone(j.equipado.corpo!), naMao === 'corpo', true)
+      + atalho('arma2', fogo ? icone(fogo) : ICONES.fogo, naMao === 'fogo', !!fogo)
+      + atalho('curativo', ICONES.curativo, false, curativos > 0, `×${curativos}`)
+      + atalho('calmante', ICONES.calmante, false, calmantes > 0, `×${calmantes}`);
     this.barra('saude', saude);
     this.barra('sanidade', sanidade);
   }

@@ -45,6 +45,8 @@ export const TIPOS: Record<TipoDeInimigo, Dados> = { mensageiro: MENSAGEIRO, cam
 /** Mais fundo, mais fortes (D-130). */
 export const FORCA: Record<Andar, { saude: number; dano: number }> = { 1: { saude: 1, dano: 1 }, 2: { saude: 2, dano: 1.6 }, 3: { saude: 3.5, dano: 2.4 },
   4: { saude: 2, dano: 1.6 }, 5: { saude: 3, dano: 2.1 }, 6: { saude: 4.5, dano: 2.7 } };
+/** O fundo do hotel, para quem já esteve lá (D-72, D-135). */
+export const FORCA_DO_FUNDO = { saude: 7, dano: 3.8 };
 export type Situacao = 'ronda' | 'investiga' | 'percebeu' | 'persegue' | 'prepara' | 'recupera' | 'atordoado' | 'procura' | 'morto';
 /** `susto`: um barulho só, como um tiro ou um golpe, e não os passos, que se repetem a cada instante. */
 export interface Ruido extends Ponto { raio: number; susto?: boolean }
@@ -53,6 +55,8 @@ export interface Inimigo extends Ponto {
   tipo: TipoDeInimigo;
   /** Por golpe, já com a força do andar. */
   dano: number;
+  /** Do fundo do hotel com a terceira regra. Quem chega no lugar dele também é. */
+  forte?: boolean;
   /** O quarto do Hóspede. */
   casa?: number;
   /** O Hóspede do Salão não tem quarto: dança sozinho no meio da pista. O interno dorme de pé no lugar dele. */
@@ -100,10 +104,10 @@ export function voltaInteira(r: Sorteio): Ponto[] {
   return [noQuarto(d), noQuarto(c), noQuarto(b), noQuarto(a), ...NO_SAGUAO, ...NO_SERVICO, noQuarto(9 - c), noQuarto(13 - d), FUNDO_INTEIRO];
 }
 
-const novo = (tipo: TipoDeInimigo, onde: Ponto, giro: number, casa?: number): Inimigo => {
-  const forca = FORCA[andarEm(onde)];
+const novo = (tipo: TipoDeInimigo, onde: Ponto, giro: number, casa?: number, forte = false): Inimigo => {
+  const forca = forte ? FORCA_DO_FUNDO : FORCA[andarEm(onde)];
   return {
-    tipo, x: onde.x, z: onde.z, giro, dano: TIPOS[tipo].dano * forca.dano, saude: TIPOS[tipo].saude * forca.saude, ...(casa !== undefined && { casa }),
+    tipo, x: onde.x, z: onde.z, giro, dano: TIPOS[tipo].dano * forca.dano, saude: TIPOS[tipo].saude * forca.saude, ...(casa !== undefined && { casa }), ...(forte && { forte }),
     rapidez: 0, situacao: 'ronda', tempo: 0, suspeita: 0, destino: { ...onde }, semVer: 0, rota: [], refazer: 0, volta: [], espera: 0, ferido: 0, ex: 0, ez: 0, buscas: [], batendo: 0, palpite: 12,
   };
 };
@@ -132,13 +136,15 @@ export const novoDancarino = (): Inimigo => ({ ...novo('hospede', PISTA, 0), pos
 /** Ninguém mora em um quarto trancado. */
 const soltos = (a: Andar): number[] => QUARTOS.filter((q) => andarEm(q.porta) === a && !TRANCADO[q.numero]).map((q) => q.numero);
 /** O Mensageiro na entrada; no meio, a Camareira, dois Hóspedes em quartos sorteados e um no Salão; no fundo, um de cada. Fora da primeira expedição, há outro Hóspede no fim do Corredor 100. */
-export function novosInimigos(r: Sorteio, inteiro = true): Inimigo[] {
+export function novosInimigos(r: Sorteio, inteiro = true, forte = false): Inimigo[] {
   const livres = soltos(2);
   const casas = Array.from({ length: HOSPEDES }, () => livres.splice(Math.floor(r() * livres.length), 1)[0]!);
   const um = (l: number[]) => l[Math.floor(r() * l.length)]!;
   if (inteiro) casas.push(um(soltos(1).filter((n) => n > 104)));
   // o fundo vem por último, para o sorteio dos outros não mudar
-  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino(), mensageiroDoFundo(), camareiraDoFundo(), novoHospede(um(soltos(3)))];
+  const doFundo = [mensageiroDoFundo(), camareiraDoFundo(), novoHospede(um(soltos(3)))];
+  if (forte) for (const i of doFundo) Object.assign(i, { forte, saude: TIPOS[i.tipo].saude * FORCA_DO_FUNDO.saude, dano: TIPOS[i.tipo].dano * FORCA_DO_FUNDO.dano });
+  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino(), ...doFundo];
 }
 export const novoInterno = (p: Ponto & { giro: number }): Inimigo => ({ ...novo('interno', p, p.giro), posto: { ...p }, dorme: true, sono: 0 });
 /** O plantão: na entrada, um Maqueiro; no meio e no fundo, também um Cirurgião. E os internos, em lugares sorteados. */
@@ -441,7 +447,7 @@ export function trocarMorto(i: Inimigo, m: Mundo, dt: number): boolean {
   const onde = escondido(i) && chegadas(i, m.inteiro).find(escondido);
   if (!onde) return false;
   const giro = i.posto?.giro ?? (i.casa === undefined ? 0 : (QUARTOS.find((q) => q.numero === i.casa)!.lado * Math.PI) / 2);
-  Object.assign(i, novo(i.tipo, onde, giro), { espera: 3, firme: 0, semMala: true }, i.tipo === 'interno' && { dorme: true, sono: 0 });
+  Object.assign(i, novo(i.tipo, onde, giro, undefined, i.forte), { espera: 3, firme: 0, semMala: true }, i.tipo === 'interno' && { dorme: true, sono: 0 });
   return true;
 }
 function muda(i: Inimigo, s: Situacao, tempo = 0): void {

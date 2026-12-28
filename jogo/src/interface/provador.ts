@@ -1,4 +1,5 @@
 import type { Garagem } from '../garagem';
+import { kbd } from '../opcoes';
 import { ROSTOS, ROUPAS, TODAS_AS_ROUPAS, type Rosto, type Roupa } from '../regras/roupas';
 
 const cifrao = (v: number) => `$ ${v.toLocaleString('pt-BR')}`;
@@ -47,6 +48,6 @@ export class Provador {
         return `<button data-roupa="${r}" class="${traje.roupa === r ? 'atual' : ''} ${p === r ? 'prova' : ''}"${secreta ? ' disabled' : ''}>${pano(r)}<b>${o.nome}</b><span>${nota}</span></button>`;
       }).join('')}</div>
       ${traje.tem.includes(p) ? '<p>Clique em uma roupa para experimentar</p>' : `<button class="compra" data-compra="${p}"${falta > 0 ? ' disabled' : ''}>${falta > 0 ? `Faltam ${cifrao(falta)}` : `Comprar: ${nome}, ${cifrao(preco!)}`}</button>`}
-      <small><kbd>A</kbd> <kbd>D</kbd> Girar <button data-fechar="1"><kbd>Tab</kbd> Fechar</button></small></section>`;
+      <small>${kbd('esquerda')} ${kbd('direita')} Girar <button data-fechar="1">${kbd('mochila')} Fechar</button></small></section>`;
   }
 }

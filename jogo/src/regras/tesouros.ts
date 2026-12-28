@@ -1,6 +1,6 @@
 import { usavel } from './combate';
 import { caixa } from './geometria';
-import { TEMPO_DE_ABRIR, catalogoDo, type Item, type Nivel, type NivelDaPeca } from './itens';
+import { NIVEIS, TEMPO_DE_ABRIR, catalogoDo, type Item, type Nivel, type NivelDaPeca } from './itens';
 import { FORA_DO_COMECO, QUARTOS, andarEm, areaEm, lugarEm, placaDe, type Andar, type Lugar } from './mapa';
 import { guardar, novaMochila, tirar, type Mochila, type PilhaNaGrade } from './mochila';
 import { TRANCADO, type EstadoDoQuarto } from './quartos';
@@ -79,7 +79,7 @@ export function encherTrancados(rs: Recipiente[], es: readonly EstadoDoQuarto[],
 
 /** Itens fechados: a ferramenta abre os do seu nível ou menores, e o kit, só os C (D-134). */
 export const fechado = (i: Item): boolean => i.tema === 'Itens fechados';
-const ABRE: Record<NivelDaPeca, readonly string[]> = { Kit: ['C'], C: ['C'], B: ['C', 'B'], A: ['C', 'B', 'A'] };
+const ABRE: Record<NivelDaPeca, readonly string[]> = { Kit: ['C'], C: ['C'], B: ['C', 'B'], A: ['C', 'B', 'A'], S: ['C', 'B', 'A', 'S'], 'S+': NIVEIS };
 export const consegueAbrir = (ferramenta: NivelDaPeca, i: Item): boolean => fechado(i) && ABRE[ferramenta].includes(i.nivel);
 export const tempoDeAbrir = (ferramenta: NivelDaPeca): number => TEMPO_DE_ABRIR[ferramenta];
 /** Nunca menos que o valor fechado (D-39, D-129). */

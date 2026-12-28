@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { t } from '../idioma';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { camadaDe, estampas, medidaDe, type Estampa } from './estampas';
@@ -87,7 +88,7 @@ function chanfrada(l: number, a: number, p: number): T.BufferGeometry {
   g.setIndex(QUINAS);
   return g;
 }
-const indexada = (g: T.BufferGeometry): T.BufferGeometry => { if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; };
+export const indexada = (g: T.BufferGeometry): T.BufferGeometry => { if (!g.index) g.setIndex(Array.from({ length: g.getAttribute('position').count }, (_, i) => i)); return g; };
 
 /**
  * Junta muitas peças em até três malhas: tinta, contorno e luminoso.
@@ -223,7 +224,7 @@ export function letreiro(texto: string, largura: number, altura: number, fundo =
   g.strokeStyle = tinta;
   g.lineWidth = 14;
   g.strokeRect(7, 7, tela.width - 14, tela.height - 14);
-  const linhas = texto.split('\n');
+  const linhas = t(texto).split('\n');
   let corpo = (tela.height / linhas.length) * 0.72;
   g.font = `bold ${corpo}px Georgia`;
   const maior = Math.max(...linhas.map((l) => g.measureText(l).width));

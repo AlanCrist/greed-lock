@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "catalogo": "node ferramentas/catalogo.mjs",
     "figuras": "node ferramentas/figuras.mjs",
+    "sons": "node ferramentas/sons.mjs",
     "economia": "node ferramentas/economia.mjs",
     "tipos": "tsc --noEmit",
     "test": "vitest run --testTimeout=20000",

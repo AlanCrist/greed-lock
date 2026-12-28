@@ -3,6 +3,7 @@ import type { Ponto } from '../regras/geometria';
 import type { NivelDaAtencao } from '../regras/atencao';
 import type { Andar } from '../regras/mapa';
 import type { Lampada } from './cenario';
+import { opcoes } from '../opcoes';
 import { LUMINOSO } from './quadrinho';
 
 const VAGAS = 6;
@@ -52,11 +53,12 @@ export class Luzes {
   atualizar(p: Ponto, visiveis: ReadonlySet<string>, nivel: NivelDaAtencao, aviso: number, tempo: number, dt: number): void {
     // os sinais da atenção (D-153): no atento, luzes falham; no auge, quase tudo se apaga
     this.escuro += ((nivel === 'auge' ? 1 : nivel === 'atento' ? 0.3 : 0) - this.escuro) * (1 - Math.exp(-dt * 1.5));
-    this.ceu.intensity = 2 - this.escuro * 1.25;
+    const brilho = opcoes.brilho / 100;
+    this.ceu.intensity = (2 - this.escuro * 1.25) * brilho;
     LUMINOSO.color.setScalar(1 - this.escuro * 0.72);
     // ao quebrar uma regra, as luzes engasgam juntas por um segundo
-    const engasgo = aviso > 0.75 && Math.sin(tempo * 34) + Math.sin(tempo * 13) > -0.3 ? 0.05 : 1;
-    LUMINOSO.color.multiplyScalar(engasgo < 1 ? 0.35 : 1);
+    const engasgo = opcoes.menosLuzes ? 1 - Math.min(1, aviso) * 0.5 : aviso > 0.75 && Math.sin(tempo * 34) + Math.sin(tempo * 13) > -0.3 ? 0.05 : 1;
+    LUMINOSO.color.multiplyScalar(engasgo < 0.5 ? 0.35 : engasgo);
     const quer = this.lampadas
       .filter((l) => visiveis.has(l.area) && !l.apagada)
       .map((l) => ({ l, d: Math.hypot(l.x - p.x, l.z - p.z) }))
@@ -71,8 +73,8 @@ export class Luzes {
         v.lampada = espera.shift();
         if (v.lampada) v.luz.position.set(v.lampada.x, v.lampada.y, v.lampada.z);
       }
-      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca * falha(v.lampada, nivel, tempo) * engasgo : 0;
-      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * (nivel === 'calmo' ? 9 : aviso > 0.75 ? 60 : 22)));
+      const alvo = v.lampada && quer.includes(v.lampada) ? v.lampada.forca * falha(v.lampada, nivel, tempo) * engasgo * brilho : 0;
+      v.luz.intensity += (alvo - v.luz.intensity) * (1 - Math.exp(-dt * (nivel === 'calmo' || opcoes.menosLuzes ? 9 : aviso > 0.75 ? 60 : 22)));
     }
     this.sombra.position.set(p.x + 0.7, 2.95, p.z + 0.5);
     this.sombra.target.position.set(p.x, 0, p.z);
@@ -84,6 +86,6 @@ function falha(l: Lampada, nivel: NivelDaAtencao, t: number): number {
   if (nivel === 'calmo' || l.fixa) return 1;
   const sorte = Math.abs(Math.sin(l.x * 12.9 + l.z * 78.2) * 43758.5) % 1;
   if (sorte < (nivel === 'auge' ? 0.65 : 0.25)) return 0;
-  const pisca = Math.sin(t * 1.3 + sorte * 40) > 0.72 && Math.sin(t * 31 + sorte * 9) > -0.2;
+  const pisca = !opcoes.menosLuzes && Math.sin(t * 1.3 + sorte * 40) > 0.72 && Math.sin(t * 31 + sorte * 9) > -0.2;
   return pisca ? 0.1 : nivel === 'auge' ? 0.45 : 0.9;
 }

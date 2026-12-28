@@ -1,13 +1,11 @@
 import type { Comando } from './regras/movimento';
 
-/** Teclas padrão (D-172). Ctrl não é usado: no navegador, Ctrl + W fecha a aba. */
-export const TECLAS = {
-  frente: 'KeyW', tras: 'KeyS', esquerda: 'KeyA', direita: 'KeyD',
-  correr: 'ShiftLeft', agachar: 'KeyC', usar: 'KeyE', ombro: 'KeyQ', medidor: 'F3',
-  mochila: 'Tab', mapa: 'KeyM', arma1: 'Digit1', arma2: 'Digit2', curativo: 'Digit3', calmante: 'Digit4',
-  esquiva: 'Space', recarregar: 'KeyR',
-} as const;
-type Acao = keyof typeof TECLAS;
+import { opcoes, type Acao } from './opcoes';
+
+/** As teclas são as das opções, e o jogador pode trocá-las (D-172). */
+const TECLAS = opcoes.teclas;
+/** Quanto tempo depois da última consulta um segundo toque ainda solta a tecla presa. */
+const SEGURANDO = 250;
 
 export class Entrada {
   private apertadas = new Set<string>();
@@ -27,10 +25,11 @@ export class Entrada {
 
   constructor(private alvo: HTMLElement, private aoMudar: (ativa: boolean) => void) {
     addEventListener('keydown', (e) => {
-      if (e.code === TECLAS.medidor || (this.ativa && (e.code === 'Tab' || e.code === 'Space'))) e.preventDefault();
+      if (e.code === TECLAS.medidor || (this.ativa && (e.code === 'Tab' || e.code === 'Space' || Object.values(TECLAS).includes(e.code)))) e.preventDefault();
       if (e.repeat || (!this.ativa && e.code !== TECLAS.medidor)) return;
       // com o mouse preso, é o navegador que o solta no Esc, e isso pausa. Solto, é daqui: Esc sempre pausa, e nunca fecha um painel (D-233)
       if (e.code === 'Escape' && this.solto) { this.mudar(false); return; }
+      if (e.code === TECLAS.usar) this.presa = !(this.presa && performance.now() - this.consultada < SEGURANDO);
       this.apertadas.add(e.code);
       this.toques.add(e.code);
     });
@@ -93,11 +92,19 @@ export class Entrada {
   }
   private apagar(): void {
     this.apertadas.clear();
+    this.presa = false;
     this.toques.clear();
     // ninguém avisa que o botão foi solto fora do jogo
     if (!this.solto) for (const b of [0, 2]) this.aoClicar(b, false, performance.now());
   }
-  segura(a: Acao): boolean { return this.apertadas.has(TECLAS[a]); }
+  /** Com a opção de alternar, um toque em usar vale como segurar, até o próximo toque. */
+  private presa = false;
+  private consultada = 0;
+  segura(a: Acao): boolean {
+    if (a !== 'usar' || !opcoes.alternar) return this.apertadas.has(TECLAS[a]);
+    this.consultada = performance.now();
+    return this.presa;
+  }
   /** Verdadeiro uma vez por toque. */
   tocou(a: Acao): boolean { return this.toques.delete(TECLAS[a]); }
   /** Números digitados desde a última vez, na ordem, com `<` para apagar. Esquece os outros toques: com o teclado do cofre aberto, nada mais age. */

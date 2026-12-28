@@ -3,7 +3,7 @@ import { GENERICOS } from './coleta';
 import { ITEM_CALMANTE, ITEM_CURATIVO, MUNICAO } from './combate';
 import type { Estilo } from './armas';
 import { ITEM_MAQUETE, ITEM_PRONTUARIO } from './fundo';
-import { CATALOGO, arma, peca, type Classe, type Item, type NivelDaPeca } from './itens';
+import { CATALOGO, arma, peca, type Classe, type Item, type Nivel, type NivelDaPeca } from './itens';
 import { QUARTOS, quartosDo } from './mapa';
 import type { Mochila, PilhaNaGrade } from './mochila';
 import type { EstadoDaExpedicao } from './expedicao';
@@ -23,7 +23,7 @@ export function itemPorId(id: string): Item {
   if (achado) return achado;
   const [grupo, classe, nivel, estilo] = id.split('/');
   if (grupo !== 'peca') throw new Error(`item desconhecido: ${id}`);
-  const p = estilo ? arma(estilo as Estilo, nivel as 'C' | 'B' | 'A') : peca(classe as Classe, nivel as NivelDaPeca);
+  const p = estilo ? arma(estilo as Estilo, nivel as Nivel) : peca(classe as Classe, nivel as NivelDaPeca);
   POR_ID.set(id, p);
   return p;
 }
@@ -47,7 +47,7 @@ export function deTexto(texto: string): Gravacao {
     return v;
   }) as Gravacao;
   // o lugar cresceu, ou as chaves mudaram (D-232), desde esta gravação: o jogador volta à garagem com o que levava
-  if (g?.expedicao && ('chaves' in g.expedicao.estado || g.expedicao.estado.quartos?.length !== quartosDo(g.expedicao.estado.lugar ?? 'hotel').length)) { delete g.expedicao; voltar(g.casa, g.casa.jogador); }
+  if (g?.expedicao && ('chaves' in g.expedicao.estado || g.expedicao.estado.quartos?.length !== quartosDo(g.expedicao.estado.lugar ?? 'hotel').length)) { const { caixa } = g.expedicao.estado; delete g.expedicao; voltar(g.casa, g.casa.jogador, { ...(caixa && { caixa: caixa.qual }) }); }
   if (g?.versao !== 1 || !g.casa?.jogador?.mochila || !g.casa.deposito?.grade || typeof g.casa.dinheiro !== 'number') throw new Error('não é uma gravação do Greedlock');
   return g;
 }

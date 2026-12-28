@@ -7,7 +7,9 @@ import type { Ponto } from './regras/geometria';
 import { equipar, executar, guardar, planejar, podeEquipar, tirar, type Jogador, type Mochila, type Pilha, type PilhaNaGrade, type Plano } from './regras/mochila';
 import { novoCorpo, type Corpo } from './regras/movimento';
 import { devolver, visivel, type Recipiente } from './regras/recipientes';
+import type { Encomenda } from './regras/telefone';
 import { vendavel } from './regras/venda';
+import type { Jeito, Tema } from './musica';
 import type { Som } from './som';
 import { CameraDoOmbro } from './visual/camera';
 
@@ -45,6 +47,8 @@ export abstract class Local {
     entrada.aoApontar = (x, y) => this.painel.apontar(x, y);
   }
   abstract quadro(dt: number): void;
+  /** A música daqui, agora, e como ela se ouve. */
+  abstract readonly trilha: Jeito & { tema?: Tema };
   /** Texto da ação disponível, ou vazio. */
   abstract readonly acao: string;
   /** Largar sem nenhum recipiente aberto. Devolve quantos sobraram. */
@@ -97,7 +101,7 @@ export abstract class Local {
     const r = this.aberto;
     if (!r || !visivel(r, p)) return;
     const sobrou = guardar(this.jogador.mochila, p);
-    if (sobrou === p.n) { this.avisar('Não cabe na mochila'); return; }
+    if (sobrou === p.n) { this.negar('Não cabe na mochila'); return; }
     if (sobrou) p.n = sobrou; else tirar(r.grade, p);
     this.mudou();
   }
@@ -121,9 +125,9 @@ export abstract class Local {
 
   /** Da mochila para o recipiente aberto, se couber, ou para o chão. */
   tirarDaMochila(p: PilhaNaGrade): void {
-    if (this.aberto && !this.aceita(this.aberto, p)) { this.avisar('A figura não compra isso'); return; }
+    if (this.aberto && !this.aceita(this.aberto, p)) { this.negar('A figura não compra isso'); return; }
     const sobrou = this.aberto ? devolver(this.aberto, p) : this.semRecipiente(p);
-    if (sobrou === p.n) { this.avisar('Não cabe nesse lugar'); return; }
+    if (sobrou === p.n) { this.negar('Não cabe nesse lugar'); return; }
     if (sobrou) p.n = sobrou; else tirar(this.jogador.mochila, p);
     this.mudou();
   }
@@ -141,9 +145,10 @@ export abstract class Local {
     const g = this.grade(de);
     if (!g) return;
     const { ok, noChao } = equipar(this.jogador, g, p, this.aberto?.ocultos);
-    if (!ok) { this.avisar('Os itens não cabem nessa mochila'); return; }
+    if (!ok) { this.negar('Os itens não cabem nessa mochila'); return; }
     if (noChao) { this.deixar({ item: noChao, n: 1 }); this.avisar(`${noChao.tipo}: sem espaço, ficou para trás`); }
-    this.mudou();
+    this.som.veste(this.corpo.x, this.corpo.z);
+    this.versao++;
   }
 
   protected deixar(p: Pilha): void { if (!this.aberto || devolver(this.aberto, p) > 0) this.semRecipiente(p); }
@@ -154,8 +159,28 @@ export abstract class Local {
   guardarEquipado?(classe: Classe): void;
   /** Só no hotel: abre um item fechado da mochila (D-134). */
   abrir?(p: PilhaNaGrade): void;
+  /** Só no hotel: o que o telefone pediu, e quanto a mesa rende a mais por isso (D-90). */
+  get pedido(): Encomenda | undefined { return undefined; }
+  get bonus(): number { return 0; }
   /** Só no hotel: fecha a venda do que está sobre a mesa. */
   vender(): void {}
   protected mudou(): void { this.versao++; this.som.item(this.corpo.x, this.corpo.z); }
+  /** O jogo não deixou: o aviso vem com o som de erro. */
+  protected negar(texto: string): void { this.avisar(texto); this.som.erro(); }
+  private ouvido: { aberto: boolean; r?: Recipiente | undefined; loja: boolean } = { aberto: false, loja: false };
+  private mexer = 0;
+  /** Abrir, fechar e revirar: cada móvel tem os seus sons. Vale para qualquer jeito de fechar. */
+  protected sonsDoPainel(dt: number): void {
+    const { x, z } = this.corpo, { ouvido: o, aberto: r, loja } = this;
+    if (this.painelAberto !== o.aberto || r !== o.r) {
+      if (o.aberto) { if (o.r) this.som.movel(x, z, o.r.tipo, false); else if (o.loja) this.som.clique(x, z); else this.som.mochila(x, z, false); }
+      if (this.painelAberto) { if (r) this.som.movel(x, z, r.tipo, true); else if (loja) this.som.clique(x, z); else this.som.mochila(x, z, true); }
+      this.ouvido = { aberto: this.painelAberto, r, loja };
+      this.mexer = 0.35;
+    }
+    if (!r?.ocultos.length || (this.mexer -= dt) > 0) return;
+    this.mexer = 0.4 + Math.random() * 0.5;
+    this.som.mexe(x, z, r.tipo);
+  }
   protected avisar(texto: string): void { this.aviso = { texto, ate: performance.now() + 1800 }; }
 }

@@ -27,6 +27,8 @@ const PICO_MAXIMO = 30;
 export const QUEBRA = {
   repetir: { atencao: 25, sanidade: 34 },
   porta: { atencao: 18, sanidade: 20 },
+  // só para quem já chegou ao fundo: a atenção sobe muito (D-98)
+  telefone: { atencao: 32, sanidade: 25 },
   // as do hospital
   senha: { atencao: 18, sanidade: 20 },
   acordar: { atencao: 20, sanidade: 25 },

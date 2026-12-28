@@ -51,6 +51,8 @@ export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'dep
 /** Chances por item em cada andar: S e S+ só saem do meio em diante (D-85, D-200). E de equipamento (D-173). */
 export const CHANCES: Record<Andar, Record<Nivel, number>> = { 1: { C: 65, B: 30, A: 5, S: 0, 'S+': 0 }, 2: { C: 40, B: 30, A: 18, S: 9, 'S+': 3 }, 3: { C: 20, B: 27, A: 25, S: 18, 'S+': 10 },
   4: { C: 52, B: 35, A: 13, S: 0, 'S+': 0 }, 5: { C: 33, B: 31, A: 21, S: 11, 'S+': 4 }, 6: { C: 15, B: 25, A: 27, S: 21, 'S+': 12 } };
+/** O fundo do hotel, para quem já esteve lá: inimigos mais fortes, loot melhor (D-72, D-135). */
+export const CHANCES_DO_FUNDO: Record<Nivel, number> = { C: 10, B: 20, A: 29, S: 26, 'S+': 15 };
 export const CHANCE_DE_PECA = 0.06;
 const NIVEL_DA_PECA: Record<Andar, { C: number; B: number; A: number }> = { 1: { C: 75, B: 22, A: 3 }, 2: { C: 45, B: 45, A: 10 }, 3: { C: 15, B: 50, A: 35 }, 4: { C: 55, B: 38, A: 7 }, 5: { C: 30, B: 52, A: 18 }, 6: { C: 5, B: 50, A: 45 } };
 /** Sorteios por andar, com o hotel aberto. */
@@ -141,7 +143,7 @@ export function deixarCalmantes(rs: readonly Recipiente[], r: Sorteio, lugar: Lu
 }
 
 /** O nível sai primeiro, e só depois o recipiente que pode ter aquele nível: assim as chances da D-85 valem no total. */
-export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, andar: Andar = 1, total = ITENS[andar], aMais = COMUNS_A_MAIS[andar]): void {
+export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, andar: Andar = 1, total = ITENS[andar], aMais = COMUNS_A_MAIS[andar], chances = CHANCES[andar]): void {
   const vagas = rs.filter((x) => x.tipo in TEMAS && andarEm({ z: x.caixa.z0 }) === andar);
   const jaSairam: Item[] = [];
   for (let i = 0; i < total + aMais; i++) {
@@ -161,7 +163,7 @@ export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, andar: Andar
       }
       continue;
     }
-    const nivel = extra ? 'C' : porPeso(r, CHANCES[andar]);
+    const nivel = extra ? 'C' : porPeso(r, chances);
     const comum = nivel === 'C' || nivel === 'B';
     const repetidos = comum ? jaSairam.filter((x) => x.nivel === nivel) : [];
     const repetido = repetidos.length && r() < CHANCE_DE_REPETIR ? um(r, repetidos) : undefined;

@@ -28,7 +28,7 @@ export function barulho(c: Corpo): number {
 
 const livre = (p: Ponto, solidos: readonly Caixa[]) => !solidos.some((s) => encosta(p, RAIO, s));
 
-export function mover(c: Corpo, cmd: Comando, giro: number, dt: number, solidos: readonly Caixa[]): void {
+export function mover(c: Corpo, cmd: Comando, giro: number, dt: number, solidos: readonly Caixa[], ritmo = 1): void {
   const tamanho = Math.hypot(cmd.frente, cmd.lado);
   const andando = tamanho > 0;
   c.agachado = cmd.agachar;
@@ -44,7 +44,7 @@ export function mover(c: Corpo, cmd: Comando, giro: number, dt: number, solidos:
     if (c.exausto && c.folego >= FOLEGO.minimoParaVoltar) c.exausto = false;
   }
 
-  const alvo = !andando ? 0 : c.agachado ? VELOCIDADE.agachado : c.correndo ? VELOCIDADE.correndo : VELOCIDADE.andando;
+  const alvo = !andando ? 0 : ritmo * (c.agachado ? VELOCIDADE.agachado : c.correndo ? VELOCIDADE.correndo : VELOCIDADE.andando);
   const f = andando ? cmd.frente / tamanho : 0;
   const l = andando ? cmd.lado / tamanho : 0;
   const cos = Math.cos(giro);

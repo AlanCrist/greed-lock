@@ -12,6 +12,8 @@ export interface Pose {
   recarga?: number; curativo?: number; calmante?: number;
   /** Mexe em um móvel, ou fura um cofre: as mãos estão ocupadas. */
   vasculha?: boolean; fura?: boolean;
+  /** A caixa da coleção nos braços (D-48). */
+  carrega?: boolean;
 }
 /** Um movimento curto do braço livre: a maçaneta, o que se pega de uma vez. */
 const GESTO = 0.42;
@@ -45,8 +47,12 @@ export class Personagem {
     this.mao.position.copy(this.corpo.palma('D'));
     this.palma = this.mao.position.clone();
     this.antes[1]!.add(this.mao);
+    this.bracada.position.set(0, 0.2, -0.42);
+    this.tronco.add(this.bracada);
   }
   private palma: T.Vector3;
+  /** O que se leva nos braços, na altura do peito. */
+  readonly bracada = new T.Group();
 
   /** Sem traje, o de quem acabou de chegar. */
   vestir(traje: { rosto: Rosto; roupa: Roupa } | undefined, mochila: NivelDaPeca = 'Kit'): void {
@@ -95,7 +101,7 @@ export class Personagem {
     const maos = !!pose.vasculha || !!pose.fura;
     this.ocupado += ((maos ? 1 : 0) - this.ocupado) * (1 - Math.exp(-dt * 12));
     // a arma fica guardada enquanto as mãos fazem outra coisa
-    this.armar(maos || cura > 0 || calma > 0 ? null : pose.arma);
+    this.armar(maos || pose.carrega || cura > 0 || calma > 0 ? null : pose.arma);
     this.mao.rotation.set(0, 0, 0);
     this.mao.position.copy(this.palma);
     const estilo = pose.arma?.peca?.estilo, grande = estilo === 'espingarda' || estilo === 'besta';
@@ -108,6 +114,12 @@ export class Personagem {
       this.tronco.rotation.x -= g * 0.1;
     }
     if (this.ocupado > 0.01) this.mexer(!!pose.fura);
+    if (pose.carrega) {
+      // os dois braços por baixo da caixa, e o corpo um pouco para trás, para equilibrar o peso
+      this.bracos.forEach((braco, i) => { braco.rotation.set(0.62 + sin(this.fase * 2) * 0.02 * forca, 0, (i ? 1 : -1) * 0.06); this.antes[i]!.rotation.set(0.98, 0, (i ? -1 : 1) * 0.1); });
+      this.tronco.rotation.x += 0.09;
+      this.tronco.rotation.y *= 0.3;
+    }
     if (pose.mira) {
       const coice = (pose.tiro ?? 0) ** 3;
       direito.rotation.x = 1.42 - this.tronco.rotation.x + coice * (grande ? 0.22 : 0.42);

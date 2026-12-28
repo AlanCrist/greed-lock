@@ -1,21 +1,29 @@
 import { DE_FOGO, ESTILOS_DE_FOGO, ESTILOS_DE_PERTO, type Estilo } from './armas';
+import type { NomeDaCaixa } from './caixas';
 import { ITEM_CURATIVO, MUNICAO, darKit } from './combate';
 import { UNICOS, type Unico } from './fundo';
 import type { Lugar } from './planta';
 import { caixa } from './geometria';
 import { CLASSES, GRADE, arma, peca, type Classe, type Item } from './itens';
 import { guardar, novaMochila, novoJogador, trocarFogo, trocarGrade, type Jogador, type Pilha } from './mochila';
+import type { Abertura, Estacao, Melhoria } from './oficio';
 import type { Recipiente } from './recipientes';
 import { ACHADAS, ITEM_ROUPA, novoTraje, type Achada, type Traje } from './roupas';
 import { ITEM_BROCA, PRECO_DA_BROCA } from './tesouros';
 import { ITEM_DINHEIRO, dinheiroEm } from './venda';
 
-/** Depósito (D-137) e o preço para chegar a cada nível (D-113). Os níveis 3 e 4 ficam para quando houver o hotel inteiro. */
-export const DEPOSITO: { grade: [number, number]; preco: number }[] = [{ grade: [10, 6], preco: 0 }, { grade: [10, 12], preco: 10000 }];
+/** Depósito: 60, 120, 250 e 500 espaços (D-137), e o preço para chegar a cada nível (D-113, D-123). */
+export const DEPOSITO: { grade: [number, number]; preco: number }[] = [{ grade: [10, 6], preco: 0 }, { grade: [10, 12], preco: 10000 }, { grade: [10, 25], preco: 200000 }, { grade: [10, 50], preco: 800000 }];
 
 export interface Contas { expedicoes: number; voltas: number; mortes: number; trazido: number }
 /** O que está na garagem nunca se perde na morte (D-08). */
 export interface Casa { dinheiro: number; nivel: number; deposito: Recipiente; jogador: Jogador; contas: Contas;
+  /** Já chegou ao Corredor 200: a mesa de coleção pode ser comprada (D-105). */
+  meio?: boolean;
+  /** As mesas compradas, o que a de abertura está abrindo e as melhorias visuais. */
+  estacoes?: Estacao[]; abertura?: Abertura; melhorias?: Melhoria[];
+  /** As caixas prontas, a que vai na próxima expedição e as que já foram montadas alguma vez. */
+  caixas?: NomeDaCaixa[]; levar?: NomeDaCaixa; montadas?: NomeDaCaixa[];
   /** Já chegou ao Corredor 000: a figura mostra o rosto (D-165). */
   fundo?: boolean;
   /** A maquete está exposta na garagem (D-104). */
@@ -54,7 +62,7 @@ export const novaCasa = (): Casa => ({
 });
 
 /** Um produto da loja (D-43): equipamento até o nível A, curativo, munição e broca de cofre. */
-export type Aba = 'perto' | 'distancia' | 'equipamento';
+export type Aba = 'perto' | 'distancia' | 'equipamento' | 'casa';
 export interface Oferta { id: string; item: Item; preco: number; aba: Aba }
 const TRES = ['C', 'B', 'A'] as const;
 const armas = (estilos: readonly Estilo[], classe: 'corpo' | 'fogo', aba: Aba): Oferta[] =>
@@ -112,9 +120,13 @@ export function limparKit(casa: Casa): void {
   for (const g of [casa.deposito.grade, casa.jogador.mochila]) g.pilhas = g.pilhas.filter((p) => !(p.item.peca && p.item.nivel === 'Kit'));
 }
 
-export interface Resumo { como: 'saiu' | 'morreu'; lugar: Lugar; unico?: Unico; roupa?: Achada; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
+export interface Resumo { como: 'saiu' | 'morreu'; lugar: Lugar; unico?: Unico; roupa?: Achada; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number;
+  /** Chegou ao segundo andar ou vendeu algo: só essas idas contam para a mesa de abertura (D-53, D-128). */
+  avancou?: boolean;
+  /** A caixa que ele tinha levado e não vendeu. `voltou`: estava nos braços ao sair. */
+  caixa?: { qual: NomeDaCaixa; voltou: boolean } }
 /** Voltou vivo: o dinheiro sai da mochila para a garagem, e o resto continua nela até o jogador guardar. */
-export function voltar(casa: Casa, j: Jogador): number {
+export function voltar(casa: Casa, j: Jogador, { caixa, avancou = false }: { caixa?: NomeDaCaixa; avancou?: boolean } = {}): number {
   const n = dinheiroEm(j.mochila);
   // as chaves só valem na expedição (D-82)
   j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO && p.item.uso !== 'chave');
@@ -127,6 +139,8 @@ export function voltar(casa: Casa, j: Jogador): number {
   casa.dinheiro += n;
   casa.contas.trazido += n;
   casa.contas.voltas++;
+  if (caixa) (casa.caixas ??= []).push(caixa);
+  if (avancou && casa.abertura && casa.abertura.faltam > 0) casa.abertura.faltam--;
   j.saude = 100;
   casa.jogador = j;
   return n;

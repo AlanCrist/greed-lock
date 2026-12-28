@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { opcoes } from '../opcoes';
 import { distanciaLivre, type Caixa } from '../regras/geometria';
 
 const DISTANCIA = 2.15;
@@ -19,13 +20,14 @@ export class CameraDoOmbro {
   private abalo = 0;
   private tempo = 0;
   /** Sacode a câmera, de 0 a 1. */
-  tranco(forca: number): void { this.abalo = Math.max(this.abalo, forca); }
+  tranco(forca: number): void { if (!opcoes.menosTremor) this.abalo = Math.max(this.abalo, forca); }
 
   constructor(readonly camera: T.PerspectiveCamera) {}
 
   olhar(dx: number, dy: number): void {
-    this.giro -= dx * 0.0023;
-    this.inclinacao = T.MathUtils.clamp(this.inclinacao - dy * 0.0023, -1, 0.75);
+    const s = (0.0023 * opcoes.sensibilidade) / 100;
+    this.giro -= dx * s;
+    this.inclinacao = T.MathUtils.clamp(this.inclinacao - dy * s, -1, 0.75);
   }
 
   /** Devolve a distância até a cabeça: perto demais, o personagem precisa sumir. */

@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 
-// `roteiro`, `loot`, `coleta`, `aparencia`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas`, `hotel`, `fundo`, `hospital`, `alas`, `topo` ou `medir` roda só uma das partes
+// `roteiro`, `loot`, `coleta`, `aparencia`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas`, `hotel`, `fundo`, `hospital`, `alas`, `topo`, `opcoes`, `casa`, `telefone` ou `medir` roda só uma das partes
 const parte = process.argv[2];
 const roda = (nome) => !parte || parte === nome;
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
-const saida = `${raiz}testes/saida`;
+// IDIOMA=en joga a mesma parte em inglês e lista o que apareceu sem tradução; as conferências que leem textos em português falham
+const ingles = process.env.IDIOMA === 'en';
+const saida = `${raiz}testes/saida${ingles ? '-en' : ''}`;
 mkdirSync(saida, { recursive: true });
 const servidor = await createServer({ root: raiz, server: { port: 5199, strictPort: false }, logLevel: 'error' });
 await servidor.listen();
@@ -29,6 +31,7 @@ for (const sinal of ['SIGTERM', 'SIGINT']) {
   process.once(sinal, () => { void navegador.close().finally(() => { console.log('interrompido: navegador fechado'); process.exit(1); }); });
 }
 let falhas = 0;
+const semTraducao = new Set();
 const confere = (nome, ok, extra = '') => { console.log(`${ok ? 'ok   ' : 'FALHA'} ${nome} ${extra}`); if (!ok) falhas++; };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,6 +41,9 @@ try {
   p.on('pageerror', (e) => erros.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warn') erros.push(m.text()); });
   await p.setViewport({ width: 1280, height: 720 });
+  // sem escolha do jogador, vale o idioma do navegador
+  await p.evaluateOnNewDocument((l) => Object.defineProperty(navigator, 'language', { get: () => l }), ingles ? 'en-US' : 'pt-BR');
+  p.on('console', (m) => { if (m.text().startsWith('sem tradução:')) semTraducao.add(m.text().slice(14)); });
   await p.goto(`${servidor.resolvedUrls.local[0]}?semente=7`, { waitUntil: 'load' });
   await p.waitForFunction('window.greedlock');
   await espera(500);
@@ -92,7 +98,7 @@ try {
   const volumes = await p.evaluate(async () => {
     const { Som, posicionarOuvinte } = await import('/src/som.ts');
     const casos = {
-      passo: (s) => s.passo(0, -2, 0.35), 'passo no piso duro': (s) => s.passo(0, -2, 0.35, true), corrida: (s) => s.passo(0, -2, 1),
+      passo: (s) => s.passo(0, -2, 0.35), 'passo no piso duro': (s) => s.passo(0, -2, 0.35, 'ladrilho'), corrida: (s) => s.passo(0, -2, 1),
       'passo dele': (s) => s.passoDele('mensageiro', 0, -2, false), 'passo dele a 8 m': (s) => s.passoDele('mensageiro', 0, -8, false), 'passo dele atrás da parede': (s) => s.passoDele('mensageiro', 0, -5, false, false, true),
       porta: (s) => s.porta(0, -2, true), batida: (s) => s.batida(0, -2), item: (s) => s.item(0, -2), 'golpe no ar': (s) => s.golpeNoAr(0, -2),
       pancada: (s) => s.pancada(0, -2), dor: (s) => s.dor(0, -2), percebeu: (s) => s.percebeu(0, -2), prepara: (s) => s.prepara(0, -2), 'nível C': (s) => s.revelar('C'), 'nível S': (s) => s.revelar('S'), regra: (s) => s.regraQuebrada(), tiro: (s) => s.tiro(0, -2),
@@ -115,6 +121,13 @@ try {
   console.log('      volumes (dB):', Object.entries(volumes).map(([k, v]) => `${k} ${v}`).join(', '));
   confere('o tiro é o mais alto, mas não destoa: até 12 dB acima da pancada, da batida e da porta', ['pancada', 'batida', 'porta'].every((k) => volumes.tiro > volumes[k] - 1 && volumes.tiro - volumes[k] < 12));
   confere('o passo dele se ouve de longe e atrás da parede', volumes['passo dele a 8 m'] > volumes.tiro - 32 && volumes['passo dele'] > volumes['passo dele a 8 m'] + 4 && volumes['passo dele atrás da parede'] < volumes['passo dele']);
+  // a música toca onde deve, falha no atento e para no auge
+  const toca = (qual) => p.waitForFunction((q) => (greedlock.som.tocando ?? '') === q, { timeout: 8000 }, qual).then(() => true, () => false);
+  confere('no hotel calmo toca a valsa', await toca('valsa'));
+  await p.evaluate(() => Object.defineProperty(greedlock.jogo, 'nivel', { configurable: true, get: () => 'auge' }));
+  confere('no auge, a música para', await toca(''));
+  await p.evaluate(() => { delete greedlock.jogo.nivel; });
+  confere('e volta quando o lugar se acalma', await toca('valsa'));
   await foto('1-saguao');
   const a = await corpo();
   await segura('KeyW', 1000);
@@ -453,6 +466,69 @@ try {
     await foto('52-tela-de-morte');
   }
 
+  if (roda('opcoes')) {
+    const url = servidor.resolvedUrls.local[0], le = (f, ...a) => p.evaluate(f, ...a);
+    const quando = (f) => p.waitForFunction(f, { timeout: 5000 }).then(() => true, () => false);
+    const vai = async (extra = '') => { await p.goto(url + extra, { waitUntil: 'load' }); await p.waitForFunction('window.greedlock'); await espera(300); };
+    const aba = (n) => p.click(`#ajustes nav button:nth-child(${n})`);
+    const clica = (s) => p.click(`#ajustes ${s}`);
+    const guardado = () => le(() => JSON.parse(localStorage.getItem('greedlock-opcoes') ?? '{}'));
+    await le(() => localStorage.clear());
+    await vai(); await p.click('#ajustar');
+    confere('as opções abrem na capa, e o jogo não começa', await le(() => !document.querySelector('#ajustes').hidden && !greedlock.entrada.ativa));
+    await p.screenshot({ path: `${saida}/300-opcoes-som.png` });
+    await p.focus('[data-numero=musica]'); await p.keyboard.press('Home');
+    confere('o volume vale na hora e fica gravado', (await guardado()).musica === 0 && await le(() => greedlock.opcoes.musica === 0));
+    await aba(2); await p.screenshot({ path: `${saida}/301-opcoes-imagem.png` });
+    await clica('[data-resolucao]'); await clica('[data-resolucao]'); confere('a resolução escolhida é a desenhada', await le(() => greedlock.renderer.getPixelRatio()) === 0.85); await clica('[data-resolucao]'); await clica('[data-resolucao]');
+    await aba(3); await clica('[data-tecla=usar]'); await p.screenshot({ path: `${saida}/302-opcoes-teclas.png` }); await p.keyboard.press('KeyQ');
+    confere('tecla ocupada: as duas trocam', await le(() => greedlock.opcoes.teclas.usar === 'KeyQ' && greedlock.opcoes.teclas.ombro === 'KeyE') && await le(() => document.querySelector('dt[data-tecla=usar]').textContent === 'Q'));
+    await clica('[data-tecla=mapa]'); await p.keyboard.press('Escape'); confere('Esc desiste da troca, sem fechar a tela', await le(() => greedlock.opcoes.teclas.mapa === 'KeyM' && !document.querySelector('#ajustes').hidden));
+    await aba(4); for (const c of ['legendas', 'menosLuzes', 'menosTremor', 'padroes', 'alternar']) await clica(`[data-chave=${c}]`);
+    await clica('[data-textos]'); await p.screenshot({ path: `${saida}/303-opcoes-leitura.png` });
+    for (const [l, a] of [[1024, 640], [1920, 1080]]) { await p.setViewport({ width: l, height: a }); for (const n of [2, 3, 4]) { await aba(n); const d = await le(() => { const r = document.querySelector('#ajustes'); return [r.scrollWidth - r.clientWidth, Math.max(...[...r.querySelectorAll('.linha')].map((x) => x.scrollWidth - x.clientWidth))]; }); confere(`aba ${n} cabe em ${l}×${a}`, d.every((x) => x <= 1), d.join()); } await p.screenshot({ path: `${saida}/304-opcoes-${l}.png` }); }
+    await p.setViewport({ width: 1280, height: 720 }); await clica('[data-voltar]');
+    await p.screenshot({ path: `${saida}/305-capa-grande.png` });
+
+    // na garagem: a tecla nova abre, a antiga não
+    await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa);
+    const poe = (x, z, giro, inc = -0.2) => le((x, z, giro, inc) => { const j = greedlock.jogo; Object.assign(j.corpo, { x, z, vx: 0, vz: 0 }); j.ombro.giro = giro; j.ombro.inclinacao = inc; }, x, z, giro, inc);
+    await poe(1.7, -2.4, 0); await espera(300);
+    confere('o convite mostra a tecla nova', await le(() => document.querySelector('#acao kbd')?.textContent) === 'Q');
+    await p.keyboard.press('KeyE'); await espera(150); const antes = await le(() => greedlock.jogo.painelAberto);
+    await p.keyboard.press('KeyQ'); confere('só a tecla nova usa', !antes && await quando(() => greedlock.jogo.painelAberto)); await espera(300);
+    await p.screenshot({ path: `${saida}/306-loja-letra-grande.png` });
+    await p.keyboard.press('Tab'); await quando(() => greedlock.entrada.ativa && !greedlock.jogo.painelAberto && document.pointerLockElement); await espera(200);
+    // alternar: um toque no portão basta, e um segundo toque desiste
+    await poe(0, 3, Math.PI); await espera(200); await p.keyboard.press('KeyQ'); await espera(250); const indo = await le(() => greedlock.jogo.segurando > 0);
+    await p.keyboard.press('KeyQ'); await espera(150); confere('alternar: um toque segura, e outro solta', indo && await le(() => greedlock.jogo.nome === 'garagem' && greedlock.jogo.segurando === 0));
+    await p.keyboard.press('KeyQ'); confere('alternar: um toque abre o portão', await quando(() => greedlock.jogo.nome === 'hotel')); await espera(500);
+
+    // no hotel: legendas com direção, letras grandes e o idioma travado
+    await le(() => { for (const i of greedlock.jogo.inimigos) Object.assign(i, { situacao: 'morto', z: -900, tempo: -1e9 }); const c = greedlock.jogo.corpo; greedlock.jogo.ombro.giro = 0; greedlock.som.passoDele('mensageiro', c.x + 5, c.z + 1, false); greedlock.som.batida(c.x - 6, c.z, false); greedlock.som.chamada(); greedlock.som.passoDele('camareira', c.x + 40, c.z, false); });
+    await espera(150); await p.screenshot({ path: `${saida}/307-legendas.png` });
+    const ls = await le(() => [...document.querySelectorAll('#legendas div')].map((d) => [d.textContent, d.firstElementChild.style.transform]));
+    confere('três legendas: a de longe não aparece', ls.length === 3, JSON.stringify(ls));
+    confere('as setas apontam para os lados certos', parseFloat(ls[0]?.[1].slice(7)) > 1 && parseFloat(ls[1]?.[1].slice(7)) < -1 && !ls[2]?.[1]);
+    confere('a legenda some', await quando(() => !document.querySelector('#legendas div')));
+    await le(() => { greedlock.jogo.ombro.tranco(1); greedlock.jogo.atencao.sanidade = 20; }); await espera(200);
+    confere('sem tremor nem balanço da câmera', Math.abs(await le(() => greedlock.jogo.ombro.camera.rotation.z)) < 1e-6);
+    await p.screenshot({ path: `${saida}/309-hud-grande.png` });
+    await p.keyboard.press('Escape'); await le(() => document.exitPointerLock()); await quando(() => !greedlock.entrada.ativa); await p.click('#ajustar'); await aba(2);
+    confere('na expedição, o idioma não se troca', await le(() => document.querySelector('[data-idioma=en]').disabled)); await clica('[data-voltar]');
+
+    // o idioma: troca na capa, recarrega e fica
+    await vai('?semente=7'); await le(() => localStorage.removeItem('greedlock')); await vai(); await le(() => { const o = greedlock.opcoes; Object.assign(o, { textos: 0 }); greedlock.aplicarOpcoes(); });
+    // a página só recarrega se o idioma mudar: em inglês, passa antes para o português
+    if (ingles) { await p.click('#ajustar'); await aba(2); await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), clica('[data-idioma=pt]')]); await p.waitForFunction('window.greedlock'); await espera(400); }
+    await p.click('#ajustar'); await aba(2); await Promise.all([p.waitForNavigation({ waitUntil: 'load' }), clica('[data-idioma=en]')]); await p.waitForFunction('window.greedlock'); await espera(400);
+    confere('o jogo volta em inglês', (await le(() => [document.documentElement.lang, document.querySelector('#convite').textContent].join())) === 'en,Click to enter the garage'); await p.screenshot({ path: `${saida}/310-capa-ingles.png` });
+    await p.click('#ajustar'); for (const n of [1, 2, 3, 4]) { await aba(n); await espera(60); } await p.screenshot({ path: `${saida}/311-opcoes-ingles.png` }); await clica('[data-voltar]');
+    await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa); await poe(1.7, -2.4, 0); await espera(200); await p.keyboard.press('KeyQ'); await espera(400); await p.screenshot({ path: `${saida}/312-loja-ingles.png` });
+    confere('nada sem tradução', semTraducao.size === 0, [...semTraducao].join(' / '));
+    await le(() => localStorage.clear()); await vai('?semente=7'); await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa);
+  }
+
   if (roda('ciclo')) {
     const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);
     const le = (f, ...a) => p.evaluate(f, ...a);
@@ -471,7 +547,7 @@ try {
     confere('convite do depósito', (await texto('#acao')).includes('depósito')); await foto('61-deposito');
     await vai(1.7, -2.4, 0); await espera(500); await p.keyboard.press('KeyE');
     confere('a loja abre', await quando(() => document.querySelectorAll('.oferta').length === 12)); await espera(200); await foto('57-loja-perto');
-    await clicaEm('[data-aba=distancia]'); confere('as abas trocam', await quando(() => document.querySelectorAll('.oferta').length === 16)); await foto('58-loja-distancia'); await clicaEm('[data-aba=equipamento]'); await quando(() => document.querySelectorAll('.oferta').length === 12);
+    await clicaEm('[data-aba=distancia]'); confere('as abas trocam', await quando(() => document.querySelectorAll('.oferta').length === 16)); await foto('58-loja-distancia'); await clicaEm('[data-aba=equipamento]'); await quando(() => document.querySelectorAll('.oferta').length === 11);
     await clicaEm('[data-comprar=curativo]');
     confere('sem dinheiro, não compra', await quando(() => document.querySelector('#aviso').textContent === 'Falta dinheiro'));
     await foto('62-loja');
@@ -484,6 +560,7 @@ try {
     // o Esc com o mouse preso é do navegador: aqui, só o efeito dele
     await le(() => document.exitPointerLock());
     confere('sem nada aberto, soltar o mouse pausa', await quando(() => !greedlock.entrada.ativa && !document.querySelector('#capa').classList.contains('oculta')));
+    confere('na pausa toca a música da capa', await quando(() => greedlock.som.tocando === 'capa'));
     await espera(1500); await p.click('#capa main h1'); confere('um clique continua', await quando(() => greedlock.entrada.ativa));
     await p.keyboard.press('Tab'); await quando(() => greedlock.jogo.painelAberto && !document.pointerLockElement);
     // Esc nunca fecha: pausa, e a mochila continua aberta na volta (D-233)
@@ -547,7 +624,7 @@ try {
     await vai(1.7, -2.4, 0); await espera(500); await p.keyboard.press('KeyE'); await quando(() => document.querySelector('.oferta')); await espera(200);
     await clicaEm('[data-aba=equipamento]'); await quando(() => document.querySelector('[data-comprar=mochila-C]')); await clicaEm('[data-comprar=mochila-C]');
     confere('comprar mochila já a põe em uso', await quando(() => greedlock.jogo.jogador.mochila.largura === 7 && greedlock.casa.dinheiro === 28700));
-    await clicaEm('[data-comprar=deposito]'); await clicaEm('[data-aba=perto]'); await quando(() => document.querySelector('[data-comprar=corpo-B]')); await clicaEm('[data-comprar=corpo-B]');
+    await clicaEm('[data-aba=casa]'); await quando(() => document.querySelector('[data-comprar=deposito]')); await clicaEm('[data-comprar=deposito]'); await clicaEm('[data-aba=perto]'); await quando(() => document.querySelector('[data-comprar=corpo-B]')); await clicaEm('[data-comprar=corpo-B]');
     confere('o depósito cresce', await quando(() => greedlock.casa.nivel === 1 && greedlock.casa.dinheiro === 10700)); await foto('71-comprado');
     await p.keyboard.press('KeyE'); await vai(-3.4, -1.2, Math.PI / 2); await espera(400); await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto);
     await le(() => { const j = greedlock.jogo; for (const q of [...j.jogador.mochila.pilhas]) j.tirarDaMochila(q); j.guardarEquipado('corpo'); }); await espera(300); await foto('72-guardado');
@@ -978,6 +1055,105 @@ try {
     }
   }
 
+  // as três mesas da garagem, a aba Casa, o equipamento S/S+ e as melhorias visuais (D-38 a D-48, D-212)
+  if (roda('casa')) {
+    const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false), le = (f, ...a) => p.evaluate(f, ...a);
+    const vai = async (x, z, giro, inclinacao = -0.08, ms = 600) => { await le((x, z, g, i) => { const j = greedlock.jogo; Object.assign(j.corpo, { x, z, vx: 0, vz: 0 }); j.ombro.giro = g; j.ombro.inclinacao = i; }, x, z, giro, inclinacao); await espera(ms); };
+    const clicaEm = async (s) => { await p.waitForSelector(s, { timeout: 4000 }); await p.$eval(s, (e) => e.scrollIntoView({ block: 'center' })); const c = await p.$eval(s, (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.mouse.move(...c); await espera(150); await p.mouse.down(); await p.mouse.up(); await espera(150); };
+    const texto = (s) => p.$eval(s, (e) => e.textContent);
+    await le(() => localStorage.clear());
+    await p.goto(servidor.resolvedUrls.local[0], { waitUntil: 'load' }); await p.waitForFunction('window.greedlock'); await espera(500); await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa);
+    await le(() => greedlock.fixarEscala(0));
+    await le(() => Object.assign(greedlock.casa, { dinheiro: 3e6, fundo: true })); await le(() => { greedlock.casa.contas.voltas = 1; });
+    await vai(1.7, -2.4, 0); await p.keyboard.press('KeyE'); await clicaEm('[data-aba=casa]'); await espera(200); await foto('310-loja-casa');
+    confere('as visuais esperam a casa completa', await le(() => { const b = document.querySelector('[data-comprar=neon]'); return !b || b.disabled || !!b.closest('.fechada, [disabled]') || b.classList.contains('fechada'); }));
+    for (const id of ['deposito', 'deposito', 'deposito', 'bancada', 'abertura', 'colecao']) await clicaEm(`[data-comprar=${id}]`);
+    confere('três depósitos e três mesas', await le(() => greedlock.casa.nivel === 3 && greedlock.casa.estacoes.length === 3 && greedlock.casa.dinheiro === 3e6 - 1010000 - 46000), String(await le(() => greedlock.casa.dinheiro)));
+    await foto('311-loja-casa-completa');
+    for (const id of ['paredes', 'piso', 'luzes', 'valsa', 'plantas', 'vitrine', 'sala', 'neon']) await clicaEm(`[data-comprar=${id}]`);
+    confere('as oito melhorias somam um milhão', await le(() => greedlock.casa.melhorias.length === 8 && greedlock.casa.dinheiro === 3e6 - 2056000)); await foto('312-loja-tudo');
+    await p.keyboard.press('Tab');
+    await le(async () => { const { CATALOGO } = await import('/src/regras/itens.ts'); const { CAIXAS } = await import('/src/regras/caixas.ts'); const { fechado } = await import('/src/regras/tesouros.ts'); const { guardar } = await import('/src/regras/mochila.ts');
+      const g = greedlock.casa.deposito.grade, poe = (i, n = 1) => guardar(g, { item: i, n });
+      for (const n of ['S+', 'S', 'S', 'A', 'A', 'A']) poe(CATALOGO.filter((i) => i.nivel === n && !fechado(i) && !g.pilhas.some((q) => q.item === i))[0]);
+      for (const n of ['C', 'A', 'S+']) poe(CATALOGO.find((i) => fechado(i) && i.nivel === n));
+      for (const i of CAIXAS.sabores.itens) poe(i, 2); for (const i of CAIXAS.equipe.itens.slice(1)) poe(i); });
+    await vai(3.9, 3, 0.95, -0.12, 900); await foto('313-garagem-a'); await vai(-3.9, 2.2, -0.75, -0.12, 900); await foto('314-garagem-b'); await vai(3.4, -2.2, 2.2, -0.12, 900); await foto('315-garagem-c'); await vai(-3.6, -2.4, 3.9, -0.12, 900); await foto('316-garagem-d');
+    confere('com a rádio nova, toca a valsa', await quando(() => greedlock.som.tocando === 'valsa'));
+    // depósito com 500 espaços, que rola
+    await vai(-3.4, -1.2, Math.PI / 2); await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto); await espera(300); await foto('317-deposito-500');
+    confere('o depósito grande rola', await le(() => { const r = document.querySelector('.rola'); return !!r && r.scrollHeight > r.clientHeight + 100; })); await p.keyboard.press('Tab');
+    // bancada
+    await vai(-3.05, -2.5, 0); confere('convite da bancada', (await texto('#acao')).includes('bancada')); await p.keyboard.press('KeyE'); await espera(400); await foto('318-bancada');
+    await clicaEm('#estacao [data-classe=protecao]'); await clicaEm('#estacao .niveis [data-nivel="S"]'); await foto('319-bancada-protecao');
+    const antes = await le(() => greedlock.casa.dinheiro); await clicaEm('#estacao [data-fazer]');
+    confere('a bancada faz a peça e cobra a taxa', await le((a) => greedlock.casa.dinheiro < a && greedlock.casa.deposito.grade.pilhas.some((q) => q.item.id === 'peca/protecao/S'), antes)); await foto('320-bancada-feita');
+    await clicaEm('#estacao [data-classe=mochila]'); await clicaEm('#estacao .niveis [data-nivel="S+"]'); await foto('321-bancada-mochila'); await clicaEm('#estacao [data-fechar]');
+    confere('o botão Fechar fecha', await quando(() => document.querySelector('#estacao').hidden && !!document.pointerLockElement));
+    // abertura
+    await vai(-2.85, 2.5, Math.PI); await p.keyboard.press('KeyE'); await espera(400); await foto('322-abertura-livre'); await clicaEm('#estacao [data-por="0"]'); await foto('323-abertura-serrando');
+    confere('a mala vai para a mesa', await le(() => greedlock.casa.abertura?.faltam > 0)); await le(() => { greedlock.casa.abertura.faltam = 0; greedlock.jogo.versao++; }); await espera(300); await foto('324-abertura-pronta');
+    const pagou = await le(() => greedlock.casa.abertura.valor), tinha = await le(() => greedlock.casa.dinheiro); await clicaEm('#estacao [data-recolher]');
+    confere('recolher paga o que havia dentro', await le((v) => greedlock.casa.dinheiro === v && !greedlock.casa.abertura, pagou + tinha)); await p.keyboard.press('Tab');
+    // coleção
+    await vai(-1.95, 1.5, 0); await p.keyboard.press('KeyE'); await espera(400); await foto('325-colecao'); await clicaEm('#estacao [data-montar=sabores]'); await clicaEm('#estacao [data-levar=sabores]'); await espera(200); await foto('326-colecao-montada');
+    confere('a caixa montada vai junto', await le(() => greedlock.casa.levar === 'sabores' && greedlock.casa.caixas.length === 1)); await p.keyboard.press('Tab');
+    for (const [n, x, z, g] of [['bancada', -3.05, -1.9, 0], ['abertura', -2.6, 1.9, Math.PI], ['colecao', -1.2, 1.8, 0.4], ['vitrine', 2.6, 0.6, -0.9]]) { await vai(x, z, g, -0.25, 800); await foto(`327-mesa-${n}`); }
+    await vai(0, 3.1, Math.PI); await espera(300); confere('o portão lembra a caixa', (await texto('#acao')).includes('Com a caixa'));
+    await p.keyboard.down('KeyE'); await quando(() => greedlock.jogo.nome === 'hotel'); await p.keyboard.up('KeyE'); await semInimigo(); await espera(800); await foto('328-chega-com-a-caixa');
+    confere('chega ao hotel com ela nos braços', await le(() => greedlock.jogo.carregando && greedlock.casa.caixas.length === 0 && !greedlock.casa.levar));
+    // fechar no meio e voltar: a caixa continua com ele
+    await p.reload({ waitUntil: 'load' }); await p.waitForFunction('window.greedlock'); await espera(500); await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa);
+    confere('depois da pausa, a caixa continua nos braços', await le(() => greedlock.jogo.carregando && greedlock.casa.melhorias.length === 8));
+    await semInimigo(); await vai(0, 8.2, Math.PI); await p.keyboard.down('KeyE'); const saiu = await quando(() => !document.querySelector('#resumo').hidden); await p.keyboard.up('KeyE'); await espera(300); await foto('329-resumo-caixa');
+    confere('sair com ela nos braços a traz de volta', saiu && await le(() => greedlock.casa.caixas.includes('sabores')));
+  }
+
+  // depois do fundo (5E): o telefone, a encomenda e a caixa vendida à figura
+  if (roda('telefone')) {
+    const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false), le = (f, ...a) => p.evaluate(f, ...a);
+    const vai = async (x, z, giro, inclinacao = -0.08, ms = 600) => { await le((x, z, g, i) => { const j = greedlock.jogo; Object.assign(j.corpo, { x, z, vx: 0, vz: 0 }); j.ombro.giro = g; j.ombro.inclinacao = i; }, x, z, giro, inclinacao); await espera(ms); };
+    const texto = (s) => p.$eval(s, (e) => e.textContent);
+    const abre = async (extra) => { await p.goto(`${servidor.resolvedUrls.local[0]}?semente=7&expedicao=2${extra}`, { waitUntil: 'load' }); await p.waitForFunction('window.greedlock'); await espera(500); await p.click('#capa main h1'); await quando(() => greedlock.entrada.ativa); await le(() => greedlock.fixarEscala(0)); await semInimigo(); };
+    await abre(''); confere('antes do fundo, nenhum telefone toca', await le(() => greedlock.jogo.telefone === undefined));
+    await abre('&fundo=1');
+    const lugares = await le(async () => (await import('/src/regras/telefone.ts')).TELEFONES);
+    for (const [i, t] of lugares.entries()) { await vai(t.x + Math.sin(t.giro) * 1.9, t.z + Math.cos(t.giro) * 1.9, t.giro + 0.25, -0.05, 100); await le(() => greedlock.jogo.mudarDeAndar()); await espera(900); await foto(`340-telefone-${i}`); }
+    await vai(0, 5, 0); await le(() => { greedlock.jogo.mudarDeAndar(); greedlock.jogo.telefone.falta = 0.05; });
+    confere('o telefone toca', await quando(() => greedlock.jogo.telefone.fase === 'tocando')); await espera(300);
+    confere('e a tela avisa', (await texto('#regra')).includes('telefone está tocando')); await foto('341-tocando');
+    const t = lugares[await le(() => greedlock.jogo.telefone.qual)]; await vai(t.x + Math.sin(t.giro) * 0.8, t.z + Math.cos(t.giro) * 0.8, t.giro);
+    confere('convite para atender', (await texto('#acao')).includes('Atender')); await foto('342-atender'); await p.keyboard.press('KeyE');
+    confere('atender traz a encomenda', await quando(() => !!greedlock.jogo.pedido) && await quando(() => document.querySelector('#regra').textContent.includes('Encomenda'))); await espera(200); await foto('343-encomenda');
+    // entrega: um item que serve vale o preço e o bônus
+    const c = await le(() => greedlock.jogo.lugarDaFigura), [dx, dz] = c.area === 'corredor-100' ? [1, 0] : c.z > 5 ? [0, -1] : [0, 1];
+    await le(async () => { const { CATALOGO } = await import('/src/regras/itens.ts'), { serve } = await import('/src/regras/telefone.ts'), { guardar } = await import('/src/regras/mochila.ts'); guardar(greedlock.jogo.jogador.mochila, { item: CATALOGO.find((i) => serve(greedlock.jogo.pedido, i)), n: 1 }); });
+    await vai(c.x + dx, c.z + dz, Math.atan2(dx, dz)); await p.keyboard.press('KeyE'); await quando(() => greedlock.jogo.aberto?.tipo === 'comprador');
+    const [valor, bonus] = await le(() => { const j = greedlock.jogo, q = j.jogador.mochila.pilhas.at(-1); const v = [q.item.valor, j.pedido.bonus]; j.tirarDaMochila(q); return v; }); await espera(300); await foto('344-venda-encomenda');
+    const b = await p.$eval('[data-vender]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.mouse.move(...b); await espera(150); await p.mouse.down(); await p.mouse.up();
+    confere('a venda paga o preço e o bônus', await quando((v) => greedlock.jogo.jogador.mochila.pilhas.filter((q) => q.item.uso === 'dinheiro').reduce((s, q) => s + q.n, 0) === v, 8000, valor + bonus), `$ ${valor} + $ ${bonus}`);
+    confere('e a encomenda termina', await le(() => greedlock.jogo.pedido === undefined)); await p.keyboard.press('Tab');
+    // sem resposta, quebra a regra
+    await le(() => { const j = greedlock.jogo; Object.assign(j.telefone, { fase: 'tocando', falta: 0.2, qual: 0 }); delete j.telefone.encomenda; });
+    confere('sem resposta, quebra a regra', await quando(() => greedlock.jogo.telefone.fase === 'perdido' && document.querySelector('#regra').textContent.includes('Quando o telefone tocar'))); await foto('345-perdeu');
+
+    // a caixa nos braços
+    await abre('&caixa=baile'); await vai(0, 3, 0.3, -0.12, 900); await foto('346-caixa-nos-bracos');
+    confere('com a caixa, não ataca nem corre', await le(() => greedlock.jogo.carregando));
+    const de = await le(() => greedlock.jogo.corpo.z); await p.keyboard.down('ShiftLeft'); await segura('KeyW', 900); await p.keyboard.up('ShiftLeft'); const ate = await le(() => greedlock.jogo.corpo.z);
+    confere('anda devagar', de - ate > 0.5 && de - ate < 2, `${(de - ate).toFixed(2)} m`);
+    await p.mouse.down(); await p.mouse.up(); await espera(500); confere('o clique larga a caixa no chão', await le(() => !greedlock.jogo.carregando && !!greedlock.jogo.caixa)); await le(() => { greedlock.jogo.ombro.inclinacao = -0.4; }); await espera(400); await foto('347-caixa-no-chao');
+    confere('convite para pegar', (await texto('#acao')).includes('Pegar a caixa')); await p.keyboard.press('KeyE'); confere('e volta aos braços', await quando(() => greedlock.jogo.carregando));
+    const f = await le(() => greedlock.jogo.lugarDaFigura), [fx, fz] = f.area === 'corredor-100' ? [1, 0] : f.z > 5 ? [0, -1] : [0, 1];
+    await vai(f.x + fx, f.z + fz, Math.atan2(fx, fz)); confere('a figura quer a caixa', (await texto('#acao')).includes('Entregar a caixa')); await foto('348-entregar');
+    await p.keyboard.press('KeyE'); confere('sem espaço para o dinheiro, ela espera', await quando(() => document.querySelector('#aviso').textContent.includes('30 espaços livres')) && await le(() => greedlock.jogo.carregando)); await le(() => { greedlock.jogo.jogador.mochila.pilhas = []; });
+    await p.keyboard.press('KeyE'); confere('e paga por ela', await quando(() => !greedlock.jogo.caixa && greedlock.jogo.jogador.mochila.pilhas.filter((q) => q.item.uso === 'dinheiro').reduce((s, q) => s + q.n, 0) === 150000)); await espera(300); await foto('349-vendida');
+    // equipamento S e S+ nas mãos e nas costas
+    for (const [k, n] of ['S', 'S+'].entries()) for (const [e, e2] of [['equilibrada', 'revolver'], ['rapida', 'espingarda'], ['pesada', 'pregos'], ['longa', 'besta']]) {
+      for (const mao of ['corpo', 'fogo']) { await le(async (n, e, mao) => { const { arma, peca } = await import('/src/regras/itens.ts'); const j = greedlock.jogo.jogador; j.equipado[mao] = arma(e, n); j.equipado.mochila = peca('mochila', n); j.naMao = mao; }, n, mao === 'corpo' ? e : e2, mao); await vai(0, 4, 0.4, -0.05, 350); await p.screenshot({ path: `${saida}/35${k}-${mao}-${mao === 'corpo' ? e : e2}.png`, clip: { x: 340, y: 160, width: 480, height: 540 } }); }
+    }
+  }
+
   if (roda('medir')) {
   const DO_HOTEL = [['saguão', 0, 6.5, 0], ['corredor', 0, -1, 0], ['corredor 200', -6.5, -61, 0], ['restaurante', -7, 5.3, 1.57], ['salão', -3.5, -78, 0], ['lavanderia', -11.2, -82, 1.57], ['corredor 000', 0, -117, 0], ['curva do 000', -5.8, -128.8, -1.57], ['gerência', 11, -142.6, 0]];
   const DO_HOSPITAL = [['recepção', 0, -194, 0], ['corredor 300', 0, -201, 0], ['farmácia', 8, -192, -0.8], ['posto', 0, -297, 0], ['refeitório', -9, -316, 0.9], ['corredor 500', 0, -401, 0], ['necrotério', -9.4, -415.8, 0.25]];
@@ -1005,4 +1181,5 @@ try {
   if (firefox) rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   await servidor.close();
 }
+if (ingles) for (const s of semTraducao) console.log(`SEM  ${JSON.stringify(s)}`);
 process.exit(falhas ? 1 : 0);

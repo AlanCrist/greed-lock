@@ -26,6 +26,7 @@
     <div id="teclado" hidden></div>
     <div id="escolha" hidden></div>
     <div id="provador" hidden></div>
+    <div id="estacao" hidden></div>
     <div id="senha" role="alert"></div>
     <div id="resumo" hidden></div>
     <canvas id="mapa" width="230" height="180"></canvas>
@@ -33,29 +34,31 @@
     <div id="fantasma" class="item" hidden></div>
     <div id="cursor" hidden><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 2v18l5-5 3 7 4-2-3-6h7z" fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg></div>
     <div id="medidor" hidden></div>
+    <div id="legendas" aria-live="off"></div>
     <div id="capa">
       <main>
-        <h1 id="titulo">Greedlock</h1>
+        <h1 id="titulo" translate="no">Greedlock</h1>
         <p id="convite">Clique para entrar na garagem</p>
         <dl>
-          <dt>W A S D</dt><dd>andar</dd>
-          <dt>Shift</dt><dd>correr</dd>
-          <dt>C</dt><dd>agachar e levantar</dd>
-          <dt>E</dt><dd>abrir, vasculhar, vender; segurar: esconder-se, sair, furar cofre</dd>
+          <dt translate="no" data-tecla="frente esquerda tras direita">W A S D</dt><dd>andar</dd>
+          <dt translate="no" data-tecla="correr">Shift</dt><dd>correr</dd>
+          <dt translate="no" data-tecla="agachar">C</dt><dd>agachar e levantar</dd>
+          <dt translate="no" data-tecla="usar">E</dt><dd>abrir, vasculhar, vender; segurar: esconder-se, sair, furar cofre</dd>
           <dt>Botão esquerdo</dt><dd>atacar ou atirar</dd>
           <dt>Botão direito</dt><dd>mirar com a arma de fogo</dd>
-          <dt>Espaço</dt><dd>esquivar</dd>
-          <dt>1 2 3 4</dt><dd>arma de perto, de fogo, curativo, calmante</dd>
-          <dt>R</dt><dd>recarregar</dd>
-          <dt>Tab</dt><dd>abrir a mochila; fechar a mochila, a loja, a venda ou o que estiver aberto</dd>
-          <dt>M</dt><dd>ampliar o mapa</dd>
-          <dt>Q</dt><dd>trocar o lado do ombro</dd>
-          <dt>Esc</dt><dd>pausar</dd>
+          <dt translate="no" data-tecla="esquiva">Espaço</dt><dd>esquivar</dd>
+          <dt translate="no" data-tecla="arma1 arma2 curativo calmante">1 2 3 4</dt><dd>arma de perto, de fogo, curativo, calmante</dd>
+          <dt translate="no" data-tecla="recarregar">R</dt><dd>recarregar</dd>
+          <dt translate="no" data-tecla="mochila">Tab</dt><dd>abrir a mochila; fechar a mochila, a loja, a venda ou o que estiver aberto</dd>
+          <dt translate="no" data-tecla="mapa">M</dt><dd>ampliar o mapa</dd>
+          <dt translate="no" data-tecla="ombro">Q</dt><dd>trocar o lado do ombro</dd>
+          <dt translate="no">Esc</dt><dd>pausar</dd>
         </dl>
         <small id="nota">Use fones: o som tem direção.</small>
-        <div id="opcoes"><button id="baixar">Baixar cópia do progresso</button><button id="abrir">Abrir cópia</button><button id="zerar">Começar do zero</button><input id="copia" type="file" accept=".json,application/json" hidden /></div>
+        <div id="opcoes"><button id="ajustar">Opções</button><button id="baixar">Baixar cópia do progresso</button><button id="abrir">Abrir cópia</button><button id="zerar">Começar do zero</button><input id="copia" type="file" accept=".json,application/json" hidden /></div>
       </main>
     </div>
+    <div id="ajustes" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

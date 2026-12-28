@@ -6,6 +6,8 @@ import { escreverSenha, type Chamada } from '../regras/senha';
 import { prontuario } from './maquete';
 import { cadeira } from './pecas';
 import { Construtor, letreiro, type Opcoes } from './quadrinho';
+import { t } from '../idioma';
+import { opcoes } from '../opcoes';
 
 /** O hospital (D-223): esmalte, azulejo e aço embaixo; canos e concreto em cima. A frente dos móveis é -z. */
 const H = { esmalte: 0xdfe4da, azul: 0x7fa8a4, verde: 0x86b09c, aco: 0xa4aeb0, chumbo: 0x55646a, lencol: 0xe6eae2, colcha: 0x86a8b0, preto: 0x24282a, vermelho: 0xc23a34, madeira: 0x8a5f3a, escura: 0x50301e, ouro: 0xc0923f, couro: 0x3f5a5e, papel: 0xf0ead8, papelao: 0xb98a55 };
@@ -469,12 +471,12 @@ export class DecoracaoDoHospital {
       livre.visible = !alaFechada(a, i);
       presa.visible = !livre.visible;
     });
-    this.luzesDoPainel.forEach(([livre, presa], i) => { const pisca = a.trocando?.para === i && Math.floor(a.trocando.falta * 5) % 2 === 0; livre.visible = a.aberta === i || pisca; presa.visible = !livre.visible; });
-    const chama = c.fase === 'parado' || c.fase === 'vez', aceso = !(c.fase === 'aviso' && Math.floor(c.tempo * 4) % 2);
+    this.luzesDoPainel.forEach(([livre, presa], i) => { const pisca = a.trocando?.para === i && (opcoes.menosLuzes || Math.floor(a.trocando.falta * 5) % 2 === 0); livre.visible = a.aberta === i || pisca; presa.visible = !livre.visible; });
+    const chama = c.fase === 'parado' || c.fase === 'vez', aceso = !(c.fase === 'aviso' && !opcoes.menosLuzes && Math.floor(c.tempo * 4) % 2);
     const texto = `${aceso ? escreverSenha(c.numero) : ''}|${c.fase === 'vez' ? 'SUA VEZ' : chama ? 'PARADO' : 'SENHA'}`;
     if (texto === this.escrito || dt < 0) return;
     this.escrito = texto;
-    const g = this.tela.getContext('2d')!, [n, em] = texto.split('|') as [string, string];
+    const g = this.tela.getContext('2d')!, [n, em] = texto.split('|').map(t) as [string, string];
     g.fillStyle = '#180a08'; g.fillRect(0, 0, 512, 192);
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = chama ? '#ff6a4a' : '#d8543a'; g.font = 'bold 134px monospace'; g.fillText(n, 256, 82);

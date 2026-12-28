@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<!-- Para ouvir cada som e cada música sem jogar: http://localhost:5173/testes/ouvir.html. Não entra na versão publicada. -->
+<head>
+<meta charset="utf-8" /><title>Sons do Greedlock</title><link rel="icon" href="data:," />
+<style>
+  body { margin: 0; padding: 24px 32px 60px; background: #1d1714; color: #f0e6d2; font: 16px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 26px 0 10px; font-size: 18px; color: #ffd35c; } p { margin: 0; max-width: 70ch; }
+  div { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { padding: 8px 13px; border: 2px solid #000; border-radius: 4px; background: #e8d9b0; color: #1d1714; font: inherit; cursor: pointer; }
+  button:hover { background: #fff0c4; } button:focus-visible { outline: 3px solid #ffd35c; outline-offset: 2px; } button.toca { background: #ffd35c; }
+</style>
+</head>
+<body>
+<h1>Sons do Greedlock</h1>
+<p>Clique para ouvir. As músicas e os fundos tocam até outro clique. Clique mais de uma vez nos efeitos: muitos têm variações.</p>
+<main></main>
+<script type="module">
+  import { Som, carregarSons, posicionarOuvinte } from '/src/som.ts';
+  await carregarSons();
+  const som = new Som(), O = [0, -1.5], LUGARES = { mensageiro: 'Mensageiro', camareira: 'Camareira', hospede: 'Hóspede', maqueiro: 'Maqueiro', cirurgiao: 'Cirurgião', interno: 'Interno' };
+  let musica, fundo;
+  const longe = { volume: 0.2, corte: 1500 }, perto = { volume: 0.6, corte: 9000 };
+  const temas = { 'Capa (na pausa)': ['capa', { volume: 0.8 }], 'Rádio da garagem': ['radio', { volume: 0.7, de: { x: 1, y: 1, z: -2 } }], 'Valsa, de longe': ['valsa', longe], 'Valsa, com o lugar atento': ['valsa', { ...longe, falha: true }], 'Valsa grave, no Salão': ['valsaGrave', perto], 'Valsa grave, de longe': ['valsaGrave', longe], 'Fundo do hotel': ['fundo', { volume: 0.5 }] };
+  const fundos = { Saguão: 'saguao', Corredor: 'corredor', Cozinha: 'cozinha', Lavanderia: 'lavanderia', Salão: 'salao', 'Fundo do hotel': 'fundo', Hospital: 'hospital' };
+  const grupos = {
+    'Trechos curtos': { 'Saiu com vida': () => som.trecho('saiu'), Morreu: () => { som.morte(0, 0); som.trecho('morreu'); }, 'Quebrou uma regra': () => som.regraQuebrada(), 'Montou uma caixa': () => som.trecho('montou') },
+    Passos: Object.fromEntries(['tapete', 'madeira', 'ladrilho'].flatMap((p) => [[`${p}, andando`, 0.35], [`${p}, correndo`, 1]].map(([n, b]) => [n, () => [0, 1, 2, 3].forEach((i) => setTimeout(() => som.passo(0, 0, b, p), i * (b === 1 ? 300 : 480)))]))),
+    'O catador': { 'Leva um golpe': () => som.dor(0, 0), Morre: () => som.morte(0, 0), Esquiva: () => som.esquiva(0, 0), 'Usa curativo': () => som.curativo(0, 0, 1.5), 'Toma calmante': () => som.calmante(0, 0, 1.5), 'Abre a mochila': () => som.mochila(0, 0, true), 'Fecha a mochila': () => som.mochila(0, 0, false), 'Veste ou equipa': () => som.veste(0, 0), 'Move um item': () => som.item(0, 0), 'Ofega (4 s)': () => { som.folego(0, true, false); setTimeout(() => som.folego(1, false, false), 4000); }, 'Respira escondido (4 s)': () => { som.folego(1, false, true); setTimeout(() => som.folego(1, false, false), 4000); } },
+    'Portas e trancas': { 'Abre a porta': () => som.porta(...O, true), 'Fecha a porta': () => som.porta(...O, false), Trancada: () => som.trancada(...O), Destranca: () => som.destrancar(...O), 'Acha uma chave': () => som.chave(), 'Batem à porta': () => som.batida(...O), Broca: () => [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => som.broca(0, 0), i * 330)), 'Cofre abre': () => som.cofre(...O), Escada: () => som.escada(0, 0), Elevador: () => som.elevador(0, 0), 'Sai do lugar': () => som.saiu(0, 0), 'Uma saída abre': () => som.mudaSaida(0, -6, true), 'Uma saída fecha': () => som.mudaSaida(0, -6, false), 'Telefone toca': () => { for (let i = 0; i < 240; i++) setTimeout(() => som.telefone(0, -3, 0.3), i * 16); }, 'Atende o telefone': () => som.atendeu(...O), 'Larga a caixa': () => som.caixa(0, 0, false) },
+    'Móveis: abrir, vasculhar e fechar': Object.fromEntries(Object.entries({ Frigobar: 'frigobar', 'Guarda-roupa': 'guardaRoupa', Gavetas: 'criadoMudo', 'De metal': 'cofre', 'De papéis': 'arquivo', Malas: 'malas', 'De roupa': 'cesto', 'De vidro': 'vitrine', Baú: 'deposito' }).map(([n, t]) => [n, () => { som.movel(0, 0, t, true); for (const i of [1, 2, 3]) setTimeout(() => som.mexe(0, 0, t), i * 600); setTimeout(() => som.movel(0, 0, t, false), 2500); }])),
+    'Móveis de coleta': Object.fromEntries(Object.entries({ Escaninho: 'escaninho', Roupeiro: 'roupeiro', Estante: 'livreiro', Cristaleira: 'cristaleira' }).map(([n, t]) => [n, () => som.coleta(0, 0, t)])),
+    'Armas de perto: golpe e acerto': Object.fromEntries(Object.entries({ Equilibrada: 'equilibrada', Rápida: 'rapida', Pesada: 'pesada', Longa: 'longa' }).map(([n, e]) => [n, () => { som.golpeNoAr(0, 0, e); setTimeout(() => som.pancada(...O, e), e === 'pesada' ? 550 : 250); }])),
+    'Armas de fogo': Object.fromEntries(Object.entries({ Revólver: 'revolver', Espingarda: 'espingarda', 'Pistola de pregos': 'pregos', Besta: 'besta' }).flatMap(([n, e]) => [[`${n}: tiro`, () => som.tiro(0, 0, e)], [`${n}: recarga`, () => som.recarga(0, 0, e, 2.2)]])),
+    Interface: { 'Nível C': () => som.revelar('C'), 'Nível B': () => som.revelar('B'), 'Nível A': () => som.revelar('A'), 'Nível S': () => som.revelar('S'), 'Nível S+': () => som.revelar('S+'), Compra: () => som.compra(), Venda: () => som.venda(), Dinheiro: () => som.moedas(), Erro: () => som.erro(), Clique: () => som.clique(0, 0) },
+  };
+  for (const [t, n] of Object.entries(LUGARES)) grupos[n] = { Passos: () => [0, 1, 2, 3].forEach((i) => setTimeout(() => som.passoDele(t, 2 - i, -3, false), i * 520)), 'Passos atrás da parede': () => [0, 1, 2, 3].forEach((i) => setTimeout(() => som.passoDele(t, 2 - i, -4, false, 'tapete', true), i * 520)), 'Percebe você': () => som.percebeu(0, -4, t), 'Avisa o golpe': () => som.prepara(...O, t), Golpe: () => som.golpeDele(...O, t), 'É atingido': () => { som.pancada(...O); som.sofre(...O, t); }, Cai: () => som.cai(...O, t) };
+  const raiz = document.querySelector('main');
+  const botoes = (titulo, itens, aoClicar) => { const h = document.createElement('h2'), d = document.createElement('div'); h.textContent = titulo; raiz.append(h, d); for (const [n, v] of Object.entries(itens)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { som.ligar(); setTimeout(() => aoClicar(v, b, d), 60); }; d.append(b); } };
+  const liga = (atual, v, b, d) => { d.querySelector('.toca')?.classList.remove('toca'); if (atual === v) return undefined; b.classList.add('toca'); return v; };
+  botoes('Músicas', temas, (v, b, d) => { musica = liga(musica, v, b, d); });
+  botoes('Fundo de cada área', fundos, (v, b, d) => { fundo = liga(fundo, v, b, d); });
+  for (const [t, itens] of Object.entries(grupos)) botoes(t, itens, (f) => f());
+  let antes = performance.now(), armado = false;
+  setInterval(() => {
+    const agora = performance.now(), dt = (agora - antes) / 1000; antes = agora;
+    som.tema(...(musica ?? [undefined]));
+    if (fundo || armado) som.ambiente(fundo ? 'calmo' : 'auge', 0, 0, dt, fundo, fundo === 'hospital' ? 'hospital' : 'hotel');
+    armado = !!fundo;
+  }, 100);
+  addEventListener('pointerdown', () => setTimeout(() => { if (som.ctx) posicionarOuvinte(som.ctx.listener, { x: 0, y: 1.6, z: 0.6 }, { x: 0, y: 0, z: -1 }); }, 50));
+</script>
+</body>
+</html>

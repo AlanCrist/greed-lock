@@ -26,9 +26,9 @@ export function guicheDe(comprador: Recipiente): number {
   return d.indexOf(Math.min(...d));
 }
 
-/** Troca o que está sobre a mesa por dinheiro na mochila. Não vende se o dinheiro não couber. */
-export function vender(mesa: Mochila, mochila: Mochila): number {
-  const total = mesa.pilhas.reduce((s, p) => s + (vendavel(p.item) ? p.item.valor * p.n : 0), 0);
+/** Troca o que está sobre a mesa por dinheiro na mochila, com o bônus da encomenda. Não vende se o dinheiro não couber. */
+export function vender(mesa: Mochila, mochila: Mochila, bonus = 0): number {
+  const total = mesa.pilhas.reduce((s, p) => s + (vendavel(p.item) ? p.item.valor * p.n : 0), 0) + bonus;
   if (!total) return 0;
   const antes = mochila.pilhas.map((p) => ({ ...p }));
   if (guardar(mochila, { item: ITEM_DINHEIRO, n: total }) > 0) { mochila.pilhas = antes; return -1; }

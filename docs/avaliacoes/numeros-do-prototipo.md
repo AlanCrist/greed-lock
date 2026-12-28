@@ -1,6 +1,6 @@
 # Números do protótipo
 
-**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D, S-155 a S-168, a do visual e do hospital, e S-171 a S-175, a da etapa 6B. Todos continuam ajustáveis depois de jogar.
+**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D, S-155 a S-168, a do visual e do hospital, S-171 a S-183, a da etapa 6B, e S-184 a S-196, a da 5E e das mesas da garagem. Todos continuam ajustáveis depois de jogar.
 
 São as escolhas feitas durante a construção que o GDD não definia. Todas já estão no jogo. Onde uma substitui outra, vale a de número maior.
 
@@ -129,5 +129,57 @@ O hospital rende cerca de um terço a mais que o hotel, com inimigos de 1,1 a 2 
 ![Uma mochila por nível](../imagens/catador-mochilas.jpg)
 
 - **S-173** O espelho da garagem troca o rosto, de graça e a qualquer hora, e a roupa (D-158, D-211). Todos começam com a jaqueta de brim. À venda: camisa xadrez ($ 2.000), macacão ($ 5.000), moletom ($ 12.000) e sobretudo ($ 30.000). Dá para experimentar antes de comprar. A farda antiga e o roupão da suíte só se acham no hotel (D-166): enquanto o jogador não tiver cada um, há 20% de chance por expedição de ele estar em um andar abaixo da entrada, a farda em uma arara e o roupão em um guarda-roupa. Ocupam 2 × 2 espaços, não se vendem e, ao sair com eles, vão para o espelho. Quem morre os perde, e eles podem aparecer de novo; o que já está na garagem não se perde.
-- **S-174** A mochila nas costas é a que se usa: saco de pano no kit, escolar no C, de lona e couro no B e de trilha no A. A mala de couro com detalhes dourados da D-211 fica para os níveis S e S+, que só saem da bancada (D-43). Quando o rosto da figura que compra aparece (D-165), é o do jogador, envelhecido: há um para cada um dos quatro.
-- **S-175** Movimentos novos do catador: correr com o corpo inclinado, talho de lado com as armas rápidas, as duas mãos nas longas e nas pesadas, o coice do tiro, uma recarga para cada tipo de arma, vasculhar, furar o cofre, abrir a porta, usar o curativo e o calmante, entrar no armário, e cair com os joelhos cedendo. Dos inimigos: o Mensageiro bate na porta com o punho, a Camareira se vira para a cama e a arruma, e o Hóspede do Salão valsa com ninguém. Enquanto faz a cama, a Camareira olha para ela, e dá para passar por trás. Levar a caixa nos braços fica para quando houver encomendas (etapa 5E).
+- **S-174** A mochila nas costas é a que se usa: saco de pano no kit, escolar no C, de lona e couro no B e de trilha no A. Nos níveis S e S+, que só saem da bancada (D-43), é a mala de couro com cantos dourados e a do primeiro hóspede, preta e vermelha. Quando o rosto da figura que compra aparece (D-165), é o do jogador, envelhecido: há um para cada um dos quatro.
+- **S-175** Movimentos novos do catador: correr com o corpo inclinado, talho de lado com as armas rápidas, as duas mãos nas longas e nas pesadas, o coice do tiro, uma recarga para cada tipo de arma, vasculhar, furar o cofre, abrir a porta, usar o curativo e o calmante, entrar no armário, e cair com os joelhos cedendo. Dos inimigos: o Mensageiro bate na porta com o punho, a Camareira se vira para a cama e a arruma, e o Hóspede do Salão valsa com ninguém. Enquanto faz a cama, a Camareira olha para ela, e dá para passar por trás. O de levar a caixa nos braços veio com a mesa de coleção (S-192).
+- **S-176** As músicas (D-213) são compostas pelo próprio projeto: a capa, que toca na pausa; o rádio da garagem, que agora existe sobre as caixas do canto; a valsa da entrada; a mesma valsa, mais grave e lenta, no meio; e o tema do fundo. As valsas se ouvem de longe e ficam altas no Salão. Com o lugar atento, falham e desafinam; no auge, param (D-153). O hospital não tem música, só o zumbido das lâmpadas e o monitor. Há três trechos curtos: saiu com vida, morreu e quebrou uma regra. O da caixa montada toca na mesa de coleção.
+- **S-177** Os efeitos são 151 gravações CC0, com a origem de cada uma em [LICENCAS.md](../../jogo/ferramentas/sons/LICENCAS.md). O passo muda com o piso: tapete, madeira e ladrilho. Os móveis soam em nove famílias, pelo material, ao abrir, vasculhar e fechar. Cada inimigo tem o próprio passo, a voz de quem percebe, a de quem apanha e a queda. O jogador ofega sem fôlego, respira baixo escondido e grita de dor. Continuam sintéticos os sons por nível (D-186), os avisos dos inimigos e a chamada do hospital.
+- **S-178** Equilíbrio do volume: o passo do inimigo a dois metros é mais alto que o do jogador correndo, e o ar de cada área fica abaixo dos dois. Assim, o que o jogador faz não encobre o perigo.
+
+## Acessibilidade e inglês
+
+- **S-179** O jogo abre no idioma do navegador: português, ou inglês para todos os outros. O jogador troca nas opções, menos durante uma expedição. As placas do cenário também mudam; o que está desenhado em um item, como um rótulo, continua em português.
+- **S-180** As opções ficam na capa e na pausa, valem na hora e se gravam no navegador, fora do progresso. São três volumes, resolução (automática, 100%, 85% ou 70%), brilho, sensibilidade do mouse e todas as teclas. Uma tecla ocupada troca de lugar com a outra. Esc, Ctrl, Alt e a tecla do sistema não servem, porque o navegador as usa.
+- **S-181** Os textos têm três tamanhos: normal, grande (20% maior), que é o padrão, e muito grande (40%).
+- **S-182** As legendas dos sons começam desligadas. Cabem quatro na tela, cada uma por 2,6 segundos, com uma seta que aponta para o som. Só aparece o que dá para ouvir de onde o jogador está.
+- **S-183** Também começam desligados: menos luzes piscando, menos tremor, letra e padrão em cada nível além da cor, e correr e segurar E com um toque.
+
+## Depois do fundo (etapa 5E)
+
+![O telefone do hotel e a caixa nos braços](../imagens/telefone-e-caixa.jpg)
+
+- **S-184** O telefone (D-79) toca uma vez por expedição ao hotel, depois da primeira chegada ao fundo, entre 50 e 140 segundos após a entrada. Toca por 35 segundos, no andar em que o jogador está, e um sinal vermelho o mostra no mapa. Se o jogador mudar de andar, passa a tocar lá. São dez aparelhos de parede, três ou quatro por andar.
+- **S-185** Não atender soma 32 de atenção e tira 25 de sanidade, mais que esquecer uma porta (D-98).
+- **S-186** A encomenda (D-90, D-132) pede um tipo de item com nível mínimo: C em 40% das vezes, B em 30%, A em 20% e S em 10%. Em 80% das vezes, pede algo que existe naquela expedição. O pedido fica na tela até a entrega, e o item que serve diz quanto rende a mais. O bônus vale para uma unidade, em qualquer guichê.
+- **S-187** Depois do fundo, só o último andar do hotel muda (D-135): os inimigos têm 7 vezes a saúde e 3,8 vezes o dano da entrada, e o loot sai com C 10%, B 20%, A 29%, S 26% e S+ 15%.
+
+## As mesas da garagem
+
+![A garagem no começo e completa](../imagens/garagem-no-jogo.jpg)
+
+![A bancada, a mesa de abertura, a de coleção e a loja](../imagens/mesas-no-jogo.jpg)
+
+- **S-188** A loja tem uma quarta aba, Casa, com o depósito, as três mesas e as oito melhorias. Cada mesa tem um lugar fixo na garagem e abre uma tela inteira. O depósito com 500 espaços não cabe na tela: a roda do mouse mostra o resto.
+- **S-189** Equipamento S e S+ (D-43, D-130), só da bancada:
+
+| | S | S+ |
+|---|---|---|
+| Dano de perto, arma equilibrada | 52 | 75 |
+| Dano por tiro, revólver | 156 | 225 |
+| Proteção | 62% | 70% |
+| Abrir um item | 4,5 s | 3 s |
+| Mochila | 9 × 6 | 10 × 7 |
+| Venda | 4.000 | 10.000 |
+| Itens que a bancada pede | 1 S e 2 A | 1 S+ e 1 S |
+| Taxa | 13.200 | 14.800 |
+
+- **S-190** A vitrine mostra os seis itens mais valiosos do depósito, sem repetir e sem contar equipamento.
+- **S-191** A bancada gasta os itens mais baratos que servem, e um clique troca por outro. A peça vai para o depósito, e a antiga não se perde. Cada um dos oito tipos de arma tem um modelo e um nome próprio em S e em S+.
+- **S-192** Com a caixa nos braços (D-48), anda-se a 78% da velocidade. O botão esquerdo a larga, e ela também cai quando o jogador se esconde ou se deita. Dá para abrir portas, usar escadas e sair. O dinheiro da venda precisa caber na mochila: 5.000 por espaço, até 30 espaços para O último baile.
+- **S-193** Só leva a caixa de volta para casa quem sai com ela nos braços. Uma expedição pausada continua com ela.
+- **S-194** O que há dentro de um item se decide ao pô-lo na mesa de abertura: recarregar a página não muda a sorte. A ida conta quando o jogador volta vivo depois de mudar de andar ou de vender algo (D-53).
+- **S-195** Quem já tinha chegado ao fundo antes desta versão pode comprar a mesa de coleção sem voltar ao meio.
+- **S-196** As melhorias visuais (D-212) aparecem na loja desde o começo, com o preço, mas só se compram com a casa completa: o maior depósito e as três mesas. São paredes pintadas (25.000), piso de madeira (40.000), luzes quentes (60.000), rádio que toca a valsa (75.000), plantas e janela limpa (100.000), vitrine (150.000), tapete e poltrona (200.000) e letreiro de neon (350.000).
+
+### Velocidade
+
+Medida em 1280×720 no computador do autor, com a resolução cheia: de 53 a 60 quadros por segundo no hospital e de 44 a 60 no hotel, com outros programas abertos. Lado a lado com a versão anterior, o Saguão e o Corredor 100 não ficaram mais lentos. No jogo, a resolução automática baixa quando os quadros caem.

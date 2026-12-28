@@ -396,3 +396,45 @@ export function mochilaA(kit) {
   peca(osso([-0.17, 0.925, -0.25], [0.17, 0.925, -0.25], 0.062, 0.062), 0x3f7f8c, [-0.25, 0.85, -0.33], [0.25, 1.0, -0.17], 0.0095);
   for (const d of LADOS) peca(corta(osso([-0.3, 0.925, -0.25], [0.3, 0.925, -0.25], 0.067, 0.067), (x) => abs(x - d * 0.1) - 0.012), preto, [d * 0.1 - 0.04, 0.84, -0.34], [d * 0.1 + 0.04, 1.01, -0.16], 0.0075);
 }
+/** Nível S, da bancada: uma mala de couro com cantoneiras de latão, levada nas costas. */
+export function mochilaS(kit) {
+  const { peca, traco, em } = kit, couro = 0x5a2f24, claro = 0x8c4a30, escuro = 0x2a1512, forro = 0x7a4fa8;
+  alcas(kit, escuro, OURO, 0.027, 0.03);
+  em('tronco');
+  const corpo = bloco(0, 1.19, -0.255, 0.42, 0.52, 0.2, 0.035);
+  peca(corpo, couro, [-0.24, 0.9, -0.4], [0.24, 1.48, -0.1], 0.0115);
+  // a emenda da tampa, com o forro aparecendo
+  peca(corta(infla(corpo, 0.004), (x, y, z) => abs(z + 0.25) - 0.009), forro, [-0.25, 0.9, -0.3], [0.25, 1.48, -0.2], 0.0075, { contorno: 0.4 });
+  for (const y of [1.05, 1.33]) peca(corta(infla(corpo, 0.009), (x, py) => abs(py - y) - 0.02), claro, [-0.25, y - 0.05, -0.41], [0.25, y + 0.05, -0.1], 0.008);
+  for (const y of [1.05, 1.33]) peca(bloco(0, y, -0.368, 0.07, 0.052, 0.016, 0.006), OURO, [-0.06, y - 0.05, -0.39], [0.06, y + 0.05, -0.34], 0.005, { contorno: 0.5 });
+  for (const d of LADOS) for (const y of [0.955, 1.425]) peca(une(0.004, bloco(d * 0.19, y, -0.335, 0.06, 0.06, 0.055, 0.02), elipse(d * 0.19, y, -0.362, 0.014, 0.014, 0.01)), OURO, [d * 0.19 - 0.05, y - 0.05, -0.39], [d * 0.19 + 0.05, y + 0.05, -0.29], 0.006, { contorno: 0.6 });
+  peca(tira(0.004, osso([-0.055, 1.475, -0.25], [0.055, 1.475, -0.25], 0.032, 0.032), osso([-0.045, 1.462, -0.34], [0.045, 1.462, -0.16], 0.016, 0.016)), escuro, [-0.11, 1.42, -0.3], [0.11, 1.53, -0.2], 0.006);
+  peca(bloco(0, 1.19, -0.362, 0.13, 0.09, 0.012, 0.005), 0xe8dcc0, [-0.09, 1.13, -0.38], [0.09, 1.25, -0.34], 0.006, { contorno: 0.4 });
+  for (const y of [1.21, 1.18]) traco(bloco(0, 1.19, -0.362, 0.13, 0.09, 0.012, 0.005), [[-0.045, y, -0.38], [0, y, -0.38], [0.045, y, -0.38]], 0.0024, 0x35201a);
+}
+/** Nível S+, da bancada: o baú do primeiro hóspede, de laca preta e ouro. */
+function mochilaSMais(kit) {
+  const { peca, em } = kit, laca = 0x1f1a24, vinho = 0x7e1f2e, ouro = 0xe2b23c, escuro = 0x120e12;
+  alcas(kit, vinho, ouro, 0.029, 0.031);
+  peca(corta(infla(TRONCO, 0.032), (x, y, z) => max(abs(y - 1.255) - 0.012, abs(x) - 0.12, -z)), vinho, [-0.14, 1.23, 0], [0.14, 1.28, 0.19], 0.0055);
+  em('tronco');
+  // a tampa é abaulada, como a dos baús antigos
+  const corpo = bloco(0, 1.13, -0.27, 0.46, 0.46, 0.23, 0.02), tampa = corta(osso([-0.215, 1.35, -0.27], [0.215, 1.35, -0.27], 0.118, 0.118), (x, y) => max(1.362 - y, abs(x) - 0.23));
+  peca(corpo, laca, [-0.26, 0.87, -0.42], [0.26, 1.4, -0.12], 0.0115);
+  peca(tampa, vinho, [-0.26, 1.34, -0.42], [0.26, 1.5, -0.12], 0.0105);
+  const todo = une(0.004, corpo, tampa);
+  for (const x of [-0.13, 0.13]) peca(corta(infla(todo, 0.01), (px) => abs(px - x) - 0.017), ouro, [x - 0.04, 0.87, -0.43], [x + 0.04, 1.52, -0.12], 0.0075);
+  peca(corta(infla(corpo, 0.009), (x, y) => abs(y - 0.925) - 0.018), ouro, [-0.26, 0.88, -0.43], [0.26, 0.97, -0.12], 0.0075);
+  // a fechadura, em forma de sol
+  const sol = (x, y, z) => { const r = hypot(x, y - 1.27), a = atan2(y - 1.27, x); return max((r - 0.045 - 0.012 * cos(a * 10)) * 0.8, abs(z + 0.392) - 0.012); };
+  peca(sol, ouro, [-0.08, 1.19, -0.42], [0.08, 1.35, -0.36], 0.005);
+  peca(une(0.002, elipse(0, 1.278, -0.405, 0.011, 0.011, 0.007), bloco(0, 1.258, -0.405, 0.009, 0.03, 0.012, 0.003)), escuro, [-0.03, 1.22, -0.42], [0.03, 1.3, -0.39], 0.0035, { contorno: 0 });
+  for (const d of LADOS) {
+    peca(elipse(d * 0.2, 0.905, -0.35, 0.034, 0.034, 0.034), ouro, [d * 0.2 - 0.05, 0.86, -0.4], [d * 0.2 + 0.05, 0.95, -0.3], 0.0065);
+    peca(osso([d * 0.243, 1.18, -0.33], [d * 0.243, 1.18, -0.21], 0.018, 0.018), vinho, [d * 0.243 - 0.03, 1.15, -0.36], [d * 0.243 + 0.03, 1.21, -0.18], 0.006);
+  }
+  // o mapa enrolado, em cima
+  peca(osso([-0.17, 1.497, -0.27], [0.17, 1.497, -0.27], 0.036, 0.036), 0xe8dcc0, [-0.23, 1.45, -0.32], [0.23, 1.54, -0.22], 0.008);
+  for (const d of LADOS) peca(corta(osso([-0.3, 1.497, -0.27], [0.3, 1.497, -0.27], 0.041, 0.041), (x) => abs(x - d * 0.09) - 0.01), ouro, [d * 0.09 - 0.03, 1.44, -0.33], [d * 0.09 + 0.03, 1.55, -0.21], 0.006);
+}
+export { mochilaSMais as 'mochilaS+' };

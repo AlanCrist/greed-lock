@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { ALTURA, ANDARES_DO, AREAS, BILHETES, CAIXAS_DAS_PAREDES, GERENCIA, CORREDOR, COZINHA, ESPESSURA, LAVANDERIA, RESTAURANTE, SALAO, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, andarEm, areaEm, doAndar, lugarEm, placaDe, porAndar, type Andar, type Area, type Lugar, type Movel, type Quarto } from '../regras/mapa';
 import type { Alas } from '../regras/alas';
+import type { Ponto } from '../regras/geometria';
 import { ITEM_MAQUETE } from '../regras/fundo';
 import { ehDeColeta, type Coleta } from '../regras/coleta';
 import { CIRURGIA, NECROTERIO } from '../regras/hospital';
@@ -13,6 +14,8 @@ import { conteudoDaColeta, movelDeColeta } from './coleta';
 import { Corpo3D } from './corpo';
 import { DecoracaoDoHospital, PINTURA, carga, folhaDeQuarto, gavetaFinal, movelDoHospital, sacola, tampaDoHospital, type Ajuda } from './hospital';
 import { maquete } from './maquete';
+import { Telefones } from './telefone';
+import { TELEFONES } from '../regras/telefone';
 import { abajur, arandelaDeVidro, cadeira, folhaEntalhada, macaneta, peTorneado, vasoComPlanta } from './pecas';
 import { Construtor, ehMadeira, letreiro } from './quadrinho';
 
@@ -24,6 +27,13 @@ const DE_LADRILHO = new Set([CIRURGIA, NECROTERIO, 'raio-x', 'farmacia', 'refeit
 const COLCHAS = [0x39607a, 0x7a3b3b, 0x5f6a3a, 0x6a4a6a];
 
 const LADRILHOS = new Map<Area, [number, number]>([[COZINHA, [0xd2ccba, 0x5a6864]], [LAVANDERIA, [0xc4d0c8, 0x92a69e]], [SALAO, [0x855030, 0]], [RESTAURANTE, [0x74482b, 0]], [GERENCIA, [0x50301e, 0]]]);
+/** No que se pisa ali: muda o som do passo. O Saguão é de mármore, com um tapete no meio. */
+export function pisoDe(p: Ponto): 'tapete' | 'madeira' | 'ladrilho' {
+  const a = areaEm(p), cor = a && LADRILHOS.get(a);
+  if (cor) return ehMadeira(cor[0]) ? 'madeira' : 'ladrilho';
+  if (a === SAGUAO) return Math.abs(p.x) < 1.1 && p.z > 0.3 && p.z < 9.7 ? 'tapete' : 'ladrilho';
+  return !doHospital(andarEm(p)) ? 'tapete' : a?.id === 'capela' ? 'madeira' : 'ladrilho';
+}
 /** Comprimento e fundo de um móvel virado: o mapa guarda as medidas já giradas. */
 const medidas = (m: Movel): [number, number] => (Math.abs(Math.sin(m.frente ?? 0)) > 0.5 ? [m.profundidade, m.largura] : [m.largura, m.profundidade]);
 
@@ -197,6 +207,11 @@ export class Cenario {
   private maquete = new T.Group();
   private papel = new T.Group();
   /** O bilhete com o código, ou nada depois de lido. */
+  private telefones: Telefones | undefined;
+  /** `toca`: o que está tocando. */
+  atualizarTelefones(toca: number | undefined, tempo: number, quieto: boolean): void {
+    if (this.lugar === 'hotel') (this.telefones ??= new Telefones((i, g) => this.andares[andarEm(TELEFONES[i]!)].add(g))).atualizar(toca, tempo, quieto);
+  }
   porBilhete(i: number | undefined): void {
     this.papel.visible = i !== undefined;
     if (i === undefined) return;

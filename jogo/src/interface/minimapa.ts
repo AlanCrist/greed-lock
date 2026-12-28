@@ -1,6 +1,7 @@
 import type { Ponto } from '../regras/geometria';
 import { SAIDAS, funciona, type Saidas } from '../regras/saidas';
 import type { EstadoDoQuarto } from '../regras/quartos';
+import { t as traduz } from '../idioma';
 import { CORES } from './icones';
 import { alaFechada, type Alas } from '../regras/alas';
 import { AREAS_DO_HOSPITAL, PORTAS_DAS_ALAS } from '../regras/hospital';
@@ -19,10 +20,10 @@ export class Minimapa {
   private antes = '';
   constructor(private tela: HTMLCanvasElement) { this.g = tela.getContext('2d')!; }
 
-  atualizar(p: Ponto, giro: number, vistas: ReadonlySet<string>, grande: boolean, saidas: Saidas, venda: Ponto & { area: string }, escadas: boolean, quartos: readonly EstadoDoQuarto[], alas?: Alas): void {
+  atualizar(p: Ponto, giro: number, vistas: ReadonlySet<string>, grande: boolean, saidas: Saidas, venda: Ponto & { area: string }, escadas: boolean, quartos: readonly EstadoDoQuarto[], alas?: Alas, marcas: readonly { texto: string; x: number; z: number }[] = []): void {
     const andar = andarEm(p);
     const inteiro = INTEIRO[andar];
-    const chave = `${p.x.toFixed(2)} ${p.z.toFixed(2)} ${giro.toFixed(2)} ${vistas.size} ${grande} ${innerHeight} ${saidas[andar].ativa} ${venda.x} ${quartos.filter((q) => q.tranca).length} ${alas && PORTAS_DAS_ALAS.map((_, i) => alaFechada(alas, i)).join()}`;
+    const chave = `${marcas.map((m) => m.texto + m.x + m.z).join()} ${p.x.toFixed(2)} ${p.z.toFixed(2)} ${giro.toFixed(2)} ${vistas.size} ${grande} ${innerHeight} ${saidas[andar].ativa} ${venda.x} ${quartos.filter((q) => q.tranca).length} ${alas && PORTAS_DAS_ALAS.map((_, i) => alaFechada(alas, i)).join()}`;
     if (chave === this.antes) return;
     this.antes = chave;
     const { g, tela } = this;
@@ -41,7 +42,7 @@ export class Minimapa {
       g.font = `bold ${corpo}px Arial`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(t, x, z);
+      g.fillText(traduz(t), x, z);
     };
     const daqui = AREAS.filter((s) => vistas.has(s.id) && andarEm({ z: s.z0 }) === andar);
     for (const s of daqui) {
@@ -86,6 +87,7 @@ export class Minimapa {
       etiqueta(abre ? 'SAÍDA' : 'FECHADA', s.ponto.x, s.ponto.z + (i ? 0 : 1.1), abre ? 3.2 : 4, abre ? '#2f7d46' : '#6b5f55');
     });
     if (escadas) for (const e of ESCADAS) if (andarEm(e.ponto) === andar && vistas.has(areaEm(e.ponto)!.id)) etiqueta((andarEm(e.chega) > andar) === (andar < 4) ? '▼' : '▲', e.ponto.x, e.ponto.z, 1.2, '#3d5480');
+    for (const m of marcas) if (andarEm(m) === andar && vistas.has(areaEm(m)?.id ?? '')) etiqueta(m.texto, m.x, m.z, 1.2, '#c23038');
     if (vistas.has(venda.area)) etiqueta('$', venda.x, venda.z, 1.2, '#b9860f');
     g.translate(p.x, p.z);
     g.rotate(-giro);

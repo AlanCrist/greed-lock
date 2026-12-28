@@ -4,12 +4,18 @@ import { Garagem } from './garagem';
 import { abrir, apagar, baixar, escrever, ler } from './gravador';
 import { Jogo } from './jogo';
 import type { Escolha } from './local';
+import { ACOES, TAMANHOS, gravarOpcoes, kbd, lerTeclado, opcoes, tecla } from './opcoes';
+import { faltam, idiomaAtual, mudarIdioma, traduzirPagina } from './idioma';
+import { Ajustes } from './interface/ajustes';
+import { Legendas } from './interface/legendas';
 import { Hud } from './interface/hud';
+import { Estacoes } from './interface/estacoes';
 import { Provador } from './interface/provador';
 import { Minimapa } from './interface/minimapa';
 import { DE_FOGO } from './regras/armas';
 import { estiloDeFogo } from './regras/itens';
 import { estadoDoMapa } from './regras/atencao';
+import { CAIXAS, type NomeDaCaixa } from './regras/caixas';
 import { OFERTAS, comprar, morrer, novaCasa, voltar, type Resumo } from './regras/casa';
 import type { Unico } from './regras/fundo';
 import { ROUPAS } from './regras/roupas';
@@ -17,7 +23,7 @@ import type { Gravacao } from './regras/gravacao';
 import { SAIDAS } from './regras/saidas';
 import { HORA } from './regras/hora';
 import { SENHA, escreverSenha } from './regras/senha';
-import { Som } from './som';
+import { Som, carregarSons } from './som';
 import { carregarFiguras } from './visual/corpo';
 
 const el = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -28,11 +34,15 @@ const acao = el('acao');
 const folego = el('folego');
 const medidor = el('medidor');
 
-await carregarFiguras();
+mudarIdioma(opcoes.idioma ?? (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'));
+traduzirPagina(document.body);
+await Promise.all([lerTeclado(), carregarFiguras(), carregarSons().catch((e) => console.warn('Sem os sons gravados', e))]);
 const renderer = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 
 const som = new Som();
+for (const quando of ['pointerdown', 'keydown']) addEventListener(quando, () => som.acordar());
+document.addEventListener('visibilitychange', () => { if (document.hidden) som.esconder(); else som.acordar(); });
 const entrada = new Entrada(tela, (ativa) => {
   capa.classList.toggle('oculta', ativa);
   convite.textContent = 'Pausado. Clique para continuar';
@@ -62,6 +72,10 @@ if (lido?.expedicao && retomadas > 0) {
 if (semente) casa.contas.expedicoes = Number(new URLSearchParams(location.search).get('expedicao')) || 1;
 // &lugar=hospital vai para o hospital; &topo=1 liga a terceira regra dele
 if (semente && new URLSearchParams(location.search).get('lugar') === 'hospital') Object.assign(casa, { hospital: true, maquete: true, destino: 'hospital', topo: new URLSearchParams(location.search).has('topo') });
+// &fundo=1 já chegou ao fundo do hotel: liga o telefone. &caixa=sabores começa com essa caixa nos braços
+const pede = new URLSearchParams(location.search);
+if (semente && pede.has('fundo')) casa.fundo = true;
+if (semente && pede.has('caixa')) { const c = pede.get('caixa') as NomeDaCaixa; casa.caixas = [c]; casa.levar = c; }
 // &equipamento=A começa com o conjunto daquele nível: serve para experimentar o fundo sem ter de juntar dinheiro
 const equipamento = semente ? new URLSearchParams(location.search).get('equipamento') : null;
 if (equipamento) {
@@ -110,7 +124,7 @@ function encerrar(fim: Resumo): void {
   if (!aplicado) {
     aplicado = true;
     acabouEm = performance.now();
-    if (fim.como === 'saiu') voltar(casa, local.jogador); else morrer(casa);
+    if (fim.como === 'saiu') voltar(casa, local.jogador, { ...(fim.caixa?.voltou && { caixa: fim.caixa.qual }), avancou: !!fim.avancou }); else morrer(casa);
     gravar();
   }
   if (!resumo.hidden || performance.now() - acabouEm < (fim.como === 'saiu' ? 500 : 2200)) return;
@@ -123,15 +137,18 @@ function encerrar(fim: Resumo): void {
     <dl>${linha(fim.como === 'saiu' ? 'Dinheiro' : 'Dinheiro perdido', cifrao(fim.dinheiro))}${linha(fim.como === 'saiu' ? 'Itens na mochila' : 'Itens perdidos', `${fim.itens}, que valem ${cifrao(fim.valor)}`)}${linha('Tempo', minutos)}</dl>
     ${fim.unico ? `<p class="unico">${TEXTO_DO_UNICO[fim.unico][fim.como]}</p>` : ''}
     ${fim.roupa ? `<p class="unico">${fim.como === 'saiu' ? `${ROUPAS[fim.roupa].nome}: está no espelho da garagem, para vestir.` : `${ROUPAS[fim.roupa].nome}: ficou no hotel.`}</p>` : ''}
+    ${fim.caixa ? `<p class="unico">${CAIXAS[fim.caixa.qual].nome}: ${fim.caixa.voltou ? 'a caixa voltou com você para casa.' : 'a caixa ficou para trás e se perdeu.'}</p>` : ''}
     <p class="segue">Clique para ir à garagem</p></section>`;
   resumo.hidden = false;
   entrada.aoClicar = (botao, apertou) => { if (botao === 0 && apertou) irPara(() => new Garagem(entrada, som, casa)); };
 }
 const hud = new Hud();
 const provador = new Provador(() => (local instanceof Garagem ? local : undefined));
+const estacoes = new Estacoes(() => (local instanceof Garagem ? local : undefined));
 const breu = el('breu');
 const mapa = new Minimapa(el<HTMLCanvasElement>('mapa'));
 const aviso = el('aviso');
+let falaAtual = '';
 capa.addEventListener('click', () => {
   void entrada.prender().then((ok) => {
   if (!ok) convite.textContent = 'O navegador pede um instante. Clique de novo';
@@ -145,6 +162,7 @@ el('opcoes').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
   if (b?.id === 'baixar') baixar(gravacao());
   if (b?.id === 'abrir') copia.click();
+  if (b?.id === 'ajustar') ajustes.abrir();
   if (b?.id !== 'zerar') return;
   if (b.dataset.certeza) { semGravar = true; apagar(); location.reload(); return; }
   b.dataset.certeza = '1';
@@ -162,14 +180,36 @@ let escala = 0;
 let lentos = 0;
 let fixa = false;
 function ajustar(): void {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * ESCALAS[escala]!);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * (opcoes.resolucao ? opcoes.resolucao / 100 : ESCALAS[escala]!));
   renderer.setSize(innerWidth, innerHeight, false);
+  // letras maiores não podem empurrar nada para fora da tela
+  document.body.style.setProperty('--letra-capa', String(Math.max(1, Math.min(TAMANHOS[opcoes.textos]!, innerHeight / 650))));
+  document.body.style.setProperty('--letra-hud', String(Math.max(1, Math.min(TAMANHOS[opcoes.textos]!, innerWidth / 1060))));
   local.ombro.camera.aspect = innerWidth / innerHeight;
   local.ombro.camera.updateProjectionMatrix();
 }
 addEventListener('resize', ajustar);
 document.body.dataset.local = local.nome;
 ajustar();
+
+const legendas = new Legendas();
+som.aoSoar = (texto, onde) => legendas.soar(texto, onde);
+/** Põe em prática as opções que mexem na página, no som e no desenho. */
+function aplicarOpcoes(): void {
+  const { dataset, style } = document.body;
+  style.setProperty('--letra', String(TAMANHOS[opcoes.textos]));
+  dataset.textos = String(opcoes.textos);
+  for (const c of ['menosLuzes', 'menosTremor', 'padroes'] as const) dataset[c] = String(opcoes[c]);
+  for (const k of document.querySelectorAll<HTMLElement>('[data-tecla]:not(button)')) k.textContent = k.dataset.tecla!.split(' ').map((a) => tecla(a as (typeof ACOES)[number])).join(' ');
+  som.volumes();
+  ajustar();
+}
+const ajustes = new Ajustes({
+  aplicar: aplicarOpcoes,
+  podeTrocarIdioma: () => !(local instanceof Jogo) || !!local.fim,
+  trocarIdioma: (i) => { if (i === idiomaAtual()) return; opcoes.idioma = i; gravarOpcoes(); gravar(); semGravar = true; location.reload(); },
+});
+aplicarOpcoes();
 
 const efeitos = el('efeitos');
 const mira = el('mira');
@@ -186,7 +226,7 @@ function telaDoCorpo(jogo: Jogo): void {
     efeitos.style.setProperty('--usando', usando.toFixed(2));
     efeitos.classList.toggle('escondido', jogo.naFresta);
   }
-  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || jogo.digitando !== undefined || !!jogo.escolha || jogo.guardado || !jogo.vivo;
+  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || jogo.digitando !== undefined || !!jogo.escolha || jogo.guardado || jogo.carregando || !jogo.vivo;
 }
 
 const batida = el('batida');
@@ -215,16 +255,17 @@ function painel(): void {
   const t = entrada.ativa && resumo.hidden ? local.acao : '';
   if (t !== textoAtual) {
     textoAtual = t;
-    acao.innerHTML = t && `<kbd>E</kbd>${t}`;
+    acao.innerHTML = t && `${kbd('usar')}${t}`;
   }
   local.painel.atualizar();
   const digitando = local instanceof Jogo ? local.digitando : undefined;
   telaDoTeclado(digitando, digitando === undefined ? undefined : local as Jogo);
   telaDaEscolha(local.escolha);
   provador.atualizar();
-  entrada.soltarMouse(local.painelAberto || digitando !== undefined || !!local.escolha || (local instanceof Garagem && !!local.provador));
+  estacoes.atualizar();
+  entrada.soltarMouse(local.painelAberto || digitando !== undefined || !!local.escolha || (local instanceof Garagem && (!!local.provador || !!local.estacao)));
   const fala = performance.now() < local.aviso.ate ? local.aviso.texto : '';
-  if (aviso.textContent !== fala) aviso.textContent = fala;
+  if (fala !== falaAtual) aviso.textContent = falaAtual = fala;
   const c = local.corpo;
   folego.classList.toggle('visivel', c.folego < 1);
   folego.classList.toggle('exausto', c.exausto);
@@ -233,7 +274,7 @@ function painel(): void {
 }
 /** O teclado do cofre final: pelo teclado do computador ou pelo mouse. */
 const teclado = el('teclado');
-teclado.innerHTML = `<section><h2>Cofre da Gerência</h2><output></output><div>${[...'123456789<0'].map((d) => `<button data-d="${d}">${d === '<' ? '⌫' : d}</button>`).join('')}</div><p></p><small><kbd>Tab</kbd> Fechar</small></section>`;
+teclado.innerHTML = `<section><h2>Cofre da Gerência</h2><output></output><div>${[...'123456789<0'].map((d) => `<button data-d="${d}">${d === '<' ? '⌫' : d}</button>`).join('')}</div><p></p><small>${kbd('mochila')} Fechar</small></section>`;
 teclado.addEventListener('mousedown', (e) => {
   const d = (e.target as HTMLElement).closest('button')?.dataset.d;
   if (d && e.button === 0 && local instanceof Jogo) local.digitar(d);
@@ -260,7 +301,7 @@ function telaDaEscolha(p: Escolha | undefined): void {
   if (p === escolhaAtual) return;
   escolhaAtual = p;
   escolha.hidden = !p;
-  if (p) escolha.innerHTML = `<section><h2>${p.titulo}</h2><p>${p.texto}</p>${p.opcoes.map((o, i) => `<button data-i="${i}" class="${o.atual ? 'atual' : ''}"${o.pode ? '' : ' disabled'}><kbd>${i + 1}</kbd><b>${o.nome}</b><span>${o.nota}</span></button>`).join('')}<small><kbd>Tab</kbd> Fechar</small></section>`;
+  if (p) escolha.innerHTML = `<section><h2>${p.titulo}</h2><p>${p.texto}</p>${p.opcoes.map((o, i) => `<button data-i="${i}" class="${o.atual ? 'atual' : ''}"${o.pode ? '' : ' disabled'}><kbd>${i + 1}</kbd><b>${o.nome}</b><span>${o.nota}</span></button>`).join('')}<small>${kbd('mochila')} Fechar</small></section>`;
 }
 /** A senha chamada, a do jogador e o sino. */
 const senha = el('senha');
@@ -296,11 +337,15 @@ function telaDaGaragem(g: Garagem): void {
   efeitos.classList.remove('escondido');
 }
 function telaDoHotel(jogo: Jogo): void {
-  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.codigo);
+  const { pedido, codigo, caixa } = jogo;
+  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, [
+    ...(codigo ? [`CÓDIGO ${codigo}`] : []), ...(pedido ? [`Encomenda: ${pedido.tipo}, ${pedido.nivel}${pedido.nivel === 'S' ? ' ou S+' : ' ou maior'} · +${cifrao(pedido.bonus)}`] : []),
+    ...(caixa ? [caixa.nosBracos ? 'Caixa nos braços · Botão esquerdo: largar' : 'A caixa ficou no chão'] : []),
+  ]);
   telaDoCorpo(jogo);
   telaDaSenha(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
-  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre, jogo.quartos, jogo.alas);
+  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre, jogo.quartos, jogo.alas, jogo.marcas);
   if (breu.style.opacity !== String(jogo.breu)) breu.style.opacity = String(jogo.breu);
   const quebrada = performance.now() < jogo.regra.ate && !(jogo.regra.espera && (jogo.painelAberto || jogo.mapaGrande)) ? jogo.regra.texto : '';
   if (quebrada !== regraAtual) {
@@ -335,6 +380,9 @@ renderer.setAnimationLoop(() => {
   if (entrada.ativa && agora - gravouEm > 5000) { gravouEm = agora; gravar(); }
   desenhado = true;
   painel();
+  legendas.atualizar(opcoes.legendas && entrada.ativa, local.ombro.camera.position, local.ombro.giro);
+  const { tema, ...jeito } = entrada.ativa ? local.trilha : { tema: 'capa' as const, volume: 0.8 };
+  som.tema(tema, jeito);
   renderer.render(local.cena, local.ombro.camera);
   quadros++;
   if (!entrada.ativa) { inicio = agora; quadros = 0; }
@@ -342,12 +390,12 @@ renderer.setAnimationLoop(() => {
     const fps = (quadros * 1000) / (agora - inicio);
     // dois períodos seguidos: um engasgo isolado não conta
     lentos = fps < 52 ? lentos + 1 : 0;
-    if (!fixa && lentos >= 2 && escala < ESCALAS.length - 1) { escala++; lentos = 0; ajustar(); }
-    medidor.textContent = `${Math.round(fps)} quadros/s\n${renderer.info.render.calls} chamadas\nresolução ${Math.round(ESCALAS[escala]! * 100)}%`;
+    if (!fixa && !opcoes.resolucao && lentos >= 2 && escala < ESCALAS.length - 1) { escala++; lentos = 0; ajustar(); }
+    medidor.textContent = `${Math.round(fps)} quadros/s\n${renderer.info.render.calls} chamadas\nresolução ${opcoes.resolucao || Math.round(ESCALAS[escala]! * 100)}%`;
     quadros = 0;
     inicio = agora;
   }
 });
 
 // acesso dos testes automáticos: não entra na versão publicada
-if (import.meta.env.DEV) Object.assign(window, { greedlock: { get jogo() { return local; }, get casa() { return casa; }, gravacao, entrada, renderer, fixarEscala: (n: number) => { escala = n; fixa = true; ajustar(); } } });
+if (import.meta.env.DEV) Object.assign(window, { greedlock: { get jogo() { return local; }, get casa() { return casa; }, gravacao, entrada, renderer, som, opcoes, aplicarOpcoes, faltam, fixarEscala: (n: number) => { escala = n; fixa = true; ajustar(); } } });
