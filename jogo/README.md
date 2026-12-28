@@ -24,7 +24,7 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 5D. O fundo | Corredor 000 com 6 quartos, Gerência, cofre final com código e bilhete, maquete, quarto de chave S+, duas saídas, elevador de carga (D-70, D-77, D-117, D-122) | Aprovada (D-231) |
 | 5E. Depois do fundo | Telefone, encomendas e a terceira regra (D-72, D-79, D-90), inimigos mais fortes (D-135) | A fazer |
 | 6A. Figuras e ambientes | Personagens esculpidos, com traço de quadrinho, e móveis redesenhados (D-222) | Aprovada (D-231) |
-| 6B. Melhorias | Imagens dos itens, animações que faltam, músicas, móveis de coleta, acessibilidade e inglês (D-191, D-211 a D-216) | A fazer |
+| 6B. Melhorias | Imagens dos itens, animações que faltam, músicas, móveis de coleta, acessibilidade e inglês (D-191, D-211 a D-216, D-234) | Imagens dos 367 itens feitas, à espera de avaliação. O resto, a fazer |
 | 7A. Hospital: o lugar | Mesa de mapas, plantas dos três andares, catálogo próprio, térreo (D-218, D-223, D-226) | Aprovada (D-231) |
 | 7B. Hospital: a senha | Regra da senha, Maqueiro, luz dos quartos, esconderijos (D-61, D-225) | Aprovada (D-231) |
 | 7C. Hospital: as alas | Painel, três alas trancadas, barra de pânico, atalhos (D-54, D-224) | Aprovada (D-231) |
@@ -37,6 +37,7 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 - `src/dados/catalogo.json`: os itens, gerados de [docs/catalogo/](../docs/catalogo/) com `npm run catalogo`. Para mudar um item, altere o documento.
 - `src/dados/figuras.bin`: as formas dos personagens, esculpidas por `ferramentas/figuras/` com `npm run figuras`.
 - `src/interface/`: HUD, mochila e minimapa, em HTML sobre o jogo.
+- `src/interface/desenhos/`: as imagens dos itens (D-234), escritas em código como SVG. Cada tipo tem uma figura, e cada item, as próprias cores e detalhes. Um item novo no catálogo precisa de um desenho aqui, e um teste avisa se faltar.
 - `src/visual/`: desenha o estado das regras, sem alterá-lo.
 - `src/entrada.ts` e `src/som.ts`: teclado, mouse e som.
 - `src/local.ts`: o que a expedição e a garagem têm em comum: corpo, câmera, mochila e painel.

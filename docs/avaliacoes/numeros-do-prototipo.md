@@ -113,3 +113,7 @@ O hospital rende cerca de um terço a mais que o hotel, com inimigos de 1,1 a 2 
 ## As chaves de cada quarto
 
 - **S-170** Quartos sempre trancados (D-232): no hotel, 103 e 107 (A), 204 e 209 (S) e 005 (S+); no hospital, 304 e 307 (A), 404 e 410 (S) e 504 (S+). Na primeira expedição, só o 103. Ninguém mora neles. As chances de sair uma chave de cada nível não mudaram (S-143, S-152), e uma chave não sai duas vezes. A chave ocupa 1 espaço, some ao destrancar a porta e, se sobrar, fica para trás ao sair do lugar (D-82). Uma expedição pausada antes desta mudança é encerrada: o jogador volta à garagem com o que levava.
+
+## Os desenhos dos itens
+
+- **S-171** Todo item do catálogo, a maquete e o prontuário têm um desenho próprio (D-234). O fundo do espaço continua na cor do nível, com a letra no canto, e o nome completo aparece na descrição ao passar o mouse. Os itens estranhos mostram o que têm de estranho: a boneca fecha os olhos, a radiografia acena, e a balança já pende para o que ainda não foi posto. O hotel tem um brasão, um escudo com uma chave, que se repete nos objetos dele. A cruz do hospital é verde, porque a vermelha é um emblema protegido por lei. As peças de equipamento, as chaves e o dinheiro continuam com os ícones de antes.

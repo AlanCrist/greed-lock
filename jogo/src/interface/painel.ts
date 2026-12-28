@@ -5,6 +5,7 @@ import { CLASSES, ORDEM_DAS_CLASSES, danoDaArma, efeito, estiloDeFogo, melhorQue
 import { pilhaEm, valorTotal, type PilhaNaGrade } from '../regras/mochila';
 import { NOMES, visivel } from '../regras/recipientes';
 import { consegueAbrir, fechado, tempoDeAbrir } from '../regras/tesouros';
+import { desenho } from './desenhos';
 import { CORES, ICONES, icone } from './icones';
 
 const USAR = { curativo: 'Tecla 3: usar · ', calmante: 'Tecla 4: usar · ', municao: 'Tecla R: recarregar · ', dinheiro: '', chave: '', broca: 'Segure E em um cofre: usar · ' };
@@ -228,7 +229,7 @@ export class Painel {
   private miolo(item: Item, n: number): string {
     if (item.uso === 'dinheiro') return `${icone(item)}<em>${dinheiro(n)}</em>`;
     if (item.uso === 'chave') return `<b>${item.nivel}</b>${icone(item)}<em>${item.tipo.replace('Chave ', '')}</em>`;
-    return `<b>${item.nivel}</b>${item.peca || item.uso ? icone(item) : `<span>${texto(item.curto)}</span>`}${n > 1 ? `<em>×${n}</em>` : ''}`;
+    return `<b>${item.nivel}</b>${item.peca || item.uso ? icone(item) : `<img src="${desenho(item)}" alt="${texto(item.nome)}" decoding="sync" draggable="false">`}${n > 1 ? `<em>×${n}</em>` : ''}`;
   }
 
   private desenharGrade(lado: Lado, casa: number): string {
