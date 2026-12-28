@@ -2,7 +2,7 @@
 
 Jogo solo de extração em 3D para browser: entre em lugares que sumiram do mapa, pegue o que vale dinheiro e saia antes que o lugar perceba. A pasta do projeto se chama `game-exploration`.
 
-**Etapa atual:** a primeira versão está definida em regras (D-139) e em visual, som, controles e interface (D-141 a D-174, D-209 a D-233). O jogo será feito em Three.js com TypeScript ([avaliação](avaliacoes/engine.md), D-176). O protótipo está em construção, com o hotel e o hospital completos e aprovados ([plano](../jogo/README.md), D-177, D-229).
+**Etapa atual:** a primeira versão está definida em regras (D-139) e em visual, som, controles e interface (D-141 a D-174, D-209 a D-234). O jogo será feito em Three.js com TypeScript ([avaliação](avaliacoes/engine.md), D-176). O protótipo está em construção, com o hotel e o hospital completos e aprovados ([plano](../jogo/README.md), D-177, D-229).
 
 **Por onde começar:** [visão geral](gdd/01-visao-geral.md), [ciclo principal](gdd/04-ciclo-principal.md), [escopo inicial](gdd/15-escopo-inicial.md) e [mapa do hotel](mapas/hotel.md).
 

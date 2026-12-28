@@ -1,6 +1,6 @@
 # Questões em aberto
 
-As regras, o visual, o som, os controles e a interface da primeira versão estão definidos (D-139 a D-233). Nenhuma questão impede a construção.
+As regras, o visual, o som, os controles e a interface da primeira versão estão definidos (D-139 a D-234). Nenhuma questão impede a construção.
 
 A [entrevista 32](entrevistas/32-questoes-restantes.md) fechou as questões não críticas com as recomendações do Claude, a pedido do autor. Qualquer uma pode ser revista. A [entrevista 33](entrevistas/33-visual-e-hospital.md) fez o mesmo com o visual das figuras e o mapa do hospital.
 
@@ -21,7 +21,7 @@ A [entrevista 32](entrevistas/32-questoes-restantes.md) fechou as questões não
 Resto da etapa 6 (D-191, D-199). As figuras e os ambientes novos já estão no jogo (D-222):
 
 - As 4 aparências do catador, as roupas e as animações que faltam (D-211).
-- Imagens dos 199 itens do hotel e dos 168 do hospital no estilo do jogo, no lugar dos nomes. O autor escolhe a partir de amostras.
+- Imagens dos 199 itens do hotel e dos 168 do hospital como desenhos de quadrinho, no lugar dos nomes ([entrevista 34](entrevistas/34-imagens-dos-itens.md), D-234).
 - Músicas e efeitos (D-213).
 - Itens genéricos e móveis de coleta (D-215, D-216).
 - Acessibilidade e inglês (D-214).
