@@ -22,7 +22,7 @@ interface Arrasto { origem: Origem; x: number; y: number; coluna: number; linha:
 
 /**
  * Mochila em parte da tela (D-169), em estilo de quadrinho (D-171).
- * O mouse continua preso ao jogo, e por isso o cursor é desenhado aqui: Esc segue sendo só a pausa.
+ * O mouse fica solto enquanto ele está aberto, para o Esc fechá-lo (D-206). O cursor é desenhado aqui, no lugar do do sistema.
  */
 export class Painel {
   private raiz = el('painel');
@@ -41,8 +41,6 @@ export class Painel {
   private estavaAberto = false;
 
   constructor(private jogo: Local) {}
-
-  mover(dx: number, dy: number): void { this.apontar(this.x + dx, this.y + dy); }
 
   apontar(x: number, y: number): void {
     this.x = Math.max(0, Math.min(innerWidth - 1, x));
@@ -82,6 +80,13 @@ export class Painel {
     if (!a) return;
     if (a.moveu) { const d = this.destino(a); if (d.vale) d.acao?.(); }
     else this.clicar(a.origem, quando);
+  }
+
+  /** Fecha a pergunta do limbo, se ela estiver na tela. */
+  desistir(): boolean {
+    const havia = !!this.condenado;
+    this.condenado = undefined;
+    return havia;
   }
 
   /** Duplo clique: pega do recipiente ou equipa o que está na mochila. */
@@ -154,11 +159,12 @@ export class Painel {
     if (aberto !== this.estavaAberto) {
       this.estavaAberto = aberto;
       this.raiz.hidden = this.cursor.hidden = !aberto;
+      document.body.classList.toggle('painel', aberto);
       // a mochila ocupa o lugar da HUD e do mapa
       el('hud').hidden = el('mapa').hidden = aberto;
       this.arrasto = this.sobre = this.condenado = undefined;
       this.desenhado = '';
-      if (aberto) { this.x = innerWidth * (jogo.aberto || jogo.loja ? 0.14 : 0.62); this.y = innerHeight * 0.42; }
+      if (aberto) this.apontar(jogo.mouse.x, jogo.mouse.y);
     }
     if (!aberto) { this.fantasma.hidden = this.marca.hidden = true; return; }
 

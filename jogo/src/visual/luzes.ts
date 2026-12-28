@@ -1,24 +1,30 @@
 import * as T from 'three';
 import type { Ponto } from '../regras/geometria';
 import type { NivelDaAtencao } from '../regras/atencao';
+import type { Andar } from '../regras/mapa';
 import type { Lampada } from './cenario';
 import { LUMINOSO } from './quadrinho';
 
 const VAGAS = 6;
+const CORES: Record<Andar, { luz: number; ceu: number; chao: number; ar: number }> = {
+  1: { luz: 0xffd3a0, ceu: 0xa89a88, chao: 0x30261f, ar: 0x1c110b },
+  2: { luz: 0xb8ffd0, ceu: 0x7f9a90, chao: 0x1f2a28, ar: 0x0c1614 },
+};
 
 /** Só as lâmpadas mais próximas acendem. O custo é fixo, qualquer que seja o tamanho do hotel. */
 export class Luzes {
-  private vagas: { luz: T.PointLight; lampada?: Lampada }[];
+  private vagas: { luz: T.PointLight; lampada?: Lampada | undefined }[];
   private ceu = new T.HemisphereLight(0xa89a88, 0x30261f, 2);
   private escuro = 0;
   private sombra = new T.DirectionalLight(0xffb866, 0.5);
 
-  constructor(cena: T.Scene, private lampadas: readonly Lampada[]) {
+  private neblina = new T.FogExp2(0x1c110b, 0.045);
+  constructor(private cena: T.Scene, private lampadas: readonly Lampada[]) {
     this.vagas = Array.from({ length: VAGAS }, () => ({ luz: new T.PointLight(0xffd3a0, 0, 8.5, 1.6) }));
     cena.add(...this.vagas.map((v) => v.luz));
     cena.add(this.ceu);
-    cena.fog = new T.FogExp2(0x1c110b, 0.045);
-    cena.background = new T.Color(0x1c110b);
+    cena.fog = this.neblina;
+    this.andar(1);
     const s = this.sombra;
     s.castShadow = true;
     s.shadow.mapSize.set(512, 512);
@@ -26,6 +32,16 @@ export class Luzes {
     s.shadow.bias = -0.004;
     s.shadow.normalBias = 0.03;
     cena.add(s, s.target);
+  }
+
+  /** A cor da luz muda com a profundidade: quente na entrada, esverdeada e fria no meio. */
+  andar(a: Andar): void {
+    const { luz, ceu, chao, ar } = CORES[a];
+    for (const v of this.vagas) { v.luz.color.set(luz); v.luz.intensity = 0; v.lampada = undefined; }
+    this.ceu.color.set(ceu);
+    this.ceu.groundColor.set(chao);
+    this.neblina.color.set(ar);
+    this.cena.background = new T.Color(ar);
   }
 
   /** `visiveis`: áreas que o jogador pode ver de onde está. */

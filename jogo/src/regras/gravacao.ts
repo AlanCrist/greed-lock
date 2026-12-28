@@ -1,4 +1,4 @@
-import type { Casa } from './casa';
+import { voltar, type Casa } from './casa';
 import { ITEM_CALMANTE, ITEM_CURATIVO, ITEM_MUNICAO } from './combate';
 import { CATALOGO, peca, type Classe, type Item, type NivelDaPeca } from './itens';
 import { QUARTOS } from './mapa';
@@ -39,6 +39,8 @@ export function deTexto(texto: string): Gravacao {
     if (grade && ocultos) v.ocultos = ocultos.map((i) => grade.pilhas[i as number]);
     return v;
   }) as Gravacao;
+  // o hotel cresceu desde esta gravação: o jogador volta à garagem com o que levava
+  if (g?.expedicao && !('inimigos' in g.expedicao.estado)) { delete g.expedicao; voltar(g.casa, g.casa.jogador); }
   if (g?.versao !== 1 || !g.casa?.jogador?.mochila || !g.casa.deposito?.grade || typeof g.casa.dinheiro !== 'number') throw new Error('não é uma gravação do Greedlock');
   return g;
 }

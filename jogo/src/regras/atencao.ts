@@ -1,5 +1,5 @@
 import type { Ponto } from './geometria';
-import { areaEm } from './mapa';
+import { areaEm, type Andar } from './mapa';
 import type { Mochila } from './mochila';
 import type { EstadoDoQuarto, Evento } from './quartos';
 
@@ -17,8 +17,8 @@ export interface Atencao {
 export const novaAtencao = (): Atencao => ({ base: 0, pico: 0, sanidade: 100, aviso: 0 });
 
 export const LIMITES = { atento: 35, auge: 70 };
-/** Por segundo, sem nada raro na mochila: cerca de 15 em 5 minutos, o tempo previsto para a entrada. */
-const POR_SEGUNDO = 0.05;
+/** Por segundo, sem nada raro na mochila: cerca de 15 em 5 minutos na entrada, e mais rápido no fundo (D-20). */
+const POR_SEGUNDO: Record<Andar, number> = { 1: 0.05, 2: 0.08 };
 /** Cada unidade rara acelera a subida. */
 const PESO: Record<string, number> = { A: 0.15, S: 0.6, 'S+': 1.2 };
 const PICO_SOME = 2.5;
@@ -45,8 +45,8 @@ export const CALMANTE = 35;
 export function acalmar(a: Atencao): void { a.sanidade = Math.min(100, a.sanidade + CALMANTE); a.aviso = 0; }
 
 /** `barulho`: de 0 a 1, o do movimento neste instante. */
-export function atualizarAtencao(a: Atencao, mochila: Mochila, barulho: number, dt: number): void {
-  a.base = Math.min(100, a.base + POR_SEGUNDO * (1 + pesoDoLoot(mochila)) * dt);
+export function atualizarAtencao(a: Atencao, mochila: Mochila, barulho: number, dt: number, andar: Andar = 1): void {
+  a.base = Math.min(100, a.base + POR_SEGUNDO[andar] * (1 + pesoDoLoot(mochila)) * dt);
   const doPasso = barulho * 8;
   a.pico = a.pico < doPasso ? Math.min(doPasso, a.pico + 4 * dt) : Math.max(doPasso, a.pico - PICO_SOME * dt);
   a.aviso = Math.max(0, a.aviso - dt / 4);

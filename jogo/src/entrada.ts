@@ -5,7 +5,7 @@ export const TECLAS = {
   frente: 'KeyW', tras: 'KeyS', esquerda: 'KeyA', direita: 'KeyD',
   correr: 'ShiftLeft', agachar: 'KeyC', usar: 'KeyE', ombro: 'KeyQ', medidor: 'F3',
   mochila: 'Tab', mapa: 'KeyM', arma1: 'Digit1', arma2: 'Digit2', curativo: 'Digit3', calmante: 'Digit4',
-  esquiva: 'Space', recarregar: 'KeyR',
+  esquiva: 'Space', recarregar: 'KeyR', fechar: 'Escape',
 } as const;
 type Acao = keyof typeof TECLAS;
 
@@ -13,12 +13,19 @@ export class Entrada {
   private apertadas = new Set<string>();
   private toques = new Set<string>();
   ativa = false;
+  /** Com um painel aberto, o mouse fica solto: só assim o Esc chega ao jogo, em vez de o navegador ficar com ele (D-206). */
+  private solto = false;
+  /** Onde o mouse estava da última vez em que ficou solto: é para lá que o navegador o devolve. */
+  readonly mouse = { x: 0, y: 0 };
+  private voltando = 0;
   private agachado = false;
   aoMoverMouse: (dx: number, dy: number) => void = () => {};
+  /** O mesmo, com o mouse solto: onde ele está na tela. */
+  aoApontar: (x: number, y: number) => void = () => {};
   /** `quando`: hora do clique, e não a de quando o jogo o tratou. */
   aoClicar: (botao: number, apertou: boolean, quando: number) => void = () => {};
 
-  constructor(private alvo: HTMLElement, aoMudar: (ativa: boolean) => void) {
+  constructor(private alvo: HTMLElement, private aoMudar: (ativa: boolean) => void) {
     addEventListener('keydown', (e) => {
       if (e.code === TECLAS.medidor || (this.ativa && (e.code === 'Tab' || e.code === 'Space'))) e.preventDefault();
       if (e.repeat || (!this.ativa && e.code !== TECLAS.medidor)) return;
@@ -26,22 +33,63 @@ export class Entrada {
       this.toques.add(e.code);
     });
     addEventListener('keyup', (e) => this.apertadas.delete(e.code));
-    addEventListener('blur', () => this.soltar());
-    addEventListener('mousemove', (e) => { if (this.ativa) this.aoMoverMouse(e.movementX, e.movementY); });
-    addEventListener('mousedown', (e) => { if (this.ativa) this.aoClicar(e.button, true, e.timeStamp); });
-    addEventListener('mouseup', (e) => { if (this.ativa) this.aoClicar(e.button, false, e.timeStamp); });
+    // com o mouse preso, o navegador o solta sozinho ao trocar de janela, e isso já pausa
+    addEventListener('blur', () => { this.apagar(); if (this.solto) this.mudar(false); });
+    const anotar = (e: MouseEvent) => { if (!this.preso) Object.assign(this.mouse, { x: e.clientX, y: e.clientY }); };
+    addEventListener('mousemove', (e) => {
+      anotar(e);
+      if (!this.ativa) return;
+      if (this.solto) this.aoApontar(e.clientX, e.clientY); else if (this.preso) this.aoMoverMouse(e.movementX, e.movementY);
+    });
+    const clique = (e: MouseEvent, apertou: boolean) => {
+      anotar(e);
+      if (!this.ativa || !(this.solto || this.preso)) return;
+      // solto, o mouse não pode selecionar texto nem arrastar imagens da página
+      if (this.solto) { e.preventDefault(); this.aoApontar(e.clientX, e.clientY); }
+      this.aoClicar(e.button, apertou, e.timeStamp);
+    };
+    addEventListener('mousedown', (e) => clique(e, true));
+    addEventListener('mouseup', (e) => clique(e, false));
     addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
-      this.ativa = document.pointerLockElement === alvo;
-      this.soltar();
-      aoMudar(this.ativa);
+      if (this.preso) {
+        clearTimeout(this.voltando);
+        this.voltando = 0;
+        this.mudar(true);
+        // continuou com um painel aberto
+        if (this.solto) document.exitPointerLock();
+      } else if (!this.solto && !this.voltando) this.mudar(false);
     });
+    document.addEventListener('pointerlockerror', () => this.naoVoltou());
+  }
+  private get preso(): boolean { return document.pointerLockElement === this.alvo; }
+  private mudar(ativa: boolean): void {
+    if (this.ativa === ativa) return;
+    this.ativa = ativa;
+    this.apagar();
+    this.aoMudar(ativa);
+  }
+  /** Solta o mouse para usar um painel, ou o prende de novo. Quem soltou foi o jogo: por isso o navegador deixa prender sem um clique. */
+  soltarMouse(solto: boolean): void {
+    if (!this.ativa || this.solto === solto) return;
+    this.solto = solto;
+    clearTimeout(this.voltando);
+    this.voltando = 0;
+    if (solto) { document.exitPointerLock(); return; }
+    this.voltando = window.setTimeout(() => this.naoVoltou(), 1500);
+    void this.prender().then((ok) => { if (!ok) this.naoVoltou(); });
+  }
+  /** O navegador recusou: fica em pausa, e um clique continua. */
+  private naoVoltou(): void {
+    if (!this.voltando) return;
+    this.voltando = 0;
+    if (!this.preso && !this.solto) this.mudar(false);
   }
   /** O navegador recusa prender o mouse logo depois do Esc. Quem chama decide o que mostrar. */
   async prender(): Promise<boolean> {
     try { await this.alvo.requestPointerLock(); return true; } catch { return false; }
   }
-  private soltar(): void { this.apertadas.clear(); this.toques.clear(); }
+  private apagar(): void { this.apertadas.clear(); this.toques.clear(); }
   segura(a: Acao): boolean { return this.apertadas.has(TECLAS[a]); }
   /** Verdadeiro uma vez por toque. */
   tocou(a: Acao): boolean { return this.toques.delete(TECLAS[a]); }

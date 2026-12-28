@@ -8,7 +8,7 @@ Protótipo da primeira versão, em Three.js com TypeScript (D-176). As regras do
 ./jogar.sh
 ```
 
-O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a velocidade do jogo. O jogo começa na garagem, e o progresso fica gravado no navegador. Com `?semente=7` no endereço, ele vai direto para uma expedição que sempre se repete, sem mexer no progresso.
+O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a velocidade do jogo. O jogo começa na garagem, e o progresso fica gravado no navegador. Com `?semente=7` no endereço, ele vai direto para uma expedição que sempre se repete, sem mexer no progresso. Com `&expedicao=2`, a escada já vem liberada.
 
 ## Etapas
 
@@ -17,8 +17,10 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 1. Base | Saguão, quatro quartos, andar, câmera, portas, luz sob a porta | Aprovada (D-178) |
 | 2. Loot | Recipientes, mochila, equipamento achado, minimapa, HUD | Aprovada (D-179 a D-186) |
 | 3. Perigo | Mensageiro, combate com esquiva, atenção do lugar, duas regras do hotel, sanidade | Aprovada (D-187 a D-198) |
-| 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Em avaliação, com os ajustes D-200 a D-204 |
-| 5. Descer no hotel | O resto da entrada e o meio: mais quartos, Camareira, Hóspede, quartos com chave, itens fechados, novas armas (D-199) | A fazer |
+| 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Ajustada (D-200 a D-204) |
+| 5A. Descer no hotel | Escada, Corredor 200 com 10 quartos, Camareira, Hóspede, loot, venda e saída do meio (D-199) | Aprovada (D-205 a D-207) |
+| 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, novas armas | A fazer |
+| 5C. O resto do meio | Restaurante, lavanderia, salão de baile e mais quartos no Corredor 100 | A fazer |
 | 6. Visual e melhorias | Personagens, ambientes e imagens dos itens no Blender, animações, sons, móveis de coleta (D-191, D-199) | A fazer |
 
 Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final vêm depois de o meio ser aprovado.
@@ -36,7 +38,7 @@ Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final v�
 - `src/gravador.ts`: a gravação no navegador e a cópia em arquivo.
 - `src/main.ts`: página, troca entre garagem e hotel, pausa e resolução.
 
-`regras/mapa.ts` é a única descrição do lugar: as colisões e o desenho saem dela.
+`regras/mapa.ts` é a única descrição do lugar: as colisões e o desenho saem dela. Os andares ficam no mesmo plano, longe um do outro, e só o andar do jogador é desenhado e tem inimigos em movimento.
 
 ## Conferir
 
@@ -44,7 +46,7 @@ Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final v�
 npm run build             # tipos e versão publicável
 npm test                  # regras
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer ou medir
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
 

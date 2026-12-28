@@ -87,6 +87,7 @@ body:has(#painel:not([hidden])) #saldo { display: none; }
 .item.sobre { border-color: #ffe066; }
 .item.saindo { opacity: .35; }
 #fantasma { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: .9; }
+body.painel:not(:has(#capa:not(.oculta))) * { cursor: none; }
 #cursor { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; }
 #detalhe { min-height: 124px; width: 504px; padding-top: 12px; }
 #detalhe h3 { margin: 0 0 6px; font-size: 21px; }
@@ -149,3 +150,4 @@ body:has(#painel:not([hidden])) #saldo { display: none; }
 #resumo dd { margin: 0; }
 #opcoes { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
 #opcoes button { font: bold 14px Arial; padding: 7px 12px; border: 3px solid #000; background: #d8c8a0; color: #1a120b; cursor: pointer; }
+#breu { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }

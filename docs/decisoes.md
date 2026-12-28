@@ -208,3 +208,6 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-202 | A arma de fogo C não mata o Mensageiro com um tiro só: são dois. Altera a D-155 | Avaliação da etapa 4 |
 | D-203 | A figura que compra fica em um guichê na parede, com balcão e uma placa acesa de "VENDA". Os outros guichês ficam fechados. Detalha a D-35 e a D-36 | Avaliação da etapa 4 |
 | D-204 | Um aviso grande na tela diz qual saída está aberta, na chegada e a cada troca, sem depender do mapa. Detalha a D-34 | Avaliação da etapa 4 |
+| D-205 | A Camareira arruma também os quartos já visitados e fechados: bate, entra, faz a cama, fecha os móveis, sai e fecha a porta. Só tira sanidade a porta que o jogador esquece aberta, nunca a que ela abre. No Corredor 100, onde ela não anda, o hotel se arruma sozinho. Detalha a D-161 | Avaliação da etapa 5A |
+| D-206 | Esc fecha a mochila, a loja, o depósito, a venda ou o recipiente que estiver aberto. Só sem nada aberto ele pausa | Avaliação da etapa 5A |
+| D-207 | Dois minutos depois de o Mensageiro morrer, outro chega no lugar dele | Avaliação da etapa 5A |

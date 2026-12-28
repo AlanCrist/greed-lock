@@ -48,7 +48,8 @@ if (lido?.expedicao && retomadas > 0) {
   convite.textContent = 'Expedição em andamento. Clique para continuar';
   el('nota').textContent = 'Esta é a única pausa: se fechar o jogo de novo antes de sair do hotel, conta como morte.';
 }
-if (semente) casa.contas.expedicoes = 1;
+// &expedicao=2 libera a escada
+if (semente) casa.contas.expedicoes = Number(new URLSearchParams(location.search).get('expedicao')) || 1;
 let local: Jogo | Garagem = semente ? new Jogo(entrada, som, casa, semente)
   : pausada ? new Jogo(entrada, som, casa, Date.now(), lido!.expedicao!.estado) : new Garagem(entrada, som, casa);
 
@@ -101,6 +102,7 @@ function encerrar(fim: Resumo): void {
   entrada.aoClicar = (botao, apertou) => { if (botao === 0 && apertou) irPara(() => new Garagem(entrada, som, casa)); };
 }
 const hud = new Hud();
+const breu = el('breu');
 const mapa = new Minimapa(el<HTMLCanvasElement>('mapa'));
 const aviso = el('aviso');
 capa.addEventListener('click', () => {
@@ -189,6 +191,7 @@ function painel(): void {
     acao.innerHTML = t && `<kbd>E</kbd>${t}`;
   }
   local.painel.atualizar();
+  entrada.soltarMouse(local.painelAberto);
   const fala = performance.now() < local.aviso.ate ? local.aviso.texto : '';
   if (aviso.textContent !== fala) aviso.textContent = fala;
   const c = local.corpo;
@@ -202,6 +205,7 @@ function telaDaGaragem(g: Garagem): void {
   const t = cifrao(casa.dinheiro);
   if (t !== saldo) el('saldo').textContent = saldo = t;
   mira.hidden = batida.hidden = true;
+  breu.style.opacity = '0';
   if (regraAtual) regra.innerHTML = regraAtual = '';
   const usando = g.segurando.toFixed(2);
   if (efeitoAtual === usando) return;
@@ -213,7 +217,8 @@ function telaDoHotel(jogo: Jogo): void {
   hud.atualizar(jogo.jogador, jogo.atencao.sanidade);
   telaDoCorpo(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
-  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas.ativa, jogo.lugarDaFigura);
+  mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre);
+  if (breu.style.opacity !== String(jogo.breu)) breu.style.opacity = String(jogo.breu);
   const quebrada = performance.now() < jogo.regra.ate && !(jogo.regra.espera && jogo.painelAberto) ? jogo.regra.texto : '';
   if (quebrada !== regraAtual) {
     regraAtual = quebrada;

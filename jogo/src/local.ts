@@ -36,6 +36,7 @@ export abstract class Local {
   constructor(protected entrada: Entrada, protected som: Som, readonly casa: Casa, inicio: Ponto) {
     this.corpo = novoCorpo(inicio);
     this.painel = new Painel(this);
+    entrada.aoApontar = (x, y) => this.painel.apontar(x, y);
   }
   abstract quadro(dt: number): void;
   /** Texto da ação disponível, ou vazio. */
@@ -45,6 +46,7 @@ export abstract class Local {
   protected aoFechar(): void {}
 
   get jogador(): Jogador { return this.casa.jogador; }
+  get mouse(): { x: number; y: number } { return this.entrada.mouse; }
   get vivo(): boolean { return this.jogador.saude > 0; }
 
   /** Solta a memória da placa de vídeo ao trocar de lugar. */
@@ -60,6 +62,8 @@ export abstract class Local {
     });
   }
 
+  /** Esc: primeiro desiste da pergunta do limbo, depois fecha o painel. */
+  protected teclaFechar(): void { if (this.entrada.tocou('fechar') && this.painelAberto && !this.painel.desistir()) this.fechar(); }
   fechar(): void {
     this.painelAberto = false;
     this.aoFechar();

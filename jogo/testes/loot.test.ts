@@ -157,7 +157,7 @@ describe('recipientes', () => {
     const r = sorteio(1);
     for (let k = 0; k < 4000; k++) {
       const rs = novosRecipientes();
-      espalharLoot(rs, r, 18, 0);
+      espalharLoot(rs, r, 1, 18, 0);
       for (const { item: i, n } of rs.flatMap((x) => x.grade.pilhas)) {
         if (i.uso) continue;
         const c = i.peca ? 'peca' : i.nivel;
@@ -167,7 +167,7 @@ describe('recipientes', () => {
     }
     const porSorteio = (c: string) => (conta[c] ?? 0) / (18 * 4000);
     expect(porSorteio('peca')).toBeCloseTo(0.06, 2);
-    for (const n of NIVEIS) expect(Math.abs((100 * porSorteio(n)) / media(n) / 0.94 - CHANCES[n]), n).toBeLessThan(0.8);
+    for (const n of NIVEIS) expect(Math.abs((100 * porSorteio(n)) / media(n) / 0.94 - CHANCES[1][n]), n).toBeLessThan(0.8);
   });
   it('vasculhar revela um item por vez, e um vazio também leva tempo', () => {
     const r = novosRecipientes()[0]!;

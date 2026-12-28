@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { caixa, distanciaLivre, encosta } from '../src/regras/geometria';
-import { AREAS, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, INICIO, PORTA, QUARTOS, areaEm } from '../src/regras/mapa';
+import { AREAS, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, ESCADAS, INICIO, PORTA, QUARTOS, SOLIDOS, areaEm, doAndar } from '../src/regras/mapa';
 import { FOLEGO, VELOCIDADE, barulho, mover, novoCorpo, rapidez, type Comando } from '../src/regras/movimento';
-import { arrumado, atualizarQuartos, novosQuartos, portaPerto, portasFechadas, usarPorta } from '../src/regras/quartos';
+import { comLuz, atualizarQuartos, novosQuartos, portaPerto, portasFechadas, usarPorta } from '../src/regras/quartos';
 
 const parado: Comando = { frente: 0, lado: 0, correr: false, agachar: false };
 const frente: Comando = { ...parado, frente: 1 };
@@ -52,20 +52,22 @@ describe('movimento', () => {
 });
 
 describe('mapa', () => {
-  it('tem o Saguão, o corredor e 4 quartos numerados', () => {
-    expect(QUARTOS.map((q) => q.numero)).toEqual([101, 102, 103, 104]);
-    expect(AREAS).toHaveLength(6);
+  it('tem o Saguão, 4 quartos na entrada e 10 no Corredor 200, numerados', () => {
+    expect(QUARTOS.map((q) => q.numero).sort()).toEqual([101, 102, 103, 104, ...Array.from({ length: 10 }, (_, i) => 201 + i)]);
+    expect(AREAS).toHaveLength(2 + 5 + 14);
     expect(areaEm(INICIO)?.id).toBe('saguao');
   });
   it('dá para chegar a todos os quartos com as portas abertas, e a nenhum com elas fechadas', () => {
-    const alcanca = (solidos: typeof fixos) => {
+    const alcanca = (andar: 1 | 2, portas: typeof fixos) => {
+      const solidos = [...SOLIDOS[andar], ...portas];
+      const INICIO = andar === 1 ? { x: 0, z: 6 } : ESCADAS[0]!.chega;
       const L = 0.2, vistos = new Set<string>(), areas = new Set<string>();
       const fila = [[Math.round(INICIO.x / L), Math.round(INICIO.z / L)]];
       while (fila.length) {
         const [i, j] = fila.pop()! as [number, number];
         const k = `${i},${j}`;
         const p = { x: i * L, z: j * L };
-        if (vistos.has(k) || Math.abs(p.x) > 12 || Math.abs(p.z) > 18) continue;
+        if (vistos.has(k) || Math.abs(p.x) > 15 || p.z > 18 || p.z < -90) continue;
         if (solidos.some((s) => s.y0 < 1.8 && p.x > s.x0 - 0.28 && p.x < s.x1 + 0.28 && p.z > s.z0 - 0.28 && p.z < s.z1 + 0.28)) continue;
         vistos.add(k);
         areas.add(areaEm(p)?.id ?? 'fora');
@@ -73,8 +75,11 @@ describe('mapa', () => {
       }
       return areas;
     };
-    expect([...alcanca(fixos)].sort()).toEqual(AREAS.map((a) => a.id).sort());
-    expect([...alcanca([...fixos, ...portasFechadas(novosQuartos())])].sort()).toEqual(['corredor-100', 'saguao']);
+    for (const andar of [1, 2] as const) {
+      const daqui = doAndar(AREAS, andar);
+      expect([...alcanca(andar, [])].sort()).toEqual(daqui.map((a) => a.id).sort());
+      expect([...alcanca(andar, portasFechadas(novosQuartos()))].sort()).toEqual(daqui.filter((a) => a.tipo !== 'quarto').map((a) => a.id).sort());
+    }
   });
 });
 
@@ -94,7 +99,7 @@ describe('quartos', () => {
   });
   it('a porta aberta deixa de bloquear', () => {
     const { es } = abrir();
-    expect(portasFechadas(es)).toHaveLength(3);
+    expect(portasFechadas(es)).toHaveLength(QUARTOS.length - 1);
   });
   it('não fecha em cima do personagem', () => {
     const { e, z } = abrir();
@@ -113,13 +118,13 @@ describe('quartos', () => {
   it('a luz só acende no quarto visitado, vazio e fechado', () => {
     const { es, e, z } = abrir();
     atualizarQuartos(es, { x: -3, z }, DT);
-    expect(arrumado(e)).toBe(false);
+    expect(comLuz(e)).toBe(false);
     atualizarQuartos(es, { x: 0, z }, DT);
-    expect(arrumado(e)).toBe(false);
+    expect(comLuz(e)).toBe(false);
     usarPorta(e, { x: 0, z });
     for (let i = 0; i < 40; i++) atualizarQuartos(es, { x: 0, z }, DT);
-    expect(arrumado(e)).toBe(true);
-    expect(arrumado(es[1]!)).toBe(false);
+    expect(comLuz(e)).toBe(true);
+    expect(comLuz(es[1]!)).toBe(false);
   });
 });
 

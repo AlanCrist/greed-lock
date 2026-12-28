@@ -14,6 +14,10 @@ export interface EstadoDoQuarto {
   abertura: number;
   dentro: boolean;
   visitas: number;
+  /** O jogador esteve nele desde a última arrumação. */
+  revirado?: boolean;
+  /** A cama já foi feita. */
+  cama?: boolean;
   /** Quem abriu a porta por último: só a do jogador conta na regra. */
   dono: 'jogador' | 'hotel';
   /** Há quanto tempo o jogador está longe da porta aberta, em segundos. */
@@ -64,7 +68,7 @@ export function atualizarQuartos(es: readonly EstadoDoQuarto[], p: Ponto, dt: nu
 
     const q = e.quarto;
     const fundo = (p.x - q.porta.x) * q.lado;
-    const naFaixa = p.z > q.z0 && p.z < q.z1;
+    const naFaixa = p.z > q.z0 && p.z < q.z1 && fundo < q.x1 - q.x0;
     const dentro = naFaixa && (e.dentro ? fundo > 0 : fundo > SOLEIRA);
     if (dentro && !e.dentro) {
       e.visitas++;
@@ -73,8 +77,12 @@ export function atualizarQuartos(es: readonly EstadoDoQuarto[], p: Ponto, dt: nu
       eventos.push({ tipo: 'saiu', quarto: q.numero, portaAberta: e.aberta });
     }
     e.dentro = dentro;
+    if (dentro) e.revirado = true;
   }
   return eventos;
 }
 
-export const arrumado = (e: EstadoDoQuarto): boolean => e.visitas > 0 && !e.dentro && !e.aberta && e.abertura === 0;
+/** A luz por baixo da porta: já visitado, vazio e fechado (D-120). */
+export const comLuz = (e: EstadoDoQuarto): boolean => e.visitas > 0 && !e.dentro && !e.aberta && e.abertura === 0;
+/** Faz a cama. Quem chama fecha os móveis. */
+export function arrumar(e: EstadoDoQuarto): void { e.revirado = false; e.cama = true; }

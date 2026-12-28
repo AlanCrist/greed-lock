@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, type Movel } from '../regras/mapa';
-import { arrumado, type EstadoDoQuarto } from '../regras/quartos';
+import { ALTURA, AREAS, CAIXAS_DAS_PAREDES, CORREDOR, ESPESSURA, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, andarEm, areaEm, doAndar, type Andar, type Movel } from '../regras/mapa';
+import { comLuz, type EstadoDoQuarto } from '../regras/quartos';
 import { TEMAS, type Recipiente } from '../regras/recipientes';
+import { funciona, type Saidas } from '../regras/saidas';
 import { Construtor, letreiro } from './quadrinho';
 
 const COR = { parede: 0x27433f, faixa: 0x305049, madeira: 0x5a3a2a, escura: 0x3a241a, ouro: 0xa8843c, creme: 0xe8e2d4, tapete: 0x5a2429, teto: 0xb7a88c, porta: 0x6a4030, painel: 0x4f2d20 };
@@ -33,37 +34,63 @@ export class Cenario {
   /** Cada guichê, aberto e fechado. */
   private guiches: [T.Group, T.Group][] = [];
 
+  /** Cada andar tem o seu grupo, e só se desenha aquele em que o jogador está. */
+  private andares: Record<Andar, T.Group> = { 1: new T.Group(), 2: new T.Group() };
+  private onde = this.andares[1];
+  /** A corda e a placa que interditam a escada na primeira expedição (D-121). */
+  readonly interdicao = new T.Group();
+  readonly escadaLivre = new T.Group();
+
   constructor() {
-    const c = new Construtor();
-    this.pisos(c);
-    this.paredes(c);
-    this.saguao(c);
-    for (const m of MOVEIS) {
-      this.movel(c, m);
-      if (m.tipo in TEMAS) this.tampa(m);
+    for (const andar of [1, 2] as const) {
+      this.onde = this.andares[andar];
+      this.grupo.add(this.onde);
+      const c = new Construtor();
+      this.pisos(c, andar);
+      this.paredes(c, andar);
+      if (andar === 1) this.saguao(c); else this.meio(c);
+      for (const m of MOVEIS) {
+        if (andarEm(m) !== andar) continue;
+        if (m.tipo === 'corda') { const d = new Construtor(); this.movel(d, m); d.montar(this.interdicao, false); continue; }
+        this.movel(c, m);
+        if (m.tipo in TEMAS) this.tampa(m);
+      }
+      if (andar === 1) { this.arandelas(c); this.portasIntrusas(); }
+      this.quartos(c, andar);
+      for (const g of GUICHES) if (andarEm(g) === andar) this.guiche(g);
+      // no Corredor 200 há paredes atrás de paredes
+      c.montar(this.onde, false, andar === 2);
     }
-    this.arandelas(c);
-    this.quartos(c);
-    this.portasIntrusas();
-    for (const g of GUICHES) this.guiche(g);
-    c.montar(this.grupo, false);
+    this.andares[1].add(this.interdicao, this.escadaLivre);
+  }
+  mostrarAndar(a: Andar): void { this.andares[1].visible = a === 1; this.andares[2].visible = a === 2; }
+  liberarEscada(livre: boolean): void { this.interdicao.visible = !livre; this.escadaLivre.visible = livre; }
+
+  /** Sapatos deixados para fora: ali há um Hóspede. */
+  porSapatos(quartos: readonly number[]): void {
+    const c = new Construtor();
+    for (const n of quartos) {
+      const q = QUARTOS.find((o) => o.numero === n)!;
+      const x = q.porta.x - q.lado * 0.27, z = q.porta.z + 0.72;
+      for (const d of [-0.07, 0.07]) c.caixa(0.26, 0.07, 0.1, 0x1c100b, x, 0.045, z + d).caixa(0.11, 0.12, 0.1, 0x1c100b, x + q.lado * 0.08, 0.09, z + d);
+    }
+    c.montar(this.andares[2], false);
   }
 
-  atualizar(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], saida: number, dt: number): void {
-    this.atualizarRecipientes(es, rs, dt);
-    this.placas.forEach(([aberta, fechada], i) => { aberta.visible = i === saida; fechada.visible = i !== saida; });
+  atualizar(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], saidas: Saidas, dt: number): void {
+    this.atualizarRecipientes(rs, dt);
+    this.placas.forEach(([aberta, fechada], i) => { aberta.visible = funciona(saidas, i); fechada.visible = !aberta.visible; });
     for (const e of es) {
       const p = this.portas.get(e.quarto.numero)!;
       const suave = e.abertura * e.abertura * (3 - 2 * e.abertura);
       p.folha.rotation.y = e.quarto.lado * suave * 3.09;
-      const pronto = arrumado(e);
-      p.fresta.visible = pronto;
-      // a cama só muda quando ninguém pode ver
-      if (pronto) { p.feita.visible = true; p.desfeita.visible = false; }
+      p.fresta.visible = comLuz(e);
+      p.feita.visible = !!e.cama;
+      p.desfeita.visible = !e.cama;
     }
   }
 
-  private atualizarRecipientes(es: readonly EstadoDoQuarto[], rs: readonly Recipiente[], dt: number): void {
+  private atualizarRecipientes(rs: readonly Recipiente[], dt: number): void {
     const noChao = new Set<number>();
     for (const r of rs) {
       if (r.tipo === 'chao' || r.tipo === 'malas') {
@@ -73,9 +100,7 @@ export class Cenario {
       }
       const p = this.tampas[r.id];
       if (!p) continue;
-      // o hotel arruma o quarto e fecha tudo (D-161)
-      const quarto = es.find((e) => e.quarto.numero === r.quarto);
-      const alvo = r.aberto && !(quarto && arrumado(quarto)) ? 1 : 0;
+      const alvo = r.aberto ? 1 : 0;
       if (p.t === alvo) continue;
       p.t += Math.max(-dt * 4, Math.min(dt * 4, alvo - p.t));
       p.abrir(p.t * p.t * (3 - 2 * p.t));
@@ -106,7 +131,7 @@ export class Cenario {
       const c = new Construtor();
       monta(c);
       c.montar(g, false);
-      this.grupo.add(g);
+      this.onde.add(g);
       return g;
     };
     let abrir: (t: number) => void = () => {};
@@ -133,10 +158,13 @@ export class Cenario {
   }
 
   /** O guichê com a figura fica iluminado e com a placa acesa. Os outros, de persiana baixa. */
-  abrirGuiche(qual: number): void {
-    this.guiches.forEach(([aberto, fechado], i) => { aberto.visible = i === qual; fechado.visible = i !== qual; });
-    const g = GUICHES[qual]!;
-    this.lampadas.push({ x: g.x - Math.sin(g.giro) * 0.55, y: 2.1, z: g.z - Math.cos(g.giro) * 0.55, area: g.z < 0 ? CORREDOR.id : SAGUAO.id, forca: 5 });
+  abrirGuiches(quais: readonly number[]): void {
+    this.guiches.forEach(([aberto, fechado], i) => { aberto.visible = quais.includes(i); fechado.visible = !aberto.visible; });
+    for (const k of quais) {
+      const g = GUICHES[k]!;
+      const p = { x: g.x - Math.sin(g.giro) * 0.55, z: g.z - Math.cos(g.giro) * 0.55 };
+      this.lampadas.push({ ...p, y: 2.1, area: areaEm(p)!.id, forca: 5 });
+    }
   }
   /** Desenhado com a frente para -z, e depois virado para o lado certo. */
   private guiche(g: { x: number; z: number; giro: number }): void {
@@ -150,7 +178,7 @@ export class Cenario {
       if (placa) { placa.position.set(0, 2.47, face - 0.09); placa.rotation.y = Math.PI; grupo.add(placa); }
       grupo.position.set(g.x, 0, g.z);
       grupo.rotation.y = g.giro;
-      this.grupo.add(grupo);
+      this.onde.add(grupo);
       return grupo;
     };
     const moldura = (c: Construtor) => {
@@ -191,11 +219,12 @@ export class Cenario {
     }
     c.montar(this.intrusas, false);
     this.intrusas.visible = false;
-    this.grupo.add(this.intrusas);
+    this.onde.add(this.intrusas);
   }
 
-  private pisos(c: Construtor): void {
+  private pisos(c: Construtor, andar: Andar): void {
     for (const a of AREAS) {
+      if (andarEm({ z: a.z0 }) !== andar) continue;
       const l = a.x1 - a.x0;
       const p = a.z1 - a.z0;
       const x = (a.x0 + a.x1) / 2;
@@ -207,14 +236,19 @@ export class Cenario {
         c.caixa(2.2, 0.012, 9.4, COR.tapete, 0, 0.006, 5, { traco: 0 });
         for (const d of [-1, 1]) c.caixa(0.07, 0.012, 9.4, COR.ouro, d * 1, 0.009, 5, { traco: 0 });
       } else {
-        c.caixa(l, 0.1, p, a === CORREDOR ? COR.tapete : 0x4a3a3f, x, -0.05, z, { traco: 0 });
+        c.caixa(l, 0.1, p, a.tipo === 'quarto' ? 0x4a3a3f : COR.tapete, x, -0.05, z, { traco: 0 });
         if (a === CORREDOR) for (const d of [-1.5, 1.5]) c.caixa(0.07, 0.012, p, COR.ouro, d, 0.006, z, { traco: 0 });
+        else if (a.tipo === 'corredor') for (const d of [-1, 1]) {
+          // os frisos seguem a volta, sem cortar os cantos
+          if (l > p) c.caixa(l + (d * Math.sign(z + 68.4) < 0 ? 0.8 : 5.2), 0.012, 0.07, COR.ouro, x, 0.006, z + d * (p / 2 - 0.4), { traco: 0 });
+          else c.caixa(0.07, 0.012, p - (d * Math.sign(x) < 0 ? 4.8 : 0.8), COR.ouro, x + d * (l / 2 - 0.4), 0.006, z, { traco: 0 });
+        }
       }
     }
   }
 
-  private paredes(c: Construtor): void {
-    for (const p of CAIXAS_DAS_PAREDES) {
+  private paredes(c: Construtor, andar: Andar): void {
+    for (const p of doAndar(CAIXAS_DAS_PAREDES, andar)) {
       const l = p.x1 - p.x0;
       const d = p.z1 - p.z0;
       const x = (p.x0 + p.x1) / 2;
@@ -253,9 +287,8 @@ export class Cenario {
     c.cilindro(0.04, 0.08, 0.32, COR.ouro, -4.45, 1.28, 5.4).cilindro(0.12, 0.2, 0.2, 0xffe8c0, -4.45, 1.52, 5.4, { luminoso: true });
     c.cilindro(0.34, 0.34, 0.07, COR.ouro, 5.86, 2.1, 5.6, { giro: [0, 0, Math.PI / 2] }).cilindro(0.28, 0.28, 0.09, COR.creme, 5.85, 2.1, 5.6, { giro: [0, 0, Math.PI / 2], traco: 0 });
     c.caixa(0.03, 0.2, 0.025, 0x111111, 5.79, 2.19, 5.6, { traco: 0 }).caixa(0.03, 0.025, 0.14, 0x111111, 5.79, 2.1, 5.54, { traco: 0 });
-    // escada principal, interditada só na primeira visita (D-121)
-    c.caixa(0.08, 2.5, 2.7, 0x0d0806, 5.88, 1.25, 2.4);
-    for (let i = 0; i < 4; i++) c.caixa(0.2, 0.18 * (i + 1), 2.5, i % 2 ? COR.madeira : COR.tapete, 5.25 + i * 0.2, 0.09 * (i + 1), 2.4);
+    // escada principal, que desce
+    this.escada(c, 6.1, 2.4, -Math.PI / 2, -1);
     // lustre
     c.cilindro(0.02, 0.02, 0.5, COR.ouro, 0, 2.75, 5).cilindro(0.5, 0.35, 0.08, COR.ouro, 0, 2.48, 5);
     for (let i = 0; i < 8; i++) {
@@ -264,32 +297,94 @@ export class Cenario {
     }
     this.lampadas.push({ x: 0, y: 2.3, z: 5, area: 'saguao', forca: 13 }, { x: -4.3, y: 1.9, z: 5.1, area: 'saguao', forca: 5 });
 
-    const aviso = (texto: string, l: number, a: number, x: number, y: number, z: number, giro: number, fundo?: string) => {
-      const t = letreiro(texto, l, a, fundo);
-      t.position.set(x, y, z);
-      t.rotation.y = giro;
-      this.grupo.add(t);
-    };
+    const aviso = (...a: Parameters<Cenario['aviso']>) => this.aviso(...a);
     aviso('RECEPÇÃO', 1.5, 0.26, -5.76, 2.7, 4, Math.PI / 2);
     aviso('CORREDOR 100', 1.7, 0.24, 0, 2.77, 0.12, 0);
-    aviso('ESCADA\nINTERDITADA', 0.9, 0.42, 4.97, 0.72, 2.4, -Math.PI / 2, '#e8e2d4');
+    this.interdicao.add(this.aviso('ESCADA\nINTERDITADA', 0.9, 0.42, 4.97, 0.72, 2.4, -Math.PI / 2, '#e8e2d4'));
+    this.escadaLivre.add(this.aviso('CORREDOR 200  ▼', 1.8, 0.26, 5.87, 2.68, 2.4, -Math.PI / 2));
     aviso('POR FAVOR,\nMANTENHA A PORTA FECHADA', 1.3, 0.5, 3.1, 1.75, 0.13, 0, '#e8e2d4');
     aviso('MANTENHA A\nPORTA FECHADA', 0.8, 0.36, -1.86, 1.75, -11, Math.PI / 2, '#e8e2d4');
     // porta de entregas, no fundo do corredor
     c.caixa(1.1, 2.2, 0.08, COR.ouro, -0.75, 1.1, -13.88).caixa(0.96, 2.1, 0.12, 0x4d5a5c, -0.75, 1.05, -13.86);
     c.caixa(0.8, 0.12, 0.08, COR.ouro, -0.75, 1, -13.8).caixa(0.8, 0.4, 0.13, 0x39464a, -0.75, 0.3, -13.86, { traco: 0.008 });
-    const placa = (x: number, y: number, z: number, giro: number) => {
-      const par = (['#2f9d4c', '#3a3532'] as const).map((fundo, i) => {
-        const t = letreiro(i ? 'TRANCADA' : 'SAÍDA', 0.8, 0.24, fundo, i ? '#8a817a' : '#f2fff0');
-        t.position.set(x, y, z);
-        t.rotation.y = giro;
-        this.grupo.add(t);
-        return t;
-      });
-      this.placas.push([par[0]!, par[1]!]);
+    this.placa(0, 2.8, 8.9, Math.PI);
+    this.placa(-0.75, 2.42, -13.86, 0);
+  }
+
+  private aviso(texto: string, l: number, a: number, x: number, y: number, z: number, giro: number, fundo?: string): T.Mesh {
+    const t = letreiro(texto, l, a, fundo);
+    t.position.set(x, y, z);
+    t.rotation.y = giro;
+    this.onde.add(t);
+    return t;
+  }
+  private placa(x: number, y: number, z: number, giro: number): void {
+    const par = (['#2f9d4c', '#3a3532'] as const).map((fundo, i) => {
+      const t = letreiro(i ? 'TRANCADA' : 'SAÍDA', 0.8, 0.24, fundo, i ? '#8a817a' : '#f2fff0');
+      t.position.set(x, y, z);
+      t.rotation.y = giro;
+      this.onde.add(t);
+      return t;
+    });
+    this.placas.push([par[0]!, par[1]!]);
+  }
+  /** Lance de escada atrás de um vão. `giro`: para onde se anda ao usá-la. `sobe`: 1 ou -1. */
+  private escada(c: Construtor, x: number, z: number, giro: number, sobe: 1 | -1): void {
+    const fx = -Math.round(Math.sin(giro)), fz = -Math.round(Math.cos(giro));
+    const parte = (larg: number, a: number, fundo: number, cor: number, lado: number, y: number, longe: number, o = { traco: 0 }) =>
+      c.caixa(fx ? fundo : larg, a, fx ? larg : fundo, cor, x + fx * longe + (fx ? 0 : lado), y, z + fz * longe + (fx ? lado : 0), o);
+    for (let i = 0; i < 8; i++) {
+      const y = sobe > 0 ? 0.18 * (i + 1) : -0.12 * i;
+      const base = sobe > 0 ? 0 : -1.7;
+      parte(2.4, y - base, 0.3, COR.madeira, 0, (y + base) / 2, 0.1 + i * 0.3, { traco: 0.006 });
+      parte(1.5, 0.02, 0.3, COR.tapete, 0, y + 0.01, 0.1 + i * 0.3);
+    }
+    for (const d of [-1, 1]) parte(0.1, 6, 2.6, COR.parede, d * 1.25, 1, 1.25);
+    parte(2.6, 6, 0.1, 0x070504, 0, 1, 2.55);
+    // lá embaixo, uma luz da cor do andar de baixo
+    if (sobe < 0) for (const [l, a, cor] of [[1.7, 1.5, 0x0f2a22], [1.2, 1.15, 0x1f5a45], [0.7, 0.8, 0x7fcfa8]] as const) c.caixa(fx ? 0.02 : l, a, fx ? l : 0.02, cor, x + fx * (2.48 - (1.7 - l) * 0.03), a / 2 - 0.75, z + fz * (2.48 - (1.7 - l) * 0.03), { traco: 0, luminoso: true });
+    parte(2.6, 0.1, 2.6, 0x0d0a08, 0, sobe > 0 ? 3.2 : 2.45, 1.25);
+    for (const d of [-1, 1]) parte(0.12, 2.45, 0.1, COR.ouro, d * 1.24, 1.22, -0.22, { traco: 0.008 });
+    parte(2.6, 0.12, 0.1, COR.ouro, 0, 2.44, -0.22, { traco: 0.008 });
+  }
+
+  /** O Corredor 200: tudo se repete a cada trecho, e só os números mudam. */
+  private meio(c: Construtor): void {
+    this.escada(c, 0, -55.9, Math.PI, 1);
+    this.aviso('SAGUÃO  ▲', 1.4, 0.26, 0, 2.68, -56.13, Math.PI);
+    this.aviso('CORREDOR 200', 1.7, 0.24, 0, 2.77, -59.88, 0);
+    // escada de incêndio
+    c.caixa(1.1, 2.2, 0.08, COR.ouro, 1.5, 1.1, -76.68).caixa(0.96, 2.1, 0.12, 0x7a2f2a, 1.5, 1.05, -76.66).caixa(0.8, 0.12, 0.08, COR.ouro, 1.5, 1, -76.59);
+    this.placa(1.5, 2.42, -76.66, 0);
+    this.aviso('POR FAVOR,\nMANTENHA A PORTA FECHADA', 1.3, 0.5, 0, 1.75, -62.67, 0, '#e8e2d4');
+    // sempre o mesmo quadro, nos mesmos lugares
+    const quadro = (x: number, z: number, nx: number, nz: number) => {
+      const peca = (l: number, a: number, e: number, cor: number, u: number, y: number, sai: number, traco = 0) =>
+        c.caixa(nx ? e : l, a, nx ? l : e, cor, x + nx * sai + (nx ? 0 : u), y, z + nz * sai + (nx ? u : 0), { traco });
+      peca(0.86, 0.64, 0.05, COR.ouro, 0, 1.8, 0.03, 0.01);
+      peca(0.72, 0.5, 0.02, 0x23384a, 0, 1.8, 0.06);
+      peca(0.72, 0.14, 0.02, 0x27301f, 0, 1.62, 0.07);
+      peca(0.34, 0.3, 0.02, 0x8a7a5a, 0, 1.78, 0.075);
+      peca(0.05, 0.06, 0.02, 0xffe9a8, 0.08, 1.84, 0.085);
     };
-    placa(0, 2.8, 8.9, Math.PI);
-    placa(-0.75, 2.42, -13.86, 0);
+    for (const lado of [-1, 1]) {
+      for (const z of [-64.6, -70.2, -75.8]) quadro(lado * 7.9, z, -lado, 0);
+      quadro(lado * 5.1, -68.4 + 0.9, lado, 0);
+      quadro(lado * 3.6, -62.7, 0, 1);
+      quadro(lado * 3.6, -74.1, 0, -1);
+    }
+    const luz = (x: number, z: number, nx: number, nz: number) => {
+      c.caixa(nx ? 0.08 : 0.12, 0.32, nx ? 0.12 : 0.08, COR.ouro, x + nx * 0.04, 1.85, z + nz * 0.04);
+      c.cilindro(0.09, 0.16, 0.24, 0xe8fff0, x + nx * 0.2, 2.05, z + nz * 0.2, { luminoso: true });
+      this.lampadas.push({ x: x + nx * 0.5, y: 2.15, z: z + nz * 0.5, area: areaEm({ x: x + nx * 0.5, z: z + nz * 0.5 })!.id, forca: 6 });
+    };
+    for (const lado of [-1, 1]) {
+      // longe do eixo das portas da frente: ali fica a câmera de quem sai do quarto
+      for (const z of [-64.35, -69.75, -72.5]) luz(lado * 5.1, z, lado, 0);
+      luz(lado * 2.2, -62.7, 0, 1);
+      luz(lado * 2.2, -74.1, 0, -1);
+    }
+    luz(-2.4, -58.6, 1, 0);
   }
 
   private arandelas(c: Construtor): void {
@@ -377,8 +472,9 @@ export class Cenario {
     }
   }
 
-  private quartos(c: Construtor): void {
+  private quartos(c: Construtor, andar: Andar): void {
     QUARTOS.forEach((q, i) => {
+      if (andarEm(q.porta) !== andar) return;
       const { lado, porta } = q;
       for (const d of [-1, 1]) c.caixa(ESPESSURA + 0.1, PORTA.altura, 0.1, COR.ouro, porta.x, PORTA.altura / 2, porta.z + d * (PORTA.largura / 2 + 0.035));
       c.caixa(ESPESSURA + 0.1, 0.1, PORTA.largura + 0.2, COR.ouro, porta.x, PORTA.altura + 0.035, porta.z);
@@ -420,7 +516,7 @@ export class Cenario {
         .caixa(0.36, 0.14, 0.62, COR.creme, cama.x + lado * 0.62, 0.62, cama.z - 0.3, { giro: [0, 0.6, 0.1] })
         .caixa(0.36, 0.14, 0.62, COR.creme, cama.x + lado * 0.2, 0.64, cama.z - 0.42, { giro: [0.1, -0.7, 0] })
         .montar(desfeita, false);
-      this.grupo.add(folha, fresta, feita, desfeita);
+      this.onde.add(folha, fresta, feita, desfeita);
       this.portas.set(q.numero, { folha, fresta, feita, desfeita });
     });
   }

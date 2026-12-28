@@ -4,9 +4,9 @@ import { DEPOSITO, OFERTAS, comprar, desequipar, limparKit, melhorarDeposito, mo
 import { ITEM_CURATIVO, novaLuta, quantos } from '../src/regras/combate';
 import { encosta } from '../src/regras/geometria';
 import { deTexto, itemPorId, paraTexto, type Gravacao } from '../src/regras/gravacao';
-import { novoMensageiro } from '../src/regras/inimigo';
+import { novosInimigos } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
-import { GUICHES, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
+import { AREAS, GUICHES, andarEm, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
 import { equipar, guardar, novaMochila } from '../src/regras/mochila';
 import { novoCorpo } from '../src/regras/movimento';
 import { novosQuartos } from '../src/regras/quartos';
@@ -52,12 +52,14 @@ describe('lugares', () => {
     const livre = (p: { x: number; z: number }, r: number) => ![...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((c) => encosta(p, r, c));
     for (const s of SAIDAS) { expect(areaEm(s.ponto)?.id).toBe(s.area); expect(livre(s.ponto, 0.28)).toBe(true); expect(saidaPerto(s.ponto, s.frente)).toBe(SAIDAS.indexOf(s)); }
     const vistos = new Set<number>();
-    for (let s = 0; s < 40; s++) {
-      const r = novoComprador(0, sorteio(s));
+    for (let s = 0; s < 80; s++) {
+      const andar = s % 2 ? 1 : 2;
+      const r = novoComprador(0, sorteio(s), andar);
+      expect(andarEm(GUICHES[guicheDe(r)]!)).toBe(andar);
       const n = guicheDe(r), g = GUICHES[n]!;
       vistos.add(n);
       const frente = { x: g.x - Math.sin(g.giro) * 0.9, z: g.z - Math.cos(g.giro) * 0.9 };
-      expect(['saguao', 'corredor-100']).toContain(r.area);
+      expect(AREAS.find((a) => a.id === r.area)!.tipo).not.toBe('quarto');
       expect(areaEm(frente)?.id).toBe(r.area);
       expect(livre(frente, 0.28) && !encosta(frente, 0.28, r.caixa)).toBe(true);
       expect(recipientePerto([r], frente, g.giro + Math.PI)).toBe(r);
@@ -135,7 +137,7 @@ describe('gravação', () => {
     casa.jogador.equipado.fogo = peca('fogo', 'B');
     guardar(casa.jogador.mochila, { item: ITEM_DINHEIRO, n: 1234 });
     quartos[1]!.visitas = 1;
-    const g: Gravacao = { versao: 1, casa, expedicao: { retomadas: 0, estado: { corpo: novoCorpo({ x: 1, z: 2 }), quartos, recipientes, vistas: ['saguao'], atencao: novaAtencao(), luta: novaLuta(), inimigo: novoMensageiro(), saidas: novasSaidas(false, r), giro: 1, tempo: 9 } } };
+    const g: Gravacao = { versao: 1, casa, expedicao: { retomadas: 0, estado: { corpo: novoCorpo({ x: 1, z: 2 }), quartos, recipientes, vistas: ['saguao'], atencao: novaAtencao(), luta: novaLuta(), inimigos: novosInimigos(r), saidas: novasSaidas(false, r), giro: 1, tempo: 9 } } };
     const texto = paraTexto(g);
     const volta = deTexto(texto);
     expect(volta).toEqual(g);
@@ -143,7 +145,16 @@ describe('gravação', () => {
     const cheio = volta.expedicao!.estado.recipientes.find((x) => x.ocultos.length)!;
     expect(cheio.grade.pilhas).toContain(cheio.ocultos[0]);
     expect(volta.casa.jogador.mochila.pilhas.at(-1)!.item).toBe(ITEM_DINHEIRO);
-    expect(texto.length).toBeLessThan(40000);
+    expect(texto.length).toBeLessThan(80000);
+  });
+  it('uma expedição de antes de o hotel crescer acaba na garagem, sem perda', () => {
+    const casa = novaCasa();
+    guardar(casa.jogador.mochila, { item: ITEM_DINHEIRO, n: 900 });
+    guardar(casa.jogador.mochila, { item: pequeno('B'), n: 1 });
+    const texto = JSON.stringify({ ...JSON.parse(paraTexto({ versao: 1, casa })), expedicao: { retomadas: 0, estado: { inimigo: {} } } });
+    const g = deTexto(texto);
+    expect(g.expedicao).toBeUndefined();
+    expect([g.casa.dinheiro, g.casa.jogador.mochila.pilhas.length]).toEqual([900, 2]);
   });
   it('recusa arquivo que não é do jogo', () => {
     for (const t of ['{}', '[]', 'oi', '{"versao":2}', 'null']) expect(() => deTexto(t)).toThrow();

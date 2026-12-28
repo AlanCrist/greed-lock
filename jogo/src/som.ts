@@ -1,3 +1,4 @@
+import type { TipoDeInimigo } from './regras/inimigo';
 import type { Camera, Vector3Like } from 'three';
 import { Vector3 } from 'three';
 import type { NivelDaAtencao } from './regras/atencao';
@@ -133,11 +134,17 @@ export class Som {
   clique(x: number, z: number): void { this.tocar(x, 1.2, z, 0.4, 3000, 0.04); }
   /** `minha`: na porta do quarto onde o jogador está. As outras chegam fracas e abafadas. */
   batida(x: number, z: number, minha = true): void { for (const t of [0, 0.22, 0.44]) this.tocar(x, 1.3, z, minha ? 2.4 : 1.3, minha ? 420 : 190, 0.12, t); }
-  /** Passos do Mensageiro: sapato pesado, com a sineta da farda. Do outro lado da parede, chegam abafados e sem a sineta. */
-  passoDele(x: number, z: number, corre: boolean, duro = false, abafado = false): void {
-    this.pisada(x, z, { volume: corre ? 0.85 : 0.6, duro, grave: 92, alcance: 2.4, abafado });
-    if (!abafado) this.sino(x, z, 2350 + Math.random() * 60, corre ? 0.09 : 0.05, 0.25);
+  degrau(x: number, z: number, atraso: number): void { this.tocar(x, 0.2, z, 1.2, 420, 0.1, atraso); }
+  /** Cada um tem o seu passo: o Mensageiro, a sineta da farda; a Camareira, o molho de chaves e o peso; o Hóspede, os pés descalços. Através da parede, chegam abafados. */
+  passoDele(tipo: TipoDeInimigo, x: number, z: number, corre: boolean, duro = false, abafado = false): void {
+    const [peso, grave] = tipo === 'camareira' ? [1.25, 66] : tipo === 'hospede' ? [0.55, 118] : [1, 92];
+    this.pisada(x, z, { volume: (corre ? 0.85 : 0.6) * peso, duro, grave, alcance: tipo === 'camareira' ? 3 : 2.4, abafado });
+    if (abafado) return;
+    if (tipo === 'camareira') for (const f of [3100, 3720]) this.sino(x, z, f + Math.random() * 180, 0.035, 0.12);
+    if (tipo === 'mensageiro') this.sino(x, z, 2350 + Math.random() * 60, corre ? 0.09 : 0.05, 0.25);
   }
+  /** Outro Mensageiro no lugar do que morreu: a sineta da recepção, duas vezes. */
+  chegouOutro(x: number, z: number): void { this.sino(x, z, 1568, 0.7, 1.6); setTimeout(() => this.sino(x, z, 1568, 0.7, 1.8), 350); }
   /** Notou algo e vem olhar: ainda dá tempo de sumir. */
   estranhou(x: number, z: number): void { this.sino(x, z, 880, 0.28, 0.5, 990); }
   /** Avisos dele, de onde ele está: ao perceber e antes de bater (D-34). */

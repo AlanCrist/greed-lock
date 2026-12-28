@@ -1,5 +1,5 @@
 import type { Ponto } from './geometria';
-import { CORREDOR, QUARTOS, areaEm } from './mapa';
+import { QUARTOS, areaEm } from './mapa';
 
 const DISTANCIA_PARA_VER_A_PORTA = 3;
 
@@ -8,9 +8,12 @@ const DISTANCIA_PARA_VER_A_PORTA = 3;
  * se fosse ao entrar, o mapa denunciaria os quartos visitados.
  */
 export function explorar(vistas: Set<string>, p: Ponto): void {
-  const area = areaEm(p)?.id;
+  const area = areaEm(p);
   if (!area) return;
-  vistas.add(area);
-  if (area !== CORREDOR.id) return;
-  for (const q of QUARTOS) if (Math.abs(p.z - q.porta.z) < DISTANCIA_PARA_VER_A_PORTA) vistas.add(q.id);
+  vistas.add(area.id);
+  if (area.tipo !== 'corredor') return;
+  for (const q of QUARTOS) {
+    const naParede = q.porta.x === area.x0 || q.porta.x === area.x1;
+    if (naParede && Math.abs(p.z - q.porta.z) < DISTANCIA_PARA_VER_A_PORTA) vistas.add(q.id);
+  }
 }

@@ -8,6 +8,8 @@ faixas.needsUpdate = true;
 
 const TINTA = new T.MeshToonMaterial({ vertexColors: true, gradientMap: faixas });
 const CONTORNO = new T.MeshBasicMaterial({ color: 0x050403, side: T.BackSide });
+/** Só marca o que está na frente. */
+const MOLDE = new T.MeshBasicMaterial({ colorWrite: false, fog: false });
 /** Um só material para tudo o que brilha: escurecê-lo apaga todas as cúpulas de uma vez. */
 export const LUMINOSO = new T.MeshBasicMaterial({ vertexColors: true });
 
@@ -59,13 +61,19 @@ export class Construtor {
     return this.peca(new T.SphereGeometry(r, 18, 12), cor, x, y, z, o);
   }
 
-  montar(pai: T.Object3D, projetaSombra = true): void {
+  /** `molde`: para o que cobre a tela inteira. Desenha antes só as distâncias, e a luz, que é cara, só se calcula no que aparece. */
+  montar(pai: T.Object3D, projetaSombra = true, molde = false): void {
     for (const [pecas, material] of [[this.tinta, TINTA], [this.contorno, CONTORNO], [this.luz, LUMINOSO]] as const) {
       if (!pecas.length) continue;
       const malha = new T.Mesh(mergeGeometries(pecas), material);
       malha.castShadow = projetaSombra && material === TINTA;
       malha.receiveShadow = material === TINTA;
       pai.add(malha);
+      if (molde && material === TINTA) {
+        const antes = new T.Mesh(malha.geometry, MOLDE);
+        antes.renderOrder = -1;
+        pai.add(antes);
+      }
       pecas.forEach((g) => g.dispose());
     }
   }

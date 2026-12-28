@@ -1,7 +1,7 @@
 import { caixa, distanciaDaCaixa, type Caixa, type Ponto } from './geometria';
 import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, peca, type Item, type Nivel } from './itens';
 import { ITEM_CALMANTE, ITEM_MUNICAO } from './combate';
-import { MOVEIS, areaEm, type Movel } from './mapa';
+import { MOVEIS, andarEm, areaEm, type Andar, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
 export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao' | 'comprador' | 'deposito';
@@ -17,13 +17,14 @@ export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'dep
   malas: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Recepção e equipe', 'Joia esquecida', 'Relógio de bolso'],
   carrinho: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Baú de viagem', 'Quadro'],
 };
-/** Chances por item na entrada: S e S+ só saem do meio em diante (D-200). E de equipamento (D-173). */
-export const CHANCES: Record<Nivel, number> = { C: 65, B: 30, A: 5, S: 0, 'S+': 0 };
+/** Chances por item em cada andar: S e S+ só saem do meio em diante (D-85, D-200). E de equipamento (D-173). */
+export const CHANCES: Record<Andar, Record<Nivel, number>> = { 1: { C: 65, B: 30, A: 5, S: 0, 'S+': 0 }, 2: { C: 40, B: 30, A: 18, S: 9, 'S+': 3 } };
 export const CHANCE_DE_PECA = 0.06;
-const NIVEL_DA_PECA = { C: 75, B: 22, A: 3 };
-export const ITENS_NA_ENTRADA = 18;
+const NIVEL_DA_PECA: Record<Andar, { C: number; B: number; A: number }> = { 1: { C: 75, B: 22, A: 3 }, 2: { C: 45, B: 45, A: 10 } };
+/** Sorteios por andar. O mapa previa 12 no meio com 3 áreas; o Corredor 200 sozinho tem 10 quartos. */
+export const ITENS: Record<Andar, number> = { 1: 18, 2: 16 };
 /** Itens C a mais, para empilhar e encher a mochila sem mexer nas chances dos raros (D-182). */
-export const COMUNS_A_MAIS = 24;
+export const COMUNS_A_MAIS: Record<Andar, number> = { 1: 24, 2: 16 };
 const LUGARES = 6;
 /** Itens comuns vêm em mais de uma unidade, para empilhar (D-182). Chance de 1, 2 ou 3. */
 export const QUANTIDADE = { C: { '1': 25, '2': 35, '3': 40 }, B: { '1': 75, '2': 20, '3': 5 } };
@@ -91,21 +92,23 @@ export function esconder(r: Recipiente, p: Pilha): boolean {
 }
 
 /** Calmantes por expedição, em criados-mudos diferentes (D-193). Vêm antes do resto do loot, para sempre caberem. */
-export const CALMANTES = 2;
+export const CALMANTES: Record<Andar, number> = { 1: 2, 2: 1 };
 export function deixarCalmantes(rs: readonly Recipiente[], r: Sorteio): void {
-  const livres = rs.filter((x) => x.tipo === 'criadoMudo');
-  for (let i = 0; i < CALMANTES && livres.length; i++) esconder(livres.splice(Math.floor(r() * livres.length), 1)[0]!, { item: ITEM_CALMANTE, n: 1 });
+  for (const andar of [1, 2] as const) {
+    const livres = rs.filter((x) => x.tipo === 'criadoMudo' && andarEm({ z: x.caixa.z0 }) === andar);
+    for (let i = 0; i < CALMANTES[andar] && livres.length; i++) esconder(livres.splice(Math.floor(r() * livres.length), 1)[0]!, { item: ITEM_CALMANTE, n: 1 });
+  }
 }
 
 /** O nível sai primeiro, e só depois o recipiente que pode ter aquele nível: assim as chances da D-85 valem no total. */
-export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITENS_NA_ENTRADA, aMais = COMUNS_A_MAIS): void {
-  const vagas = rs.filter((x) => x.tipo in TEMAS);
+export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, andar: Andar = 1, total = ITENS[andar], aMais = COMUNS_A_MAIS[andar]): void {
+  const vagas = rs.filter((x) => x.tipo in TEMAS && andarEm({ z: x.caixa.z0 }) === andar);
   const jaSairam: Item[] = [];
   for (let i = 0; i < total + aMais; i++) {
     const extra = i >= total;
     const livres = vagas.filter((x) => x.grade.pilhas.length < LUGARES);
     if (!extra && r() < CHANCE_DE_PECA) {
-      const item = peca(um(r, ORDEM_DAS_CLASSES), porPeso(r, NIVEL_DA_PECA));
+      const item = peca(um(r, ORDEM_DAS_CLASSES), porPeso(r, NIVEL_DA_PECA[andar]));
       const onde = livres.filter((x) => x.tipo !== 'frigobar');
       while (onde.length) {
         const lugar = onde.splice(Math.floor(r() * onde.length), 1)[0]!;
@@ -116,7 +119,7 @@ export function espalharLoot(rs: readonly Recipiente[], r: Sorteio, total = ITEN
       }
       continue;
     }
-    const nivel = extra ? 'C' : porPeso(r, CHANCES);
+    const nivel = extra ? 'C' : porPeso(r, CHANCES[andar]);
     const comum = nivel === 'C' || nivel === 'B';
     const repetidos = comum ? jaSairam.filter((x) => x.nivel === nivel) : [];
     const repetido = repetidos.length && r() < CHANCE_DE_REPETIR ? um(r, repetidos) : undefined;
@@ -187,7 +190,7 @@ export function deixarMalas(rs: Recipiente[], p: Ponto, r: Sorteio, itens = 4): 
     id: Math.max(-1, ...rs.map((o) => o.id)) + 1, tipo: 'malas', caixa: caixa(p.x, p.z, 0.6, 0.6, 0.5), area: areaEm(p)?.id ?? '',
     grade: novaMochila(GRADES.malas), ocultos: [], progresso: 0, conferido: false, aberto: false,
   };
-  espalharLoot([malas], r, itens, 0);
+  espalharLoot([malas], r, andarEm(p), itens, 0);
   rs.push(malas);
 }
 

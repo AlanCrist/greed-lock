@@ -37,7 +37,7 @@ export class Garagem extends Local {
   constructor(entrada: Entrada, som: Som, casa: Casa) {
     super(entrada, som, casa, { x: 0, z: 2.4 });
     this.cena.add(this.oficina.grupo, this.personagem.grupo);
-    entrada.aoMoverMouse = (dx, dy) => { if (this.painelAberto) this.painel.mover(dx, dy); else this.ombro.olhar(dx, dy); };
+    entrada.aoMoverMouse = (dx, dy) => { if (!this.painelAberto) this.ombro.olhar(dx, dy); };
     entrada.aoClicar = (botao, apertou, quando) => { if (this.painelAberto) this.painel.botao(botao, apertou, quando); };
   }
 
@@ -82,6 +82,7 @@ export class Garagem extends Local {
 
   private comandos(dt: number): void {
     const { entrada: e } = this;
+    this.teclaFechar();
     if (e.tocou('mochila')) { if (this.painelAberto) this.fechar(); else this.painelAberto = true; }
     if (e.tocou('ombro')) this.ombro.lado = this.ombro.lado === 1 ? -1 : 1;
     if (e.tocou('usar')) {

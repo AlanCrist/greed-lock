@@ -1,6 +1,6 @@
 import type { Caixa, Ponto } from './geometria';
 import type { Item } from './itens';
-import { GUICHES, areaEm, balcaoDoGuiche } from './mapa';
+import { GUICHES, andarEm, areaEm, balcaoDoGuiche, type Andar } from './mapa';
 import { guardar, novaMochila, tirar, type Mochila, type Pilha } from './mochila';
 import { GRADES, type Recipiente, type Sorteio } from './recipientes';
 
@@ -11,9 +11,10 @@ export const ITEM_DINHEIRO: Item = { id: 'uso/dinheiro', tema: 'Uso', tipo: 'Din
 export const vendavel = (i: Item): boolean => i.valor > 0 && !i.uso;
 export const dinheiroEm = (m: Mochila): number => m.pilhas.reduce((s, p) => s + (p.item.uso === 'dinheiro' ? p.n : 0), 0);
 
-/** Um ponto de venda na entrada, em um dos guichês, que muda a cada visita (D-35, D-119, D-203). */
-export function novoComprador(id: number, r: Sorteio): Recipiente {
-  const g = GUICHES[Math.floor(r() * GUICHES.length)]!;
+/** Um ponto de venda por andar, em um dos guichês dele, que muda a cada visita (D-35, D-119, D-203). */
+export function novoComprador(id: number, r: Sorteio, andar: Andar = 1): Recipiente {
+  const deste = GUICHES.filter((o) => andarEm(o) === andar);
+  const g = deste[Math.floor(r() * deste.length)]!;
   const balcao = balcaoDoGuiche(g);
   return { id, tipo: 'comprador', caixa: balcao, area: areaEm(centro(balcao))!.id, grade: novaMochila(GRADES.comprador), ocultos: [], progresso: 0, conferido: true, aberto: false };
 }

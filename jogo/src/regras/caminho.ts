@@ -1,59 +1,69 @@
 import { encosta, type Ponto } from './geometria';
-import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, PORTA, QUARTOS } from './mapa';
+import { PORTA, QUARTOS, SOLIDOS, andarEm, type Andar } from './mapa';
 
 const L = 0.25;
-const X0 = -7, Z0 = -14, COLUNAS = 57, LINHAS = 97;
 const RAIO = 0.3;
-const FIXOS = [...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS];
-const ponto = (i: number): Ponto => ({ x: X0 + (i % COLUNAS) * L, z: Z0 + Math.floor(i / COLUNAS) * L });
-const LIVRE = Array.from({ length: COLUNAS * LINHAS }, (_, i) => !FIXOS.some((c) => encosta(ponto(i), RAIO, c)));
+/** Uma grade por andar: ninguém usa a escada além do jogador. */
+interface Grade { x0: number; z0: number; colunas: number; linhas: number; livre: boolean[] }
+function novaGrade(andar: Andar, x0: number, z0: number, colunas: number, linhas: number): Grade {
+  const livre = Array.from({ length: colunas * linhas }, (_, i) => {
+    const p = { x: x0 + (i % colunas) * L, z: z0 + Math.floor(i / colunas) * L };
+    return !SOLIDOS[andar].some((c) => encosta(p, RAIO, c));
+  });
+  return { x0, z0, colunas, linhas, livre };
+}
+const GRADES: Record<Andar, Grade> = { 1: novaGrade(1, -7, -14, 57, 97), 2: novaGrade(2, -13, -77, 105, 85) };
 
-export function casaLivre(p: Ponto): number {
-  const cx = Math.round((p.x - X0) / L);
-  const cz = Math.round((p.z - Z0) / L);
+function casaLivre(g: Grade, p: Ponto): number {
+  const cx = Math.round((p.x - g.x0) / L);
+  const cz = Math.round((p.z - g.z0) / L);
   let melhor = -1;
   let menor = Infinity;
   for (let r = 0; r <= 8 && melhor < 0; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     const x = cx + dx, z = cz + dz;
-    if (x < 0 || z < 0 || x >= COLUNAS || z >= LINHAS || !LIVRE[z * COLUNAS + x]) continue;
-    const d = Math.hypot(X0 + x * L - p.x, Z0 + z * L - p.z);
-    if (d < menor) { menor = d; melhor = z * COLUNAS + x; }
+    if (x < 0 || z < 0 || x >= g.colunas || z >= g.linhas || !g.livre[z * g.colunas + x]) continue;
+    const d = Math.hypot(g.x0 + x * L - p.x, g.z0 + z * L - p.z);
+    if (d < menor) { menor = d; melhor = z * g.colunas + x; }
   }
   return melhor;
 }
 /** Dá para ir em linha reta? */
 function reto(a: Ponto, b: Ponto): boolean {
   const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.15);
+  const solidos = SOLIDOS[andarEm(a)];
   for (let i = 1; i <= n; i++) {
     const p = { x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n };
-    if (FIXOS.some((c) => encosta(p, RAIO - 0.03, c))) return false;
+    if (solidos.some((c) => encosta(p, RAIO - 0.03, c))) return false;
   }
   return true;
 }
 
 /** Caminho pelos móveis e paredes. Portas não contam como obstáculo: quem anda decide se as abre. */
 export function caminho(de: Ponto, ate: Ponto): Ponto[] {
-  const a = casaLivre(de);
-  const b = casaLivre(ate);
+  if (andarEm(de) !== andarEm(ate)) return [];
+  const g = GRADES[andarEm(de)];
+  const { colunas, linhas, livre } = g;
+  const a = casaLivre(g, de);
+  const b = casaLivre(g, ate);
   if (a < 0 || b < 0) return [];
-  const veio = new Int32Array(COLUNAS * LINHAS).fill(-1);
+  const veio = new Int32Array(colunas * linhas).fill(-1);
   const fila = [a];
   veio[a] = a;
   for (let k = 0; k < fila.length && veio[b]! < 0; k++) {
     const i = fila[k]!;
-    const x = i % COLUNAS, z = Math.floor(i / COLUNAS);
+    const x = i % colunas, z = Math.floor(i / colunas);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, nz = z + dz;
-      if (nx < 0 || nz < 0 || nx >= COLUNAS || nz >= LINHAS) continue;
-      const n = nz * COLUNAS + nx;
-      if (veio[n]! >= 0 || !LIVRE[n]) continue;
+      if (nx < 0 || nz < 0 || nx >= colunas || nz >= linhas) continue;
+      const n = nz * colunas + nx;
+      if (veio[n]! >= 0 || !livre[n]) continue;
       veio[n] = i;
       fila.push(n);
     }
   }
   if (veio[b]! < 0) return [];
   const casas: Ponto[] = [];
-  for (let i = b; i !== a; i = veio[i]!) casas.unshift(ponto(i));
+  for (let i = b; i !== a; i = veio[i]!) casas.unshift({ x: g.x0 + (i % colunas) * L, z: g.z0 + Math.floor(i / colunas) * L });
   // corta as quinas: segue sempre para o ponto mais longe que dá para alcançar em linha reta
   const saida: Ponto[] = [];
   let aqui = de;
