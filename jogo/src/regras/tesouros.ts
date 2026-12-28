@@ -1,56 +1,52 @@
 import { usavel } from './combate';
 import { caixa } from './geometria';
 import { TEMPO_DE_ABRIR, catalogoDo, type Item, type Nivel, type NivelDaPeca } from './itens';
-import { ANDARES_DO, FORA_DO_COMECO, andarEm, areaEm, lugarEm, profundidadeDo, type Andar, type Lugar } from './mapa';
+import { FORA_DO_COMECO, QUARTOS, andarEm, areaEm, lugarEm, placaDe, type Andar, type Lugar } from './mapa';
 import { guardar, novaMochila, tirar, type Mochila, type PilhaNaGrade } from './mochila';
-import type { EstadoDoQuarto } from './quartos';
+import { TRANCADO, type EstadoDoQuarto } from './quartos';
 import { GRADES, ITENS, NO_COMECO, esconder, espalharNiveis, porPeso, type Recipiente, type Sorteio } from './recipientes';
 import { ITEM_DINHEIRO } from './venda';
 
 /** Um por profundidade (D-118). */
 export type NivelDaChave = 'A' | 'S' | 'S+';
 type Chances = Record<Nivel, number>;
-/** `fundo`: 1 na entrada, 3 no último andar. */
-interface Trancado { fundo: 1 | 2 | 3; corredor: Record<Lugar, string>; quartos: number; chance: number; itens: number; chances: Chances; cofre: Chances }
+interface Trancado { corredor: Record<Lugar, string>; chance: number; itens: number; chances: Chances; cofre: Chances }
 /** Chance de um item ser a chave, e o que há no quarto e no cofre (D-85, D-113, D-118). */
 export const TRANCADOS: Record<NivelDaChave, Trancado> = {
-  A: { fundo: 1, corredor: { hotel: 'do Corredor 100', hospital: 'do Corredor 300' }, quartos: 2, chance: 0.05, itens: 5, chances: { C: 25, B: 35, A: 30, S: 8.5, 'S+': 1.5 }, cofre: { C: 5, B: 25, A: 50, S: 17, 'S+': 3 } },
-  S: { fundo: 2, corredor: { hotel: 'do Corredor 200', hospital: 'das alas' }, quartos: 2, chance: 0.025, itens: 10, chances: { C: 10, B: 25, A: 33, S: 28, 'S+': 4 }, cofre: { C: 0, B: 12, A: 30, S: 50, 'S+': 8 } },
+  A: { corredor: { hotel: 'do Corredor 100', hospital: 'do Corredor 300' }, chance: 0.05, itens: 5, chances: { C: 25, B: 35, A: 30, S: 8.5, 'S+': 1.5 }, cofre: { C: 5, B: 25, A: 50, S: 17, 'S+': 3 } },
+  S: { corredor: { hotel: 'do Corredor 200', hospital: 'das alas' }, chance: 0.025, itens: 10, chances: { C: 10, B: 25, A: 33, S: 28, 'S+': 4 }, cofre: { C: 0, B: 12, A: 30, S: 50, 'S+': 8 } },
   // o hotel tem o dobro dos sorteios previstos na economia: 0,4% por item mantém a chave a cada 4 ou 5 expedições
-  'S+': { fundo: 3, corredor: { hotel: 'do Corredor 000', hospital: 'do Corredor 500' }, quartos: 1, chance: 0.004, itens: 20, chances: { C: 0, B: 12, A: 30, S: 33, 'S+': 25 }, cofre: { C: 0, B: 0, A: 15, S: 35, 'S+': 50 } },
+  'S+': { corredor: { hotel: 'do Corredor 000', hospital: 'do Corredor 500' }, chance: 0.004, itens: 20, chances: { C: 0, B: 12, A: 30, S: 33, 'S+': 25 }, cofre: { C: 0, B: 0, A: 15, S: 35, 'S+': 50 } },
 };
 export const NIVEIS_DAS_CHAVES = ['A', 'S', 'S+'] as const satisfies readonly NivelDaChave[];
 
-const chave = (nivel: NivelDaChave): Item => ({ ...usavel('chave', `Chave ${nivel}`), id: `uso/chave-${nivel}`, nivel });
-/** Não vão para a mochila: ao aparecer, já são do jogador (D-138). */
-export const ITEM_CHAVE: Record<NivelDaChave, Item> = { A: chave('A'), S: chave('S'), 'S+': chave('S+') };
+/** Uma para cada quarto trancado (D-232). A cor é a do nível. Vai na mochila, ocupa um espaço e só vale na expedição (D-82). */
+const CHAVES = new Map(QUARTOS.flatMap(({ numero, porta }): [number, Item][] => {
+  const nivel = TRANCADO[numero], placa = placaDe(numero);
+  return nivel ? [[numero, { ...usavel('chave', `Chave ${placa}`), id: `uso/chave-${placa}`, nome: `Abre o quarto ${placa}, ${TRANCADOS[nivel].corredor[lugarEm(porta)]}. Só vale nesta expedição`, nivel, pilha: 1 }]] : [];
+}));
+export const TODAS_AS_CHAVES = [...CHAVES.values()];
+export const chaveDo = (numero: number): Item => CHAVES.get(numero)!;
 /** Abre um cofre e quebra (D-83). Só se compra em casa (D-76). */
 export const ITEM_BROCA: Item = { ...usavel('broca', 'Broca de cofre'), pilha: 1 };
 export const PRECO_DA_BROCA = 1500;
 /** Segundos para furar o cofre, e até onde se ouve. */
 export const COFRE = { tempo: 4, ruido: 8, estrondo: 12 };
 
-/** Na primeira expedição, com 4 quartos, só um fica trancado. */
-const trancadosDe = (n: NivelDaChave, comeco: boolean): number => (comeco && n === 'A' ? 1 : TRANCADOS[n].quartos);
-/** Sorteia os quartos trancados. Quem mora no hotel não fica trancado. */
-export function trancarQuartos(es: readonly EstadoDoQuarto[], r: Sorteio, ocupados: readonly number[], comeco = false): void {
-  for (const n of NIVEIS_DAS_CHAVES) {
-    const livres = es.filter((e) => profundidadeDo(andarEm(e.quarto.porta)) === TRANCADOS[n].fundo && !ocupados.includes(e.quarto.numero) && !(comeco && FORA_DO_COMECO.has(e.quarto.id)));
-    for (let i = 0; i < trancadosDe(n, comeco); i++) livres.splice(Math.floor(r() * livres.length), 1)[0]!.tranca = n;
-  }
+/** Tranca os quartos de sempre. Na primeira expedição, só o que se alcança. */
+export function trancarQuartos(es: readonly EstadoDoQuarto[], comeco = false): void {
+  for (const e of es) { const n = TRANCADO[e.quarto.numero]; if (n && !(comeco && (n !== 'A' || FORA_DO_COMECO.has(e.quarto.id)))) e.tranca = n; }
 }
 
-/** Uma chance por item da expedição, e nunca mais chaves que quartos. `andares`: os que se pode visitar. */
+/** Uma chance por item da expedição para cada nível. A chave que sai é a de um dos quartos do nível, sem repetir: pode não sair nenhuma. `andares`: os que se pode visitar. */
 export function esconderChaves(rs: readonly Recipiente[], r: Sorteio, andares: readonly Andar[]): void {
+  const comeco = andares.length === 1;
   for (const n of NIVEIS_DAS_CHAVES) {
-    const lugar = ANDARES_DO.hospital.includes(andares[0]!) ? 'hospital' : 'hotel';
-    if (!andares.includes(ANDARES_DO[lugar][TRANCADOS[n].fundo - 1]!)) continue;
-    const comeco = andares.length === 1;
-    let faltam = trancadosDe(n, comeco);
-    for (const a of andares) for (let i = 0; i < (comeco ? NO_COMECO.itens : ITENS[a]) && faltam; i++) {
+    const faltam = QUARTOS.filter((q) => TRANCADO[q.numero] === n && andares.includes(andarEm(q.porta)) && !(comeco && FORA_DO_COMECO.has(q.id)));
+    for (const a of andares) for (let i = 0; i < (comeco ? NO_COMECO.itens : ITENS[a]) && faltam.length; i++) {
       if (r() >= TRANCADOS[n].chance) continue;
-      const onde = rs.filter((x) => andarEm({ z: x.caixa.z0 }) === a);
-      if (onde.length && esconder(onde[Math.floor(r() * onde.length)]!, { item: ITEM_CHAVE[n], n: 1 })) faltam--;
+      const onde = rs.filter((x) => andarEm({ z: x.caixa.z0 }) === a), k = Math.floor(r() * faltam.length);
+      if (onde.length && esconder(onde[Math.floor(r() * onde.length)]!, { item: chaveDo(faltam[k]!.numero), n: 1 })) faltam.splice(k, 1);
     }
   }
 }

@@ -5,7 +5,7 @@ export const TECLAS = {
   frente: 'KeyW', tras: 'KeyS', esquerda: 'KeyA', direita: 'KeyD',
   correr: 'ShiftLeft', agachar: 'KeyC', usar: 'KeyE', ombro: 'KeyQ', medidor: 'F3',
   mochila: 'Tab', mapa: 'KeyM', arma1: 'Digit1', arma2: 'Digit2', curativo: 'Digit3', calmante: 'Digit4',
-  esquiva: 'Space', recarregar: 'KeyR', fechar: 'Escape',
+  esquiva: 'Space', recarregar: 'KeyR',
 } as const;
 type Acao = keyof typeof TECLAS;
 
@@ -13,7 +13,7 @@ export class Entrada {
   private apertadas = new Set<string>();
   private toques = new Set<string>();
   ativa = false;
-  /** Com um painel aberto, o mouse fica solto: só assim o Esc chega ao jogo, em vez de o navegador ficar com ele (D-206). */
+  /** Com um painel aberto, o mouse fica solto. */
   private solto = false;
   /** Onde o mouse estava da última vez em que ficou solto: é para lá que o navegador o devolve. */
   readonly mouse = { x: 0, y: 0 };
@@ -29,6 +29,8 @@ export class Entrada {
     addEventListener('keydown', (e) => {
       if (e.code === TECLAS.medidor || (this.ativa && (e.code === 'Tab' || e.code === 'Space'))) e.preventDefault();
       if (e.repeat || (!this.ativa && e.code !== TECLAS.medidor)) return;
+      // com o mouse preso, é o navegador que o solta no Esc, e isso pausa. Solto, é daqui: Esc sempre pausa, e nunca fecha um painel (D-233)
+      if (e.code === 'Escape' && this.solto) { this.mudar(false); return; }
       this.apertadas.add(e.code);
       this.toques.add(e.code);
     });

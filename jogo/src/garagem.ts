@@ -86,8 +86,7 @@ export class Garagem extends Local {
   private comandos(dt: number): void {
     const { entrada: e } = this;
     if (this.teclasDaEscolha()) return;
-    this.teclaFechar();
-    if (e.tocou('mochila')) { if (this.painelAberto) this.fechar(); else this.painelAberto = true; }
+    this.teclaMochila();
     if (e.tocou('ombro')) this.ombro.lado = this.ombro.lado === 1 ? -1 : 1;
     if (e.tocou('usar')) {
       if (this.painelAberto) { this.fechar(); return; }

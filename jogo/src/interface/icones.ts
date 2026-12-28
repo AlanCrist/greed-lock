@@ -40,8 +40,11 @@ const POR_MUNICAO: Partial<Record<EstiloDeFogo, string>> = {
   pregos: svg('<path fill="#c9cdd2" d="M8 8h12v6h-4v34l-2 8-2-8V14H8zM26 8h12v6h-4v34l-2 8-2-8V14h-4zM44 8h12v6h-4v34l-2 8-2-8V14h-4z"/>'),
   besta: svg('<path d="M10 54 48 16" stroke-width="8"/><path d="M10 54 48 16" stroke="#e8e2d4" stroke-width="3"/><path fill="#9aa3a8" d="M60 4 54 24 40 10z"/><path fill="#d8343a" d="m6 46 12-2 2 2-2 12-6 0-6-6z"/>'),
 };
+/** Mais claras que o fundo do nível, para a chave se destacar dele. */
+const COR_DA_CHAVE: Partial<Record<Item['nivel'], string>> = { A: '#86b6ff', S: '#cfa2ff', 'S+': '#ffdb5c' };
 /** Desenho de uma peça: as armas de perto mudam com o nível. */
 export function icone(i: Item): string {
+  if (i.uso === 'chave') return ICONES.chave.replaceAll('#e0a52e', COR_DA_CHAVE[i.nivel] ?? '#e0a52e');
   if (i.uso) return (i.municao && POR_MUNICAO[i.municao]) ?? ICONES[i.uso];
   const { classe, estilo } = i.peca!;
   return (estilo && POR_ESTILO[estilo]) ?? (classe === 'corpo' ? CORPO_A_CORPO[i.nivel] : undefined) ?? ICONES[classe];

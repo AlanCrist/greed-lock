@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { novaCasa, voltar } from '../src/regras/casa';
+import type { EstadoDaExpedicao } from '../src/regras/expedicao';
+import { deTexto, paraTexto } from '../src/regras/gravacao';
 import { ITEM_CALMANTE } from '../src/regras/combate';
-import { atualizarInimigo, novoMensageiro, type Mundo } from '../src/regras/inimigo';
+import { atualizarInimigo, novoMensageiro, novosInimigos, type Mundo } from '../src/regras/inimigo';
 import { CATALOGO, type Item } from '../src/regras/itens';
 import { ANDARES_DO, ESCONDERIJOS, SOLIDOS, andarEm, areaEm, type Andar } from '../src/regras/mapa';
 import { encosta } from '../src/regras/geometria';
 import { guardar, novaMochila, valorTotal } from '../src/regras/mochila';
 import { atualizarQuartos, novosQuartos, usarPorta } from '../src/regras/quartos';
 import { deixarCalmantes, espalharLoot, novosRecipientes, sorteio } from '../src/regras/recipientes';
-import { ITEM_CHAVE, NIVEIS_DAS_CHAVES, TRANCADOS, consegueAbrir, dentroDe, encherTrancados, esconderChaves, fechado, temLugarParaODinheiro, trancarQuartos, trocarPorDinheiro, type NivelDaChave } from '../src/regras/tesouros';
+import { TODAS_AS_CHAVES, chaveDo, NIVEIS_DAS_CHAVES, consegueAbrir, dentroDe, encherTrancados, esconderChaves, fechado, temLugarParaODinheiro, trancarQuartos, trocarPorDinheiro, type NivelDaChave } from '../src/regras/tesouros';
 import { dinheiroEm, vendavel } from '../src/regras/venda';
 
 const ANDARES = ANDARES_DO.hotel;
@@ -16,7 +19,7 @@ const item = (id: string): Item => CATALOGO.find((i) => i.id === id)!;
 /** Como o jogo monta uma expedição. */
 function expedicao(s: number, andares: readonly Andar[] = ANDARES) {
   const es = novosQuartos(), rs = novosRecipientes(), t = sorteio(s + 2), r = sorteio(s);
-  trancarQuartos(es, t, [203, 208]);
+  trancarQuartos(es);
   const trancados = es.filter((e) => e.tranca).map((e) => e.quarto.numero);
   const livres = rs.filter((x) => !trancados.includes(x.quarto!));
   deixarCalmantes(livres, r);
@@ -27,22 +30,39 @@ function expedicao(s: number, andares: readonly Andar[] = ANDARES) {
   encherTrancados(rs, es, t);
   return { es, rs, trancados, livres };
 }
-const chaves = (rs: ReturnType<typeof novosRecipientes>, n: NivelDaChave) => rs.flatMap((r) => r.grade.pilhas).filter((p) => p.item === ITEM_CHAVE[n]).length;
+const chaves = (rs: ReturnType<typeof novosRecipientes>, n: NivelDaChave) => rs.flatMap((r) => r.grade.pilhas).filter((p) => p.item.uso === 'chave' && p.item.nivel === n).length;
 
 describe('quartos trancados', () => {
-  it('dois de chave A na entrada, um só na primeira expedição, dois de chave S no Corredor 200 e um de chave S+ no fundo, nunca o de um Hóspede', () => {
-    for (let s = 0; s < 60; s++) {
-      const { es, trancados } = expedicao(s);
-      expect(es.filter((e) => e.tranca === 'A').map((e) => andarEm(e.quarto.porta))).toEqual([1, 1]);
-      const comeco = novosQuartos();
-      trancarQuartos(comeco, sorteio(s), [], true);
-      expect(comeco.filter((e) => e.tranca === 'A' && e.quarto.numero < 105)).toHaveLength(1);
-      expect(comeco.filter((e) => e.tranca === 'A')).toHaveLength(1);
-      expect(es.filter((e) => e.tranca === 'S').map((e) => andarEm(e.quarto.porta))).toEqual([2, 2]);
-      expect(es.filter((e) => e.tranca === 'S+').map((e) => andarEm(e.quarto.porta))).toEqual([3]);
-      expect(trancados).not.toContain(203);
-      expect(trancados).not.toContain(208);
+  it('são sempre os mesmos, um só na primeira expedição, e ninguém mora neles (D-232)', () => {
+    const numeros = (n: NivelDaChave) => expedicao(1).es.filter((e) => e.tranca === n).map((e) => e.quarto.numero);
+    expect([numeros('A'), numeros('S'), numeros('S+')]).toEqual([[103, 107], [204, 209], [5]]);
+    const comeco = novosQuartos();
+    trancarQuartos(comeco, true);
+    expect(comeco.filter((e) => e.tranca).map((e) => e.quarto.numero)).toEqual([103]);
+    for (let s = 0; s < 60; s++) for (const i of novosInimigos(sorteio(s))) expect([103, 107, 204, 209, 5]).not.toContain(i.casa);
+  });
+  it('cada chave é de um quarto, não se repete, ocupa um espaço e fica para trás ao voltar', () => {
+    expect(new Set(TODAS_AS_CHAVES.map((i) => i.id)).size).toBe(10);
+    const saiu = new Set<string>();
+    for (let s = 0; s < 400; s++) {
+      const ids = expedicao(s).rs.flatMap((r) => r.grade.pilhas).flatMap((p) => (p.item.uso === 'chave' ? [p.item.id] : []));
+      expect(new Set(ids).size).toBe(ids.length);
+      ids.forEach((i) => saiu.add(i));
     }
+    expect([...saiu].sort()).toEqual([5, 103, 107, 204, 209].map((n) => chaveDo(n).id).sort());
+    const casa = novaCasa(), m = casa.jogador.mochila, antes = m.pilhas.length;
+    guardar(m, { item: chaveDo(103), n: 1 }); guardar(m, { item: chaveDo(107), n: 1 });
+    expect(m.pilhas).toHaveLength(antes + 2);
+    voltar(casa, casa.jogador);
+    expect(casa.jogador.mochila.pilhas).toHaveLength(antes);
+  });
+  it('uma gravação com as chaves antigas volta à garagem sem se perder', () => {
+    const casa = novaCasa();
+    const estado = { quartos: novosQuartos(), chaves: ['A'], recipientes: [] } as unknown as EstadoDaExpedicao;
+    casa.dinheiro = 77;
+    const texto = paraTexto({ versao: 1, casa, expedicao: { retomadas: 0, estado } }).replace('"recipientes":[]', '"recipientes":[{"$item":"uso/chave-A"}]');
+    const g = deTexto(texto);
+    expect([g.expedicao, g.casa.dinheiro]).toEqual([undefined, 77]);
   });
   it('a chave nunca está em um quarto trancado, e nunca há mais chaves que quartos', () => {
     let a = 0, s2 = 0, s3 = 0;
@@ -51,7 +71,7 @@ describe('quartos trancados', () => {
       const { rs, livres } = expedicao(s);
       for (const n of NIVEIS_DAS_CHAVES) {
         expect(chaves(rs, n)).toBe(chaves(livres, n));
-        expect(chaves(rs, n)).toBeLessThanOrEqual(TRANCADOS[n].quartos);
+        expect(chaves(rs, n)).toBeLessThanOrEqual(n === 'S+' ? 1 : 2);
       }
       a += chaves(rs, 'A') / N;
       s2 += chaves(rs, 'S') / N;
@@ -128,5 +148,5 @@ describe('itens fechados', () => {
     expect(trocarPorDinheiro(m, m.pilhas[0]!, 90)).toBe(true);
     expect(dinheiroEm(m)).toBe(90);
   });
-  it('chave e broca não se vendem', () => { expect(vendavel(ITEM_CHAVE.A)).toBe(false); });
+  it('chave e broca não se vendem', () => { expect(vendavel(chaveDo(103))).toBe(false); });
 });

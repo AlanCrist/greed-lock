@@ -10,7 +10,6 @@ import type { EstadoDoQuarto } from './quartos';
 import type { Recipiente } from './recipientes';
 import type { Saidas } from './saidas';
 import type { Chamada } from './senha';
-import type { NivelDaChave } from './tesouros';
 
 /** Tudo o que é preciso para continuar uma expedição pausada (D-33). O jogador fica em `Casa`. */
 export interface EstadoDaExpedicao {
@@ -19,5 +18,5 @@ export interface EstadoDaExpedicao {
   /** Só no hospital. */
   chamada?: Chamada; alas?: Alas; hora?: Hora;
   corpo: Corpo; quartos: EstadoDoQuarto[]; recipientes: Recipiente[]; vistas: string[];
-  atencao: Atencao; luta: Luta; inimigos: Inimigo[]; saidas: Saidas; chaves?: NivelDaChave[]; final?: Final; giro: number; tempo: number;
+  atencao: Atencao; luta: Luta; inimigos: Inimigo[]; saidas: Saidas; final?: Final; giro: number; tempo: number;
 }

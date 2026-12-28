@@ -2,6 +2,8 @@ import { caixa, encosta, type Caixa, type Ponto } from './geometria';
 import { ESPESSURA, PORTA, quartosDo, type Lugar, type Quarto } from './mapa';
 import { RAIO } from './movimento';
 
+/** Os quartos sempre trancados, cada um com a própria chave, e o nível de cada um (D-232). */
+export const TRANCADO: Partial<Record<number, 'A' | 'S' | 'S+'>> = { 103: 'A', 107: 'A', 204: 'S', 209: 'S', 5: 'S+', 304: 'A', 307: 'A', 404: 'S', 410: 'S', 504: 'S+' };
 export const ALCANCE = 1.45;
 const TEMPO_DA_PORTA = 0.35;
 /** Folga para dentro da porta: parar no batente não conta como entrar. */
@@ -13,7 +15,7 @@ export interface EstadoDoQuarto {
   /** 0 fechada, 1 aberta. */
   abertura: number;
   dentro: boolean;
-  /** Nível da chave que o abre. Destrancado, some. */
+  /** Nível do quarto trancado. Destrancado, some. */
   tranca?: 'A' | 'S' | 'S+';
   visitas: number;
   /** O jogador esteve nele desde a última arrumação. */

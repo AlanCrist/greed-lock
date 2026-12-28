@@ -37,7 +37,7 @@ function cabe(pilhas, grade) {
 function expedicao(semente, primeira, desce, nivel, abre, brocas, lugar = 'hotel') {
   const doLugar = ANDARES_DO[lugar], fundura = (p) => profundidadeDo(andarEm(p));
   const r = R.sorteio(semente), rs = R.novosRecipientes(lugar), es = novosQuartos(lugar), andares = primeira ? [1] : doLugar;
-  T.trancarQuartos(es, r, [], primeira);
+  T.trancarQuartos(es, primeira);
   const trancados = new Set(es.filter((e) => e.tranca).map((e) => e.quarto.numero));
   const livres = rs.filter((x) => !trancados.has(x.quarto) && !(primeira && FORA_DO_COMECO.has(x.area)));
   T.esconderChaves(livres, r, andares);
@@ -45,17 +45,14 @@ function expedicao(semente, primeira, desce, nivel, abre, brocas, lugar = 'hotel
   if (!primeira) for (const a of doLugar.slice(1)) R.espalharLoot(livres, r, a);
   T.encherTrancados(rs, es, r);
   F.encherFundo(rs, r, true, lugar);
-  const chaves = { A: 0, S: 0, 'S+': 0 }, ganho = { 1: 0, 2: 0, 3: 0 };
+  const chaves = new Set(), ganho = { 1: 0, 2: 0, 3: 0 };
   let gastas = 0;
   for (const andar of [1, 2, 3].slice(0, desce + 1)) {
     const achado = [];
     for (const x of livres) if (fundura({ z: x.caixa.z0 }) === andar && r() < abre) for (const p of x.grade.pilhas) {
-      const n = ['A', 'S', 'S+'].find((k) => p.item === T.ITEM_CHAVE[k]);
-      if (n) chaves[n]++; else achado.push(p);
+      if (p.item.uso === 'chave') chaves.add(p.item); else achado.push(p);
     }
-    const n = ['A', 'S', 'S+'][andar - 1];
-    for (const e of es) if (e.tranca === n && fundura(e.quarto.porta) === andar && chaves[n] > 0) {
-      chaves[n]--;
+    for (const e of es) if (e.tranca && fundura(e.quarto.porta) === andar && chaves.has(T.chaveDo(e.quarto.numero))) {
       for (const x of rs) if (x.quarto === e.quarto.numero) {
         if (x.tipo === 'cofre') { if (gastas >= brocas) continue; gastas++; }
         achado.push(...x.grade.pilhas);

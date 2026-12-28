@@ -141,7 +141,7 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-135 | Depois de o jogador chegar ao fundo, os inimigos mais fortes e o loot melhor valem só no fundo. Na entrada e no meio, muda apenas o telefone. Detalha a D-72 e a D-130 | Entrevista 25 |
 | D-136 | Fechar o jogo pela segunda vez na mesma expedição conta como morte, com aviso claro ao retomar a primeira pausa. Detalha a D-33 | Entrevista 25 |
 | D-137 | O depósito tem 60, 120, 250 e 500 espaços, conforme o nível | Entrevista 25 |
-| D-138 | Chaves não ocupam espaço na mochila | Entrevista 25 |
+| D-138 | Chaves não ocupam espaço na mochila. Substituída pela D-232 | Entrevista 25 |
 | D-139 | A concepção da primeira versão está encerrada | Entrevista 25 |
 | D-140 | ~~O estilo visual é low poly: formas simples e cores lisas, com o clima criado pela luz e pela sombra~~ **Substituída pela D-163** | Entrevista 26 |
 | D-141 | A luz do hotel muda com a profundidade: quente na entrada, fria no meio e vermelha no fundo. O vermelho não pode atrapalhar as cores das raridades (D-78) | Entrevista 26 |
@@ -209,7 +209,7 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-203 | A figura que compra fica em um guichê na parede, com balcão e uma placa acesa de "VENDA". Os outros guichês ficam fechados. Detalha a D-35 e a D-36 | Avaliação da etapa 4 |
 | D-204 | Um aviso grande na tela diz qual saída está aberta, na chegada e a cada troca, sem depender do mapa. Detalha a D-34 | Avaliação da etapa 4 |
 | D-205 | A Camareira arruma também os quartos já visitados e fechados: bate, entra, faz a cama, fecha os móveis, sai e fecha a porta. Só tira sanidade a porta que o jogador esquece aberta, nunca a que ela abre. No Corredor 100, onde ela não anda, o hotel se arruma sozinho. Detalha a D-161 | Avaliação da etapa 5A |
-| D-206 | Esc fecha a mochila, a loja, o depósito, a venda ou o recipiente que estiver aberto. Só sem nada aberto ele pausa | Avaliação da etapa 5A |
+| D-206 | Esc fecha a mochila, a loja, o depósito, a venda ou o recipiente que estiver aberto. Só sem nada aberto ele pausa. Substituída pela D-233 | Avaliação da etapa 5A |
 | D-207 | Dois minutos depois de o Mensageiro morrer, outro chega no lugar dele | Avaliação da etapa 5A |
 | D-208 | O jogo tem oito tipos de arma, cada um com versões C, B e A. De perto: equilibrada, rápida, pesada e longa. À distância: revólver, espingarda, pregos e besta. O nível dá a força, e o tipo, o jeito de lutar. Resolve a Q-89 | Resposta às opções ilustradas da etapa 5B |
 | D-209 | As telas da bancada, da mesa de coleção, da mesa de abertura e das opções seguem os desenhos da [entrevista 32](entrevistas/32-questoes-restantes.md). Resolve a Q-83 | Entrevista 32 (recomendação do Claude, a pedido do autor) |
@@ -233,3 +233,7 @@ Somente decisões do autor. Sugestões sem aprovação ficam em [questoes-aberta
 | D-227 | No Necrotério, a regra da senha se inverte: o jogador pega uma senha e, na sua vez, tem 15 segundos para abrir a Gaveta 000. O item único do hospital é o prontuário do paciente 000, no Arquivo. Detalha a D-70 e mantém o mistério da D-103 | Entrevista 33 (recomendação do Claude, a pedido do autor) |
 | D-228 | A terceira regra do hospital, depois do fundo, é a hora de dormir: quando o sino toca, o jogador se deita em um leito ou em uma maca. Obedecer rende um item A ou S. Detalha a D-72 | Entrevista 33 (recomendação do Claude, a pedido do autor) |
 | D-229 | O hospital entra no protótipo antes do fim da etapa 6, em cinco etapas, 7A a 7E. A mesa de mapas entra com ele. Altera a D-69, a D-199, a D-217 e a D-218 quanto à ordem | Pedido do autor |
+| D-230 | Todos os inimigos voltam dois minutos depois de mortos, no hotel e no hospital, e não só o Mensageiro. Altera a D-207 | Avaliação das etapas 5D a 7E |
+| D-231 | Aprovadas as etapas 5D, 6A e 7A a 7E do protótipo: o fundo do hotel, as figuras novas e o hospital inteiro | Avaliação das etapas 5D a 7E |
+| D-232 | Cada quarto trancado é fixo, com nível e chave próprios, e a chave só abre o quarto dela. As chaves vão para a mochila e ocupam um espaço, e a cor delas mostra o nível do quarto. Em cada expedição, a chave de um quarto pode sair ou não. Altera a D-75 e a D-118 e substitui a D-138 | Avaliação das etapas 5D a 7E |
+| D-233 | Tab fecha a mochila, a loja, o depósito, a venda, o recipiente e as outras telas abertas, e cada uma mostra essa tecla. Esc só pausa: no navegador ele também solta o mouse, e as duas funções se atrapalhavam. Substitui a D-206 | Avaliação das etapas 5D a 7E |

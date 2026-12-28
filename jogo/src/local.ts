@@ -7,7 +7,6 @@ import type { Ponto } from './regras/geometria';
 import { equipar, executar, guardar, planejar, podeEquipar, tirar, type Jogador, type Mochila, type Pilha, type PilhaNaGrade, type Plano } from './regras/mochila';
 import { novoCorpo, type Corpo } from './regras/movimento';
 import { devolver, visivel, type Recipiente } from './regras/recipientes';
-import type { NivelDaChave } from './regras/tesouros';
 import { vendavel } from './regras/venda';
 import type { Som } from './som';
 import { CameraDoOmbro } from './visual/camera';
@@ -57,7 +56,7 @@ export abstract class Local {
   protected teclasDaEscolha(): boolean {
     const { entrada: e, escolha } = this;
     if (!escolha) return false;
-    if (e.tocou('fechar') || e.tocou('usar')) { this.escolha = undefined; e.digitos(); return true; }
+    if (e.tocou('mochila') || e.tocou('usar')) { this.escolha = undefined; e.digitos(); return true; }
     for (const d of e.digitos()) if (escolha.opcoes[Number(d) - 1]) { this.escolher(Number(d) - 1); break; }
     return true;
   }
@@ -79,8 +78,11 @@ export abstract class Local {
     });
   }
 
-  /** Esc: primeiro desiste da pergunta do limbo, depois fecha o painel. */
-  protected teclaFechar(): void { if (this.entrada.tocou('fechar') && this.painelAberto && !this.painel.desistir()) this.fechar(); }
+  /** Tab abre a mochila e fecha o que estiver aberto (D-233). Com a pergunta do limbo na tela, só desiste dela. */
+  protected teclaMochila(): void {
+    if (!this.entrada.tocou('mochila')) return;
+    if (!this.painelAberto) this.painelAberto = true; else if (!this.painel.desistir()) this.fechar();
+  }
   fechar(): void {
     this.painelAberto = false;
     this.escolha = undefined;
@@ -152,8 +154,6 @@ export abstract class Local {
   guardarEquipado?(classe: Classe): void;
   /** Só no hotel: abre um item fechado da mochila (D-134). */
   abrir?(p: PilhaNaGrade): void;
-  /** Só no hotel: chaves achadas nesta expedição (D-82). */
-  get chaves(): readonly NivelDaChave[] { return []; }
   /** Só no hotel: fecha a venda do que está sobre a mesa. */
   vender(): void {}
   protected mudou(): void { this.versao++; this.som.item(this.corpo.x, this.corpo.z); }

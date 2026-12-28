@@ -6,14 +6,16 @@ import { CATALOGO, arma, peca, type Classe, type Item, type NivelDaPeca } from '
 import { QUARTOS, quartosDo } from './mapa';
 import type { Mochila, PilhaNaGrade } from './mochila';
 import type { EstadoDaExpedicao } from './expedicao';
-import { ITEM_BROCA, ITEM_CHAVE } from './tesouros';
+import { ITEM_BROCA, TODAS_AS_CHAVES } from './tesouros';
 import { ITEM_DINHEIRO } from './venda';
 
 /** O que fica gravado no navegador (D-143). A versão sobe quando o formato mudar. */
 export interface Gravacao { versao: 1; casa: Casa; expedicao?: { retomadas: number; estado: EstadoDaExpedicao } }
 
-const DE_USO = [ITEM_CURATIVO, ...Object.values(MUNICAO), ITEM_CALMANTE, ITEM_DINHEIRO, ITEM_BROCA, ITEM_MAQUETE, ITEM_PRONTUARIO, ...Object.values(ITEM_CHAVE)];
+const DE_USO = [ITEM_CURATIVO, ...Object.values(MUNICAO), ITEM_CALMANTE, ITEM_DINHEIRO, ITEM_BROCA, ITEM_MAQUETE, ITEM_PRONTUARIO, ...TODAS_AS_CHAVES];
 const POR_ID = new Map([...CATALOGO, ...DE_USO].map((i) => [i.id, i]));
+// as chaves de antes da D-232 serviam em qualquer quarto do nível. A expedição delas é encerrada em `deTexto`
+for (const i of TODAS_AS_CHAVES) if (!POR_ID.has(`uso/chave-${i.nivel}`)) POR_ID.set(`uso/chave-${i.nivel}`, i);
 export function itemPorId(id: string): Item {
   const achado = POR_ID.get(id);
   if (achado) return achado;
@@ -42,8 +44,8 @@ export function deTexto(texto: string): Gravacao {
     if (grade && ocultos) v.ocultos = ocultos.map((i) => grade.pilhas[i as number]);
     return v;
   }) as Gravacao;
-  // o lugar cresceu desde esta gravação: o jogador volta à garagem com o que levava
-  if (g?.expedicao && g.expedicao.estado.quartos?.length !== quartosDo(g.expedicao.estado.lugar ?? 'hotel').length) { delete g.expedicao; voltar(g.casa, g.casa.jogador); }
+  // o lugar cresceu, ou as chaves mudaram (D-232), desde esta gravação: o jogador volta à garagem com o que levava
+  if (g?.expedicao && ('chaves' in g.expedicao.estado || g.expedicao.estado.quartos?.length !== quartosDo(g.expedicao.estado.lugar ?? 'hotel').length)) { delete g.expedicao; voltar(g.casa, g.casa.jogador); }
   if (g?.versao !== 1 || !g.casa?.jogador?.mochila || !g.casa.deposito?.grade || typeof g.casa.dinheiro !== 'number') throw new Error('não é uma gravação do Greedlock');
   return g;
 }

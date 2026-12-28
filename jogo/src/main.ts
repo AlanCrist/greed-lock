@@ -228,7 +228,7 @@ function painel(): void {
 }
 /** O teclado do cofre final: pelo teclado do computador ou pelo mouse. */
 const teclado = el('teclado');
-teclado.innerHTML = `<section><h2>Cofre da Gerência</h2><output></output><div>${[...'123456789<0'].map((d) => `<button data-d="${d}">${d === '<' ? '⌫' : d}</button>`).join('')}</div><p></p><small><kbd>Esc</kbd> sair</small></section>`;
+teclado.innerHTML = `<section><h2>Cofre da Gerência</h2><output></output><div>${[...'123456789<0'].map((d) => `<button data-d="${d}">${d === '<' ? '⌫' : d}</button>`).join('')}</div><p></p><small><kbd>Tab</kbd> Fechar</small></section>`;
 teclado.addEventListener('mousedown', (e) => {
   const d = (e.target as HTMLElement).closest('button')?.dataset.d;
   if (d && e.button === 0 && local instanceof Jogo) local.digitar(d);
@@ -255,7 +255,7 @@ function telaDaEscolha(p: Escolha | undefined): void {
   if (p === escolhaAtual) return;
   escolhaAtual = p;
   escolha.hidden = !p;
-  if (p) escolha.innerHTML = `<section><h2>${p.titulo}</h2><p>${p.texto}</p>${p.opcoes.map((o, i) => `<button data-i="${i}" class="${o.atual ? 'atual' : ''}"${o.pode ? '' : ' disabled'}><kbd>${i + 1}</kbd><b>${o.nome}</b><span>${o.nota}</span></button>`).join('')}<small><kbd>Esc</kbd> sair</small></section>`;
+  if (p) escolha.innerHTML = `<section><h2>${p.titulo}</h2><p>${p.texto}</p>${p.opcoes.map((o, i) => `<button data-i="${i}" class="${o.atual ? 'atual' : ''}"${o.pode ? '' : ' disabled'}><kbd>${i + 1}</kbd><b>${o.nome}</b><span>${o.nota}</span></button>`).join('')}<small><kbd>Tab</kbd> Fechar</small></section>`;
 }
 /** A senha chamada, a do jogador e o sino. */
 const senha = el('senha');
@@ -291,7 +291,7 @@ function telaDaGaragem(g: Garagem): void {
   efeitos.classList.remove('escondido');
 }
 function telaDoHotel(jogo: Jogo): void {
-  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.chaves, jogo.codigo);
+  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.codigo);
   telaDoCorpo(jogo);
   telaDaSenha(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);

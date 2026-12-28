@@ -21,15 +21,15 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 5A. Descer no hotel | Escada, Corredor 200 com 10 quartos, Camareira, Hóspede, loot, venda e saída do meio (D-199) | Aprovada (D-205 a D-207) |
 | 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, oito tipos de arma (D-208) | Aprovada (D-221) |
 | 5C. O resto da entrada e do meio | Restaurante e cozinha, lavanderia, salão de baile, mais 4 quartos no Corredor 100, escada de serviço e três saídas no meio (D-117, D-119) | Aprovada (D-221) |
-| 5D. O fundo | Corredor 000 com 6 quartos, Gerência, cofre final com código e bilhete, maquete, quarto de chave S+, duas saídas, elevador de carga (D-70, D-77, D-117, D-122) | Em avaliação |
+| 5D. O fundo | Corredor 000 com 6 quartos, Gerência, cofre final com código e bilhete, maquete, quarto de chave S+, duas saídas, elevador de carga (D-70, D-77, D-117, D-122) | Aprovada (D-231) |
 | 5E. Depois do fundo | Telefone, encomendas e a terceira regra (D-72, D-79, D-90), inimigos mais fortes (D-135) | A fazer |
-| 6A. Figuras e ambientes | Personagens esculpidos, com traço de quadrinho, e móveis redesenhados (D-222) | Em avaliação |
+| 6A. Figuras e ambientes | Personagens esculpidos, com traço de quadrinho, e móveis redesenhados (D-222) | Aprovada (D-231) |
 | 6B. Melhorias | Imagens dos itens, animações que faltam, músicas, móveis de coleta, acessibilidade e inglês (D-191, D-211 a D-216) | A fazer |
-| 7A. Hospital: o lugar | Mesa de mapas, plantas dos três andares, catálogo próprio, térreo (D-218, D-223, D-226) | Em avaliação |
-| 7B. Hospital: a senha | Regra da senha, Maqueiro, luz dos quartos, esconderijos (D-61, D-225) | Em avaliação |
-| 7C. Hospital: as alas | Painel, três alas trancadas, barra de pânico, atalhos (D-54, D-224) | Em avaliação |
-| 7D. Hospital: quem não dorme | Internos e Cirurgião (D-64, D-217) | Em avaliação |
-| 7E. Hospital: o fundo | Último andar, Gaveta 000, prontuário e a hora de dormir (D-227, D-228) | Em avaliação |
+| 7A. Hospital: o lugar | Mesa de mapas, plantas dos três andares, catálogo próprio, térreo (D-218, D-223, D-226) | Aprovada (D-231) |
+| 7B. Hospital: a senha | Regra da senha, Maqueiro, luz dos quartos, esconderijos (D-61, D-225) | Aprovada (D-231) |
+| 7C. Hospital: as alas | Painel, três alas trancadas, barra de pânico, atalhos (D-54, D-224) | Aprovada (D-231) |
+| 7D. Hospital: quem não dorme | Internos e Cirurgião (D-64, D-217) | Aprovada (D-231) |
+| 7E. Hospital: o fundo | Último andar, Gaveta 000, prontuário e a hora de dormir (D-227, D-228) | Aprovada (D-231) |
 
 ## Como o código se divide (D-177)
 

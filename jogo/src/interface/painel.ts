@@ -22,9 +22,11 @@ const BRILHO = 700;
 const DUPLO_CLIQUE = 500;
 interface Arrasto { origem: Origem; x: number; y: number; coluna: number; linha: number; moveu: boolean }
 
+/** Em toda tela aberta, a tecla que a fecha. */
+const FECHAR = '<button class="fechar" data-fechar="1"><kbd>Tab</kbd> Fechar</button>';
 /**
  * Mochila em parte da tela (D-169), em estilo de quadrinho (D-171).
- * O mouse fica solto enquanto ele está aberto, para o Esc fechá-lo (D-206). O cursor é desenhado aqui, no lugar do do sistema.
+ * O mouse fica solto enquanto ele está aberto. Tab o fecha (D-233). O cursor é desenhado aqui, no lugar do do sistema.
  */
 export class Painel {
   private raiz = el('painel');
@@ -69,7 +71,8 @@ export class Painel {
     }
     if (botao !== 0) return;
     if (apertou) {
-      const alvo = document.elementFromPoint(this.x, this.y)?.closest<HTMLElement>('[data-comprar], [data-vender], [data-aba]');
+      const alvo = document.elementFromPoint(this.x, this.y)?.closest<HTMLElement>('[data-comprar], [data-vender], [data-aba], [data-fechar]');
+      if (alvo?.dataset.fechar) { this.jogo.fechar(); return; }
       if (alvo?.dataset.aba) { this.jogo.aba!.atual = alvo.dataset.aba as Aba; return; }
       if (alvo?.dataset.comprar) this.jogo.comprar(alvo.dataset.comprar);
       else if (alvo) this.jogo.vender();
@@ -224,6 +227,7 @@ export class Painel {
 
   private miolo(item: Item, n: number): string {
     if (item.uso === 'dinheiro') return `${icone(item)}<em>${dinheiro(n)}</em>`;
+    if (item.uso === 'chave') return `<b>${item.nivel}</b>${icone(item)}<em>${item.tipo.replace('Chave ', '')}</em>`;
     return `<b>${item.nivel}</b>${item.peca || item.uso ? icone(item) : `<span>${texto(item.curto)}</span>`}${n > 1 ? `<em>×${n}</em>` : ''}`;
   }
 
@@ -261,14 +265,14 @@ export class Painel {
       const mesa = valorTotal(grade);
       const fim = aberto.tipo === 'comprador' ? (mesa ? `<button data-vender="1">Vender por ${dinheiro(mesa)}</button>` : '<p>Ponha aqui o que quer vender: duplo clique, ou arraste</p>')
         : aberto.tipo === 'deposito' ? '<p>Duplo clique ou arraste: guardar e pegar</p>' : !aberto.conferido ? '<p class="busca">Vasculhando…</p>' : grade.pilhas.length ? '<p>Duplo clique ou arraste: pegar</p>' : '<p>Vazio</p>';
-      achados = `<section id="achados"><h2>${NOMES[aberto.tipo]}</h2>${this.desenharGrade('recipiente', lado)}${fim}</section>`;
+      achados = `<section id="achados"><h2>${NOMES[aberto.tipo]}</h2>${this.desenharGrade('recipiente', lado)}${fim}${FECHAR}</section>`;
     }
     if (this.jogo.loja) achados = this.desenharLoja();
     this.raiz.innerHTML = `${achados}<section id="bolsa">
       <div id="equipado"><h2>Equipado</h2>${pecas}</div>
-      <div><header><h2>${equipado.mochila!.tipo}</h2>${this.jogo.chaves.map((n) => `<span class="chave" style="background:${CORES[n]}">${ICONES.chave}${n}</span>`).join('')}<strong>Valor total ${dinheiro(valorTotal(mochila))}</strong></header>
+      <div><header><h2>${equipado.mochila!.tipo}</h2><strong>Valor total ${dinheiro(valorTotal(mochila))}</strong></header>
       ${this.desenharGrade('mochila', casa)}
-      <div id="detalhe">${this.detalhe()}</div></div></section>${this.confirmacao()}`;
+      <div id="detalhe">${this.detalhe()}</div></div>${FECHAR}</section>${this.confirmacao()}`;
   }
 
   /** Oferta sob o cursor. */
@@ -283,7 +287,7 @@ export class Painel {
     const peca = OFERTAS.find((o) => o.id === sobre)?.item.peca;
     const maior = DEPOSITO[casa.nivel + 1];
     if (maior && aba === 'equipamento') cartoes.push(cartao('deposito', ICONES.mochila, 'Depósito maior', maior.preco, '#3f3a37', `${maior.grade[0] * maior.grade[1]} espaços`));
-    return `<section id="achados" class="loja"><h2>Loja <strong>${dinheiro(casa.dinheiro)}</strong></h2><nav>${ABAS.map(([id, nome]) => `<b data-aba="${id}" class="${id === aba ? 'atual' : ''}">${nome}</b>`).join('')}</nav><div class="ofertas ${aba}">${cartoes.join('')}</div><p>${peca?.classe === 'fogo' ? efeito(peca) : 'Clique: comprar'}</p></section>`;
+    return `<section id="achados" class="loja"><h2>Loja <strong>${dinheiro(casa.dinheiro)}</strong></h2><nav>${ABAS.map(([id, nome]) => `<b data-aba="${id}" class="${id === aba ? 'atual' : ''}">${nome}</b>`).join('')}</nav><div class="ofertas ${aba}">${cartoes.join('')}</div><p>${peca?.classe === 'fogo' ? efeito(peca) : 'Clique: comprar'}</p>${FECHAR}</section>`;
   }
 
   private confirmacao(): string {

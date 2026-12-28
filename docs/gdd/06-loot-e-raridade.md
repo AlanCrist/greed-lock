@@ -33,7 +33,7 @@ Por item encontrado, base aprovada para teste (D-85):
 
 ## Quartos com chave e cofres
 
-- Chaves de nível A, S e S+ são achadas entre os itens e abrem quartos com loot melhor (D-75). Só valem na expedição em que foram achadas (D-82) e não têm valor de venda (D-88).
+- Alguns quartos estão sempre trancados. Cada um tem um nível (A, S ou S+) e uma chave própria, achada ou não entre os itens da expedição, que ocupa um espaço da mochila e tem a cor do nível (D-75, D-232). Só valem na expedição em que foram achadas (D-82) e não têm valor de venda (D-88).
 - Cada um desses quartos tem cofre, aberto com uma ferramenta específica comprada em casa (D-76). Cada ferramenta abre um só cofre e ocupa espaço na mochila (D-83).
 - Além do cofre, o quarto tem caixas e itens em outros lugares, com chances de nível alto menores que as do cofre. Os quartos de chave S+ têm mais itens (D-111). Os quartos ficam por profundidade: A no Corredor 100, S no 200 e S+ no 000 (D-118). A tabela está na [avaliação da economia](../avaliacoes/economia.md) (D-113).
 - O cofre final fica na Gerência (D-122) e usa um código, escrito em um bilhete na mesma parte do lugar. O código e o local do bilhete mudam a cada expedição (D-77, D-87).

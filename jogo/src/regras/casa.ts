@@ -113,7 +113,8 @@ export interface Resumo { como: 'saiu' | 'morreu'; lugar: Lugar; unico?: Unico; 
 /** Voltou vivo: o dinheiro sai da mochila para a garagem, e o resto continua nela até o jogador guardar. */
 export function voltar(casa: Casa, j: Jogador): number {
   const n = dinheiroEm(j.mochila);
-  j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO);
+  // as chaves só valem na expedição (D-82)
+  j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO && p.item.uso !== 'chave');
   for (const u of Object.keys(UNICOS) as Unico[]) if (j.mochila.pilhas.some((p) => p.item === UNICOS[u])) { casa[u] = true; j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== UNICOS[u]); }
   casa.dinheiro += n;
   casa.contas.trazido += n;

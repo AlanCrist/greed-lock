@@ -14,7 +14,7 @@
 - Equipamento achado no hotel também pode ser levado nela (D-170).
 - A caixa da mesa de coleção não cabe na mochila (D-42).
 - Cada ferramenta de cofre ocupa espaço (D-83).
-- As chaves não ocupam espaço (D-138).
+- Cada chave ocupa um espaço, na cor do nível do quarto que abre (D-232).
 - O dinheiro ocupa 1 espaço a cada 5.000 (D-37, D-114).
 - Tudo que está na mochila e em uso se perde na morte (D-07, D-16), inclusive o dinheiro (D-40).
 - O que está guardado na casa fica protegido (D-08), em um depósito que cresce: 60, 120, 250 e 500 espaços (D-45, D-137).

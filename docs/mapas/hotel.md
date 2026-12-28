@@ -21,13 +21,13 @@ A estrutura é sempre a mesma (D-22). Mudam a cada visita o loot, quais portas e
 |---|---|---|---|
 | 1. Saguão e recepção | Quase normal: música baixa, luzes acesas, ninguém no balcão | Balcão: sinetas, postais, chaveiros. Carrinhos: malas e bolsas. Paredes: relógios | Mensageiro |
 | 2. Restaurante e cozinha | Mesas postas, comida ainda morna | Aparadores: talheres, taças, xícaras. Adega: vinhos | Mensageiro |
-| 3. Corredor 100 | 8 quartos, até 2 de chave A | Frigobar: bebidas e petiscos. Armário: roupas de cama, roupões. Criado-mudo: rádios, despertadores, joias | Mensageiro, Hóspede |
+| 3. Corredor 100 | 8 quartos; 103 e 107 trancados, de nível A | Frigobar: bebidas e petiscos. Armário: roupas de cama, roupões. Criado-mudo: rádios, despertadores, joias | Mensageiro, Hóspede |
 
 ### Meio (4 a 6 minutos; alcance do nível B)
 
 | Área | O que é | Recipientes e temas | Inimigos |
 |---|---|---|---|
-| 4. Corredor 200 | 10 quartos, até 2 de chave S. O corredor dá a volta em si mesmo, com os mesmos quadros; só os números mudam | Como no Corredor 100, com mais itens B e A | Camareira, Hóspede |
+| 4. Corredor 200 | 10 quartos; 204 e 209 trancados, de nível S. O corredor dá a volta em si mesmo, com os mesmos quadros; só os números mudam | Como no Corredor 100, com mais itens B e A | Camareira, Hóspede |
 | 5. Lavanderia e rouparia | Máquinas ligadas, vapor e barulho | Cestos: lençóis, toalhas. Araras: uniformes, quepes, roupões | Camareira, que sai daqui |
 | 6. Salão de baile | Uma festa que acabou há um minuto | Vitrines: estatuetas, joias. Teto e paredes: lustres, tapeçarias | Hóspede |
 
@@ -35,7 +35,7 @@ A estrutura é sempre a mesma (D-22). Mudam a cada visita o loot, quais portas e
 
 | Área | O que é | Recipientes e temas | Inimigos |
 |---|---|---|---|
-| 7. Corredor 000 | 6 quartos, 1 de chave S+. Números fora de ordem, mas legíveis e sem repetição | Todos os temas, com as chances do fundo | Os três |
+| 7. Corredor 000 | 6 quartos; 005 trancado, de nível S+. Números fora de ordem, mas legíveis e sem repetição | Todos os temas, com as chances do fundo | Os três |
 | 8. Gerência | A sala do gerente, arrumada demais. Cofre final e maquete | Cofre final, com código (D-77) | Nenhum fixo; a atenção do lugar está no auge |
 
 ## Regras de posição

@@ -93,7 +93,7 @@ export class Cenario {
   mostrarAndar(a: Andar): void { for (const n of ANDARES_DO[this.lugar]) this.andares[n].visible = n === a; }
   liberarEscada(livre: boolean): void { this.interdicao.visible = !livre; this.escadaLivre.visible = livre; }
 
-  /** Só existem nos quartos trancados: a placa com o nível da chave, a bagagem e o cofre (D-75, D-76, D-111). */
+  /** Só existem nos quartos trancados: a placa com o número da chave, na cor do nível, a bagagem e o cofre (D-75, D-76, D-111). */
   porTesouros(rs: readonly Recipiente[], es: readonly EstadoDoQuarto[]): void {
     for (const { tranca, quarto: q } of es) {
       if (!tranca) continue;
@@ -102,7 +102,7 @@ export class Cenario {
       const l = PORTA.largura / 2 - 0.015;
       new Construtor().caixa(0.05, 0.34, 0.3, COR.ouro, sai * 0.06, 1.05, l * 2 - 0.17).caixa(0.06, 0.16, 0.13, 0x8b8f94, sai * 0.11, 0.98, l * 2 - 0.17)
         .cilindro(0.05, 0.05, 0.03, 0x8b8f94, sai * 0.11, 1.09, l * 2 - 0.17, { giro: [0, 0, Math.PI / 2] }).montar(g, false);
-      const placa = letreiro(`CHAVE ${tranca}`, 0.62, 0.2, CORES[tranca], '#ffffff');
+      const placa = letreiro(`CHAVE ${placaDe(q.numero)}`, 0.62, 0.2, CORES[tranca], '#ffffff');
       placa.position.set(sai * 0.075, 1.72, l);
       placa.rotation.y = (sai * Math.PI) / 2;
       g.add(placa);

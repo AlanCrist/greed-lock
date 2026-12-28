@@ -5,10 +5,10 @@ import { alcanca } from './combate';
 import { distanciaLivre, type Caixa, type Ponto } from './geometria';
 import { ALA, alaNoTrecho, alasFechadas, type Alas } from './alas';
 import { PORTAS_DAS_ALAS } from './hospital';
-import { PLANTAO, SONO, luzQueChama, sortearPostos, voltaDoPlantao } from './plantao';
+import { PLANTAO, SONO, luzQueChama, rondaDoPlantao, sortearPostos, voltaDoPlantao } from './plantao';
 import { ESCONDERIJOS, QUARTOS, SOLIDOS, andarEm, areaEm, type Andar } from './mapa';
 import { deslocar } from './movimento';
-import { arrumar, portasFechadas, type EstadoDoQuarto } from './quartos';
+import { TRANCADO, arrumar, portasFechadas, type EstadoDoQuarto } from './quartos';
 import type { Sorteio } from './recipientes';
 
 /** Os três do hotel, com os números da entrada: docs/avaliacoes/combate-e-encomendas.md (D-91, D-130). */
@@ -71,7 +71,7 @@ export interface Inimigo extends Ponto {
   ferido: number; ex: number; ez: number;
   buscas: { ponto: Ponto; armario: boolean }[];
   batendo: number; palpite: number;
-  /** Quem vem no lugar do primeiro Mensageiro não traz mala (D-207). */
+  /** Quem vem no lugar de um morto não traz mala (D-207). */
   semMala?: boolean;
   /** Segundos em que ele não cai de novo. */
   firme?: number;
@@ -127,13 +127,16 @@ export const novoHospede = (casa: number): Inimigo => novo('hospede', doQuarto(c
 export const HOSPEDES = 2;
 export const PISTA: Ponto = { x: -3.5, z: -83.3 };
 export const novoDancarino = (): Inimigo => ({ ...novo('hospede', PISTA, 0), posto: { ...PISTA } });
+/** Ninguém mora em um quarto trancado. */
+const soltos = (a: Andar): number[] => QUARTOS.filter((q) => andarEm(q.porta) === a && !TRANCADO[q.numero]).map((q) => q.numero);
 /** O Mensageiro na entrada; no meio, a Camareira, dois Hóspedes em quartos sorteados e um no Salão; no fundo, um de cada. Fora da primeira expedição, há outro Hóspede no fim do Corredor 100. */
 export function novosInimigos(r: Sorteio, inteiro = true): Inimigo[] {
-  const livres = QUARTOS.filter((q) => andarEm(q.porta) === 2).map((q) => q.numero);
+  const livres = soltos(2);
   const casas = Array.from({ length: HOSPEDES }, () => livres.splice(Math.floor(r() * livres.length), 1)[0]!);
-  if (inteiro) casas.push(105 + Math.floor(r() * 4));
+  const um = (l: number[]) => l[Math.floor(r() * l.length)]!;
+  if (inteiro) casas.push(um(soltos(1).filter((n) => n > 104)));
   // o fundo vem por último, para o sorteio dos outros não mudar
-  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino(), mensageiroDoFundo(), camareiraDoFundo(), novoHospede(1 + Math.floor(r() * 6))];
+  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino(), mensageiroDoFundo(), camareiraDoFundo(), novoHospede(um(soltos(3)))];
 }
 export const novoInterno = (p: Ponto & { giro: number }): Inimigo => ({ ...novo('interno', p, p.giro), posto: { ...p }, dorme: true, sono: 0 });
 /** O plantão: na entrada, um Maqueiro; no meio e no fundo, também um Cirurgião. E os internos, em lugares sorteados. */
@@ -409,18 +412,27 @@ function deixarArrumado(i: Inimigo, m: Mundo, ev: EventoDoInimigo[]): void {
   arrumar(q);
   ev.push('arrumou');
 }
-/** Segundos até outro Mensageiro chegar no lugar do que morreu. */
+/** Segundos até outro chegar no lugar de quem morreu (D-207, D-230). */
 export const OUTRO_EM = 120;
-const CHEGADAS: Ponto[] = [FUNDO, { x: -2.8, z: 7 }, { x: 2.8, z: 7 }];
-const CHEGADAS_DO_PLANTAO: Ponto[] = [{ x: 0, z: -216.4 }, { x: -13.4, z: -219.4 }, { x: 13.4, z: -212.8 }, { x: -15.4, z: -196.1 }];
-/** O corpo some e outro Mensageiro, ou outro Maqueiro, chega, mas nunca à vista do jogador. Devolve verdadeiro quando chega. */
-export function trocarMensageiro(i: Inimigo, m: Mundo, dt: number): boolean {
-  const hospital = i.tipo === 'maqueiro';
-  if ((i.tipo !== 'mensageiro' && !hospital) || i.situacao !== 'morto' || (i.tempo += dt) < OUTRO_EM) return false;
+/** Por onde chega quem substitui o morto, do mesmo tipo e no mesmo andar. O Hóspede e o interno voltam ao lugar deles. */
+function chegadas(i: Inimigo, inteiro = false): Ponto[] {
+  if (i.casa !== undefined) return [doQuarto(i.casa)];
+  if (i.posto) return [i.posto];
+  const andar = andarEm(i);
+  if (andar === 4) return [{ x: 0, z: -216.4 }, { x: -13.4, z: -219.4 }, { x: 13.4, z: -212.8 }, { x: -15.4, z: -196.1 }];
+  if (andar > 4) return rondaDoPlantao(i.tipo, andar);
+  if (andar === 3) return NO_ZERO;
+  if (andar === 2) return [...CANTOS, NA_LAVANDERIA[1]!];
+  return [...(inteiro ? [FUNDO_INTEIRO] : []), FUNDO, NO_SAGUAO[1]!, NO_SAGUAO[2]!];
+}
+/** O corpo some e outro chega, mas nunca à vista do jogador. Devolve verdadeiro quando chega. */
+export function trocarMorto(i: Inimigo, m: Mundo, dt: number): boolean {
+  if (i.situacao !== 'morto' || (i.tempo += dt) < OUTRO_EM) return false;
   const escondido = (p: Ponto) => andarEm(m.jogador) !== andarEm(p) || (longe(m.jogador, p) > 6 && !enxerga(p, m));
-  const onde = escondido(i) && (hospital ? CHEGADAS_DO_PLANTAO : m.inteiro ? [FUNDO_INTEIRO, ...CHEGADAS] : CHEGADAS).find(escondido);
+  const onde = escondido(i) && chegadas(i, m.inteiro).find(escondido);
   if (!onde) return false;
-  Object.assign(i, hospital ? novo('maqueiro', onde, 0) : novoMensageiro(), { x: onde.x, z: onde.z, destino: { ...onde }, espera: 3, semMala: true });
+  const giro = i.posto?.giro ?? (i.casa === undefined ? 0 : (QUARTOS.find((q) => q.numero === i.casa)!.lado * Math.PI) / 2);
+  Object.assign(i, novo(i.tipo, onde, giro), { espera: 3, firme: 0, semMala: true }, i.tipo === 'interno' && { dorme: true, sono: 0 });
   return true;
 }
 function muda(i: Inimigo, s: Situacao, tempo = 0): void {

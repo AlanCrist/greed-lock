@@ -12,6 +12,7 @@ const VOLTAS: Record<string, Ponto[]> = {
   'maqueiro/6': em(-400, [[0, -12.8], [0, 1.6], [0, -12.8], [-14, -12.8], [-14, -1.6], [-14, -12.8], [11.5, -12.8], [11.5, -8], [11.5, -12.8]]),
   'cirurgiao/6': em(-400, [[0, -16.6], [0, -12.8], [-11, -12.8], [-13, -17.4], [-13, -22], [-4, -20], [-2.4, -16.6], [4, -22.6], [11, -20], [11, -12.8]]),
 };
+export const rondaDoPlantao = (tipo: string, andar: Andar): Ponto[] => VOLTAS[`${tipo}/${andar}`]!;
 const noQuarto = (numero: number): Ponto => { const q = QUARTOS.find((o) => o.numero === numero)!; return { x: q.porta.x + q.lado * 1.4, z: q.porta.z }; };
 /** Quartos que a ronda confere por volta. O Cirurgião não os confere: só vai aonde há luz acesa (D-217). */
 const CONFERE: Partial<Record<string, [quantos: number, de: number, ate: number]>> = { 'maqueiro/4': [2, 301, 308], 'maqueiro/5': [1, 401, 412], 'maqueiro/6': [2, 501, 506] };

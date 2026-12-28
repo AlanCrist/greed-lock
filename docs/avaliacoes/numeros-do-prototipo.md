@@ -29,10 +29,10 @@ São as escolhas feitas durante a construção que o GDD não definia. Todas já
 - **S-122** Hóspede: 140 de saúde e 32 de dano. São dois por expedição, em quartos sorteados do Corredor 200, e um par de sapatos do lado de fora marca a porta. Calmo, só vê o que está às costas do corpo, porque a cabeça é virada para trás (D-159). Sai quando ouve barulho, e depois volta e fecha a porta.
 - **S-123** A saída do Corredor 200 é a escada de incêndio, do lado oposto ao da escada principal. Fica sempre aberta até existirem as outras duas do meio (D-119).
 - **S-124** A luz do meio é esverdeada e fria. A atenção do lugar sobe 60% mais rápido lá embaixo.
-- **S-125** O Mensageiro que chega no lugar do morto (D-207) não traz mala, para não valer a pena esperar por ele e matá-lo de novo (D-107). A sineta e um aviso na tela anunciam a chegada, e ele nunca aparece à vista do jogador. A Camareira e o Hóspede não voltam.
+- **S-125** O Mensageiro que chega no lugar do morto (D-207) não traz mala, para não valer a pena esperar por ele e matá-lo de novo (D-107). A sineta e um aviso na tela anunciam a chegada, e ele nunca aparece à vista do jogador. Os outros inimigos também voltam (D-230, S-169).
 - **S-126** A Camareira entra no quarto já visitado e fechado quando passa a até 3 metros da porta, e não entra onde há um Hóspede vivo (D-205).
-- **S-127** Por expedição, há um quarto trancado de chave A no Corredor 100 e dois de chave S no Corredor 200. Nunca saem mais chaves que quartos, nem chave de um quarto a que ainda não se chega: por isso a S+ não existe até o fundo ser feito. A chave serve em qualquer quarto do nível dela.
-- **S-128** Ao aparecer em um móvel, a chave vai direto para o bolso, e a tela mostra as que o jogador tem. A porta trancada tem uma placa com o nível, que também aparece no mapa. O Mensageiro confere a maçaneta do quarto trancado e segue.
+- **S-127** Por expedição, há um quarto trancado de chave A no Corredor 100 e dois de chave S no Corredor 200. Nunca saem mais chaves que quartos, nem chave de um quarto a que ainda não se chega: por isso a S+ não existe até o fundo ser feito. Os quartos e as chaves mudaram na S-170.
+- **S-128** A chave se pega como qualquer item (S-170). A porta trancada tem uma placa com o número da chave, na cor do nível, que também aparece no mapa. O Mensageiro confere a maçaneta do quarto trancado e segue.
 - **S-129** A ferramenta de cofre é a "Broca de cofre", a 1.500 na loja. Furar leva 4 segundos segurando E e faz barulho o tempo todo. O cofre não dá itens fechados nem maiores que 2 × 2.
 - **S-130** O quarto trancado tem a mais duas pilhas de bagagem e o cofre. Não tem equipamento nem calmante.
 - **S-131** Item fechado se abre com duplo clique, só no hotel e com a mochila aberta: 12 segundos com o canivete e 6 com a melhor ferramenta. Fechar a mochila ou levar um golpe interrompe. O que há dentro é dinheiro. Itens S e S+ não se abrem até existir a mesa de abertura (D-128).
@@ -58,7 +58,7 @@ São as escolhas feitas durante a construção que o GDD não definia. Todas já
 - **S-148** Ambiente do fundo: paredes vinho e luz vermelha (D-141), quadros e avisos de cabeça para baixo, poltronas e uma mesa posta presas ao teto.
 - **S-149** Bilhete com o código (D-87): em um de 6 lugares, 3 no corredor e 3 na Gerência. Depois de lido, o código fica na tela até o cofre se abrir. São quatro números, digitados no teclado ou com o mouse, e o tempo continua a correr. Errar faz barulho até 9 metros e soma 3 à atenção do lugar, além de um pico de 8. Não há limite de tentativas.
 - **S-150** Na Gerência, o lugar age como no auge o tempo todo, mas a atenção não sobe por isso: quem sai volta ao estado em que estava. A luz sobre a maquete e a do abajur nunca falham.
-- **S-151** Inimigos do fundo: um Mensageiro, uma Camareira e um Hóspede, com 3,5 vezes a saúde e 2,4 vezes o dano da entrada (D-130). Nenhum volta depois de morto. Os números maiores que a D-130 dá à Gerência ainda não valem.
+- **S-151** Inimigos do fundo: um Mensageiro, uma Camareira e um Hóspede, com 3,5 vezes a saúde e 2,4 vezes o dano da entrada (D-130). Todos voltam depois de mortos (D-230). Os números maiores que a D-130 dá à Gerência ainda não valem.
 - **S-152** Loot do fundo: 12 sorteios (C 20%, B 27%, A 25%, S 18%, S+ 10%), mais 10 só de nível C e 1 calmante. A atenção sobe 50% mais rápido que no meio. Há 1 quarto de chave S+, que rende em média 132.000 com o cofre, e 0,4% de chance por sorteio de sair a chave: uma a cada 4 ou 5 expedições.
 - **S-153** Saídas do fundo: a porta do elevador, no fim do corredor, e a passagem atrás de uma estante da Gerência, que corre para o lado quando é a vez dela.
 - **S-154** A maquete ocupa 3×3 espaços e não vale dinheiro. Ao sair do hotel com ela, aparece exposta na garagem. Destruída ou perdida na morte, volta ao pedestal. O rosto da figura que compra aparece a partir da expedição seguinte à primeira chegada ao fundo (D-165).
@@ -84,7 +84,7 @@ O [estudo da economia](economia.md) previa 45.800 para o percurso até o fundo. 
 - **S-157** Senha (D-61): a primeira vem entre 25 e 45 segundos, e as outras, a cada 45 a 85. Um aviso dura 2,2 segundos, e a espera parado, 4. Mexer a câmera é permitido; andar, atacar e esquivar, não. Os inimigos também param, menos o Cirurgião. Quebrar soma 18 à atenção e tira 20 de sanidade.
 - **S-158** Painel das alas (D-224): a ala leva 3 segundos para se abrir. A barra de pânico segura a porta por 4 segundos e se ouve a 10 metros. Uma ala, sorteada, já começa aberta.
 - **S-159** Ala A: elevador de macas para o Raio-X e a passarela. Ala B: monta-carga para o último andar e a escada externa. Ala C: escada principal para o último andar e a saída dos funcionários.
-- **S-160** Inimigos: no térreo, um Maqueiro e 3 internos; no meio, um Cirurgião, um Maqueiro e 7 internos; no fundo, um Cirurgião, um Maqueiro e 6 internos. Só o Maqueiro do térreo é substituído depois de morto. A saúde é 2, 3 e 4,5 vezes a base, e o dano, 1,6, 2,1 e 2,7.
+- **S-160** Inimigos: no térreo, um Maqueiro e 3 internos; no meio, um Cirurgião, um Maqueiro e 7 internos; no fundo, um Cirurgião, um Maqueiro e 6 internos. Todos voltam depois de mortos (D-230). A saúde é 2, 3 e 4,5 vezes a base, e o dano, 1,6, 2,1 e 2,7.
 - **S-161** Sono dos internos: passos e golpes deixam o sono mais leve, e o silêncio o aprofunda. Com quase metade do sono perdida, ele murmura, e isso é o aviso. Acordado, grita e pode acordar os vizinhos. Se perder o jogador, volta para o lugar e dorme. Acordar um deles soma 20 à atenção e tira 25 de sanidade.
 - **S-162** Loot: 30, 32 e 16 sorteios, com mais 40, 28 e 12 só de nível C. Chances de A, S e S+: 13%, 0 e 0 no térreo; 21%, 11% e 4% no meio; 27%, 21% e 12% no fundo.
 - **S-163** Quartos com chave, como no hotel: 2 de chave A no térreo, 2 de S nas alas e 1 de S+ no último andar.
@@ -105,3 +105,11 @@ Medida com `npm run economia`, como a do hotel:
 | Até o fundo, equipamento A | 88.300 | 67.200 |
 
 O hospital rende cerca de um terço a mais que o hotel, com inimigos de 1,1 a 2 vezes mais fortes no mesmo ponto. Com essa renda, a taxa de 100.000 (D-218) se paga na diferença em cerca de cinco idas ao fundo. O risco de morrer no hospital não foi simulado: só jogando se mede.
+
+## A volta dos inimigos
+
+- **S-169** Dois minutos depois de morrer, qualquer inimigo dá lugar a outro do mesmo tipo, no mesmo andar e com a mesma força (D-230). O Hóspede volta ao quarto dele, o que dança volta ao Salão, e o interno volta ao lugar dele, dormindo. Os outros chegam por um ponto da ronda. O tempo corre também com o jogador em outro andar. Ninguém aparece à vista do jogador nem a menos de 6 metros, e o corpo só some longe dos olhos dele. Quem volta não traz loot, como na S-125.
+
+## As chaves de cada quarto
+
+- **S-170** Quartos sempre trancados (D-232): no hotel, 103 e 107 (A), 204 e 209 (S) e 005 (S+); no hospital, 304 e 307 (A), 404 e 410 (S) e 504 (S+). Na primeira expedição, só o 103. Ninguém mora neles. As chances de sair uma chave de cada nível não mudaram (S-143, S-152), e uma chave não sai duas vezes. A chave ocupa 1 espaço, some ao destrancar a porta e, se sobrar, fica para trás ao sair do lugar (D-82). Uma expedição pausada antes desta mudança é encerrada: o jogador volta à garagem com o que levava.

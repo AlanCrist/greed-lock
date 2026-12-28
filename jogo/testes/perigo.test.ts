@@ -3,7 +3,7 @@ import { CALMANTE, LIMITES, acalmar, atualizarAtencao, conferirRegras, estadoDoM
 import { caminho } from '../src/regras/caminho';
 import { ESQUIVA, GOLPE, MUNICAO, alcanca, atirar, atualizarLuta, curar, danoDoGolpe, darKit, esquivar, golpear, novaLuta, quantos, recarregar, reserva, sofrer, tomarCalmante, ITEM_CALMANTE } from '../src/regras/combate';
 import { encosta } from '../src/regras/geometria';
-import { PISTA, OUTRO_EM, trocarMensageiro, MENSAGEIRO, atualizarInimigo, enxerga, ferir, novaCamareira, novaVolta, novoHospede, novoMensageiro, novosInimigos, perderDeVista, giroDoCorpo, TIPOS, type EventoDoInimigo, type Inimigo, type Mundo } from '../src/regras/inimigo';
+import { PISTA, OUTRO_EM, trocarMorto, MENSAGEIRO, atualizarInimigo, enxerga, ferir, novaCamareira, novaVolta, novoHospede, novoMensageiro, novoPlantao, novosInimigos, perderDeVista, giroDoCorpo, TIPOS, type EventoDoInimigo, type Inimigo, type Mundo } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
 import { CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, ESCADAS, ESCONDERIJOS, QUARTOS, SOLIDOS, andarEm, areaEm, escadaPerto } from '../src/regras/mapa';
 import { guardar, novaMochila, novoJogador } from '../src/regras/mochila';
@@ -337,12 +337,32 @@ describe('Corredor 200', () => {
     const morto = () => { const i = novoMensageiro(); ferir(i, 999, { x: 0, z: -8 }); return i; };
     const longe = mundo(0, -57), i = morto();
     let s = 0;
-    while (!trocarMensageiro(i, longe, 0.5) && s < 400) s += 0.5;
+    while (!trocarMorto(i, longe, 0.5) && s < 400) s += 0.5;
     expect(s + 0.5).toBe(OUTRO_EM);
     expect(i).toMatchObject({ situacao: 'ronda', saude: MENSAGEIRO.saude, semMala: true });
     // quem fica olhando o corpo não o vê sumir
     const perto = mundo(0, -8), j = morto();
-    for (let k = 0; k < 400; k++) expect(trocarMensageiro(j, perto, 0.5)).toBe(false);
+    for (let k = 0; k < 400; k++) expect(trocarMorto(j, perto, 0.5)).toBe(false);
+  });
+  it('todos os do hotel e do hospital voltam em 2 minutos, no andar deles e com a mesma força (D-230)', () => {
+    for (const novos of [novosInimigos, novoPlantao]) for (const i of novos(sorteio(3))) {
+      const andar = andarEm(i), { saude, dano, tipo, casa, posto } = i, dormia = !!i.dorme, nome = `${tipo}/${andar}`;
+      // morreu longe do lugar dele, e o jogador está em outro andar
+      ferir(i, 1e6, { x: i.x + 1, z: i.z });
+      const m = { ...(andar === 1 ? mundo(0, -57) : mundo(0, 1.5)), inteiro: true };
+      expect(trocarMorto(i, m, OUTRO_EM - 1), nome).toBe(false);
+      expect(trocarMorto(i, m, 1), nome).toBe(true);
+      expect(i, nome).toMatchObject({ tipo, saude, dano, situacao: 'ronda', semMala: true });
+      expect([andarEm(i), i.casa, !!i.dorme], nome).toEqual([andar, casa, dormia]);
+      if (posto) expect([i.x, i.z], nome).toEqual([posto.x, posto.z]);
+      expect(SOLIDOS[andar].some((s) => encosta(i, 0.3, s)), nome).toBe(false);
+    }
+  });
+  it('o Hóspede não volta com o jogador dentro do quarto, nem à vista dele', () => {
+    const i = novoHospede(205), q = QUARTOS.find((o) => o.numero === 205)!;
+    ferir(i, 1e6, { x: 0, z: -68 });
+    expect(trocarMorto(i, mundo(q.porta.x + q.lado * 1.2, q.porta.z), 200)).toBe(false);
+    expect(trocarMorto(i, mundo(0, -57), 1)).toBe(true);
   });
   it('dá para fugir andando da Camareira, mas ela derruba quem fica', () => {
     expect(TIPOS.camareira.persegue).toBeLessThan(VELOCIDADE.andando);

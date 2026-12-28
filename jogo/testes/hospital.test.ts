@@ -68,7 +68,7 @@ describe('o mapa', () => {
     let itens = 0;
     for (let n = 0; n < 30; n++) {
       const r = sorteio(n), es = novosQuartos('hospital'), rs = novosRecipientes('hospital');
-      trancarQuartos(es, r, []);
+      trancarQuartos(es);
       expect(es.filter((e) => e.tranca).map((e) => `${e.tranca} ${Math.floor(e.quarto.numero / 100)}`).sort()).toEqual(['A 3', 'A 3', 'S 4', 'S 4', 'S+ 5']);
       deixarCalmantes(rs, r, 'hospital');
       esconderChaves(rs, r, ANDARES_DO.hospital);

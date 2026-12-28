@@ -43,6 +43,8 @@ No hospital (D-217):
 - **Cirurgião** (forte e lento): anda pelas alas, vai a todo quarto de luz acesa e a apaga (D-225).
 - **Internos** (atraídos por barulho): dormem de pé, em camisas de força. O barulho os acorda aos poucos, e um murmúrio avisa antes. Acordar um deles quebra uma regra (D-64).
 
+Dois minutos depois de morrer, qualquer um deles dá lugar a outro do mesmo tipo, que chega fora da vista do jogador e sem loot (D-207, D-230).
+
 ## Movimento e combate
 
 - **Agachar:** anda devagar, com menos barulho, e usa móveis como cobertura (D-145).

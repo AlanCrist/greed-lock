@@ -21,7 +21,7 @@ A marca do espaço são as **alas trancadas** (D-54). No meio, o painel do Posto
 | Recepção | Cadeiras vazias, painel de senhas aceso, ninguém no balcão | Maqueiro |
 | Triagem | Três macas separadas por cortinas | Maqueiro |
 | Farmácia | Prateleiras de remédios, boa para se esconder entre elas | Maqueiro |
-| Corredor 300 | 8 quartos em três corredores, 2 de chave A | Maqueiro |
+| Corredor 300 | 8 quartos em três corredores, 304 e 307 trancados, de nível A | Maqueiro |
 | Raio-X | Chapas acesas na parede. Elevador de macas para o Refeitório | Maqueiro |
 | Capela | Bancos e um vitral. Os primeiros internos dormem aqui | Internos |
 
@@ -38,7 +38,7 @@ A marca do espaço são as **alas trancadas** (D-54). No meio, o painel do Posto
 
 | Área | O que é | Inimigos |
 |---|---|---|
-| Corredor 500 | 6 quartos com números fora de ordem, 1 de chave S+ | Maqueiro, internos |
+| Corredor 500 | 6 quartos com números fora de ordem, 504 trancado, de nível S+ | Maqueiro, internos |
 | Vestiário | Armários da equipe | Maqueiro, internos |
 | Centro cirúrgico | A mesa no centro, sob a luz | Cirurgião, internos |
 | Necrotério | O aparelho de senhas e a Gaveta 000. O lugar está sempre no auge | Cirurgião |

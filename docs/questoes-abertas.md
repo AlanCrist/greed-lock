@@ -1,6 +1,6 @@
 # Questões em aberto
 
-As regras, o visual, o som, os controles e a interface da primeira versão estão definidos (D-139 a D-229). Nenhuma questão impede a construção.
+As regras, o visual, o som, os controles e a interface da primeira versão estão definidos (D-139 a D-233). Nenhuma questão impede a construção.
 
 A [entrevista 32](entrevistas/32-questoes-restantes.md) fechou as questões não críticas com as recomendações do Claude, a pedido do autor. Qualquer uma pode ser revista. A [entrevista 33](entrevistas/33-visual-e-hospital.md) fez o mesmo com o visual das figuras e o mapa do hospital.
 
@@ -13,7 +13,7 @@ A [entrevista 32](entrevistas/32-questoes-restantes.md) fechou as questões não
 
 - **Dificuldade:** chances de morrer e dano são estimativas (D-130). A economia supõe 12% de mortes no alcance do equipamento e 35% um nível acima.
 - **Sinais da atenção do lugar:** dá para percebê-los sem indicador na tela (D-20)?
-- **Etapas 5D, 6A e 7A a 7E** do protótipo, em avaliação: o fundo do hotel, as figuras novas e o hospital inteiro.
+- **Volta dos inimigos:** com todos voltando em dois minutos (D-230), limpar um andar ainda compensa?
 - **Regras do hospital:** a chamada de senha a cada 45 a 85 segundos é tensa ou irritante? Dá para perceber que o Cirurgião segue a luz?
 
 ## Definido, ainda por fazer
