@@ -128,7 +128,7 @@ describe('combate', () => {
       deixarCalmantes(rs, r);
       espalharLoot(rs, r);
       const com = rs.filter((x) => x.grade.pilhas.some((p) => p.item.uso === 'calmante'));
-      expect(com.map((x) => x.tipo)).toEqual(Array(CALMANTES[1] + CALMANTES[2]).fill('criadoMudo'));
+      expect(com.map((x) => x.tipo)).toEqual(Array(CALMANTES[1] + CALMANTES[2] + CALMANTES[3]).fill('criadoMudo'));
       expect(com.filter((x) => andarEm({ z: x.caixa.z0 }) === 1).length).toBe(CALMANTES[1]);
     }
     expect(CALMANTES[1] * CALMANTE).toBeGreaterThan(50);
@@ -198,7 +198,7 @@ describe('Mensageiro', () => {
     }
   });
   it('os armários de serviço têm lugar na frente, na mesma área', () => {
-    expect(new Set(ESCONDERIJOS.map((e) => e.area)).size).toBe(12 + 15);
+    expect(new Set(ESCONDERIJOS.map((e) => e.area)).size).toBe(12 + 15 + 10);
     for (const e of ESCONDERIJOS) {
       expect(areaEm(e.ponto)?.id).toBe(e.area);
       expect([...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((s) => encosta(e.ponto, 0.28, s))).toBe(false);
@@ -306,7 +306,7 @@ describe('Corredor 200', () => {
     }
   });
   it('e entra no que estiver aberto, e o fecha ao sair', () => {
-    for (const q of QUARTOS.slice(8)) {
+    for (const q of QUARTOS.slice(8, 18)) {
       const i = novaCamareira(), m = mundo(0, -57, { vivo: false });
       Object.assign(quarto(m, q.numero), { aberta: true, dono: 'jogador' });
       const areas = new Set<string>();
@@ -317,7 +317,7 @@ describe('Corredor 200', () => {
     }
   });
   it('arruma o quarto já visitado e fechado: bate, entra, faz a cama e fecha a porta', () => {
-    for (const q of QUARTOS.slice(8)) {
+    for (const q of QUARTOS.slice(8, 18)) {
       const i = novaCamareira(), m = mundo(0, -57, { vivo: false }), e = quarto(m, q.numero);
       Object.assign(e, { visitas: 1, revirado: true });
       const ev = roda(i, m, 75);
@@ -353,7 +353,7 @@ describe('Corredor 200', () => {
     expect(j.saude).toBe(20);
   });
   it('o Hóspede fica no quarto até ouvir barulho; vai ver, volta e fecha a porta', () => {
-    for (const q of QUARTOS.slice(8)) {
+    for (const q of QUARTOS.slice(8, 18)) {
       const i = novoHospede(q.numero), m = mundo(0, -57, { vivo: false });
       roda(i, m, 20);
       expect([areaEm(i)?.id, i.situacao, quarto(m, q.numero).aberta]).toEqual([q.id, 'ronda', false]);
@@ -390,10 +390,11 @@ describe('Corredor 200', () => {
     perderDeVista(i);
     expect([i.situacao, i.suspeita]).toEqual(['ronda', 0]);
     const todos = novosInimigos(sorteio(3));
-    expect(todos.map((o) => o.tipo)).toEqual(['mensageiro', 'camareira', 'hospede', 'hospede', 'hospede', 'hospede']);
+    expect(todos.map((o) => o.tipo)).toEqual(['mensageiro', 'camareira', 'hospede', 'hospede', 'hospede', 'hospede', 'mensageiro', 'camareira', 'hospede']);
     expect(todos[4]!.casa).toBeGreaterThan(104); expect(todos[4]!.casa).toBeLessThan(109);
     expect(todos[5]).toMatchObject({ posto: PISTA });
-    expect(novosInimigos(sorteio(3), false)).toHaveLength(5);
+    expect(novosInimigos(sorteio(3), false)).toHaveLength(8);
+    expect(todos[8]!.casa).toBeLessThan(7);
     expect(todos[2]!.casa).not.toBe(todos[3]!.casa);
   });
 });

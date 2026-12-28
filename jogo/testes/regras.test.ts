@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { caixa, distanciaLivre, encosta } from '../src/regras/geometria';
-import { AREAS, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, ESCADAS, INICIO, PORTA, QUARTOS, SOLIDOS, areaEm, doAndar } from '../src/regras/mapa';
+import { ANDARES, AREAS, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, ESCADAS, INICIO, PORTA, QUARTOS, SOLIDOS, andarEm, areaEm, doAndar, type Andar } from '../src/regras/mapa';
 import { FOLEGO, VELOCIDADE, barulho, mover, novoCorpo, rapidez, type Comando } from '../src/regras/movimento';
 import { comLuz, atualizarQuartos, novosQuartos, portaPerto, portasFechadas, usarPorta } from '../src/regras/quartos';
 
@@ -52,22 +52,22 @@ describe('movimento', () => {
 });
 
 describe('mapa', () => {
-  it('tem 8 quartos na entrada e 10 no Corredor 200, numerados, e as áreas comuns do mapa', () => {
-    expect(QUARTOS.map((q) => q.numero).sort()).toEqual([...Array.from({ length: 8 }, (_, i) => 101 + i), ...Array.from({ length: 10 }, (_, i) => 201 + i)]);
-    expect(AREAS).toHaveLength(6 + 5 + 2 + 18);
+  it('tem 8 quartos na entrada, 10 no Corredor 200 e 6 no fundo, numerados, e as áreas comuns do mapa', () => {
+    expect(QUARTOS.map((q) => q.numero).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, ...Array.from({ length: 8 }, (_, i) => 101 + i), ...Array.from({ length: 10 }, (_, i) => 201 + i)]);
+    expect(AREAS).toHaveLength(6 + 5 + 2 + 5 + 24);
     expect(areaEm(INICIO)?.id).toBe('saguao');
   });
   it('dá para chegar a todos os quartos com as portas abertas, e a nenhum com elas fechadas', () => {
-    const alcanca = (andar: 1 | 2, portas: typeof fixos) => {
+    const alcanca = (andar: Andar, portas: typeof fixos) => {
       const solidos = [...SOLIDOS[andar], ...portas];
-      const INICIO = andar === 1 ? { x: 0, z: 6 } : ESCADAS[0]!.chega;
+      const INICIO = andar === 1 ? { x: 0, z: 6 } : ESCADAS.find((e) => andarEm(e.chega) === andar)!.chega;
       const L = 0.2, vistos = new Set<string>(), areas = new Set<string>();
       const fila = [[Math.round(INICIO.x / L), Math.round(INICIO.z / L)]];
       while (fila.length) {
         const [i, j] = fila.pop()! as [number, number];
         const k = `${i},${j}`;
         const p = { x: i * L, z: j * L };
-        if (vistos.has(k) || Math.abs(p.x) > 25 || p.z > 18 || p.z < -95) continue;
+        if (vistos.has(k) || Math.abs(p.x) > 25 || p.z > 18 || p.z < -155) continue;
         if (solidos.some((s) => s.y0 < 1.8 && p.x > s.x0 - 0.28 && p.x < s.x1 + 0.28 && p.z > s.z0 - 0.28 && p.z < s.z1 + 0.28)) continue;
         vistos.add(k);
         areas.add(areaEm(p)?.id ?? 'fora');
@@ -75,7 +75,7 @@ describe('mapa', () => {
       }
       return areas;
     };
-    for (const andar of [1, 2] as const) {
+    for (const andar of ANDARES) {
       const daqui = doAndar(AREAS, andar);
       expect([...alcanca(andar, [])].sort()).toEqual(daqui.map((a) => a.id).sort());
       expect([...alcanca(andar, portasFechadas(novosQuartos()))].sort()).toEqual(daqui.filter((a) => a.tipo !== 'quarto').map((a) => a.id).sort());

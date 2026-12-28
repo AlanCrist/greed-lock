@@ -2,17 +2,17 @@ import { caixa, distanciaDaCaixa, type Caixa, type Ponto } from './geometria';
 import { CATALOGO, NIVEIS, ORDEM_DAS_CLASSES, arma, estiloDeFogo, peca, type Item, type Nivel } from './itens';
 import { DE_FOGO, ESTILOS_DE_FOGO, ESTILOS_DE_PERTO } from './armas';
 import { ITEM_CALMANTE, MUNICAO } from './combate';
-import { MOVEIS, andarEm, areaEm, type Andar, type Movel } from './mapa';
+import { ANDARES, MOVEIS, andarEm, areaEm, type Andar, type Movel } from './mapa';
 import { guardar, novaMochila, organizar, type Mochila, type Pilha, type PilhaNaGrade } from './mochila';
 
 export type TipoDeRecipiente = 'frigobar' | 'guardaRoupa' | 'criadoMudo' | 'balcao' | 'carrinho' | 'malas' | 'chao' | 'comprador' | 'deposito' | 'cofre' | 'bagagem'
-  | 'aparador' | 'adega' | 'geladeira' | 'vitrine' | 'cesto' | 'arara';
+  | 'aparador' | 'adega' | 'geladeira' | 'vitrine' | 'cesto' | 'arara' | 'escrivaninha' | 'cofreFinal' | 'pedestal';
 export const NOMES: Record<TipoDeRecipiente, string> = {
   frigobar: 'Frigobar', guardaRoupa: 'Guarda-roupa', criadoMudo: 'Criado-mudo', balcao: 'Balcão', carrinho: 'Carrinho de malas', malas: 'Mala do Mensageiro', chao: 'No chão', comprador: 'A figura', deposito: 'Depósito', cofre: 'Cofre', bagagem: 'Bagagem',
-  aparador: 'Aparador', adega: 'Adega', geladeira: 'Geladeira', vitrine: 'Vitrine', cesto: 'Cesto de roupa', arara: 'Arara',
+  aparador: 'Aparador', adega: 'Adega', geladeira: 'Geladeira', vitrine: 'Vitrine', cesto: 'Cesto de roupa', arara: 'Arara', escrivaninha: 'Escrivaninha', cofreFinal: 'Cofre da Gerência', pedestal: 'Pedestal',
 };
 /** Cada recipiente dá itens do seu tema (D-115). Vale o tema inteiro do catálogo ou um tipo. */
-export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'deposito' | 'cofre'>, string[]> = {
+export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'deposito' | 'cofre' | 'cofreFinal' | 'pedestal'>, string[]> = {
   frigobar: ['Frigobar'],
   guardaRoupa: ['Cama e banho', 'Chinelos', 'Bolsa', 'Frasqueira'],
   criadoMudo: ['Higiene e uso pessoal', 'Rádio', 'Despertador', 'Telefone', 'Abajur', 'Cinzeiro', 'Carta'],
@@ -25,16 +25,17 @@ export const TEMAS: Record<Exclude<TipoDeRecipiente, 'chao' | 'comprador' | 'dep
   vitrine: ['Estatueta', 'Joia esquecida', 'Relógio de bolso', 'Relógio de parede', 'Tapeçaria', 'Castiçal', 'Taça', 'Lustre'],
   cesto: ['Lençol', 'Toalha', 'Fronha', 'Travesseiro', 'Colcha'],
   arara: ['Uniforme', 'Quepe', 'Roupão', 'Chinelos'],
+  escrivaninha: ['Recepção e equipe', 'Carta', 'Telefone', 'Relógio de bolso', 'Estatueta', 'Cinzeiro', 'Joia esquecida'],
   carrinho: ['Mala', 'Frasqueira', 'Bolsa', 'Embrulho de presente', 'Baú de viagem', 'Quadro'],
 };
 /** Chances por item em cada andar: S e S+ só saem do meio em diante (D-85, D-200). E de equipamento (D-173). */
-export const CHANCES: Record<Andar, Record<Nivel, number>> = { 1: { C: 65, B: 30, A: 5, S: 0, 'S+': 0 }, 2: { C: 40, B: 30, A: 18, S: 9, 'S+': 3 } };
+export const CHANCES: Record<Andar, Record<Nivel, number>> = { 1: { C: 65, B: 30, A: 5, S: 0, 'S+': 0 }, 2: { C: 40, B: 30, A: 18, S: 9, 'S+': 3 }, 3: { C: 20, B: 27, A: 25, S: 18, 'S+': 10 } };
 export const CHANCE_DE_PECA = 0.06;
-const NIVEL_DA_PECA: Record<Andar, { C: number; B: number; A: number }> = { 1: { C: 75, B: 22, A: 3 }, 2: { C: 45, B: 45, A: 10 } };
+const NIVEL_DA_PECA: Record<Andar, { C: number; B: number; A: number }> = { 1: { C: 75, B: 22, A: 3 }, 2: { C: 45, B: 45, A: 10 }, 3: { C: 15, B: 50, A: 35 } };
 /** Sorteios por andar, com o hotel aberto. */
-export const ITENS: Record<Andar, number> = { 1: 28, 2: 26 };
+export const ITENS: Record<Andar, number> = { 1: 28, 2: 26, 3: 12 };
 /** Itens C a mais, para empilhar e encher a mochila sem mexer nas chances dos raros (D-182). */
-export const COMUNS_A_MAIS: Record<Andar, number> = { 1: 48, 2: 26 };
+export const COMUNS_A_MAIS: Record<Andar, number> = { 1: 48, 2: 26, 3: 10 };
 /** Na primeira expedição, só com o Saguão e 4 quartos (D-121). */
 export const NO_COMECO = { itens: 18, comuns: 24 };
 const LUGARES = 6;
@@ -47,7 +48,7 @@ const CHANCE_DE_VIR_JUNTO = 0.6;
 /** Tamanho fixo da grade de cada lugar (D-180). A do chão cresce se precisar. */
 export const GRADES: Record<TipoDeRecipiente, [number, number]> = {
   frigobar: [4, 3], guardaRoupa: [6, 4], criadoMudo: [4, 3], balcao: [5, 4], carrinho: [6, 5], malas: [5, 5], chao: [6, 4], comprador: [6, 6], deposito: [10, 6], cofre: [3, 3], bagagem: [5, 5],
-  aparador: [5, 4], adega: [5, 4], geladeira: [4, 4], vitrine: [5, 4], cesto: [5, 4], arara: [6, 4],
+  aparador: [5, 4], adega: [5, 4], geladeira: [4, 4], vitrine: [5, 4], cesto: [5, 4], arara: [6, 4], escrivaninha: [5, 4], cofreFinal: [3, 3], pedestal: [3, 3],
 };
 
 export const ALCANCE_DO_RECIPIENTE = 1;
@@ -107,9 +108,9 @@ export function esconder(r: Recipiente, p: Pilha): boolean {
 }
 
 /** Calmantes por expedição, em criados-mudos diferentes (D-193). Vêm antes do resto do loot, para sempre caberem. */
-export const CALMANTES: Record<Andar, number> = { 1: 2, 2: 1 };
+export const CALMANTES: Record<Andar, number> = { 1: 2, 2: 1, 3: 1 };
 export function deixarCalmantes(rs: readonly Recipiente[], r: Sorteio): void {
-  for (const andar of [1, 2] as const) {
+  for (const andar of ANDARES) {
     const livres = rs.filter((x) => x.tipo === 'criadoMudo' && andarEm({ z: x.caixa.z0 }) === andar);
     for (let i = 0; i < CALMANTES[andar] && livres.length; i++) esconder(livres.splice(Math.floor(r() * livres.length), 1)[0]!, { item: ITEM_CALMANTE, n: 1 });
   }

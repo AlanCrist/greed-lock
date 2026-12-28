@@ -9,6 +9,7 @@ const VAGAS = 6;
 const CORES: Record<Andar, { luz: number; ceu: number; chao: number; ar: number }> = {
   1: { luz: 0xffd3a0, ceu: 0xa89a88, chao: 0x30261f, ar: 0x1c110b },
   2: { luz: 0xb8ffd0, ceu: 0x7f9a90, chao: 0x1f2a28, ar: 0x0c1614 },
+  3: { luz: 0xff9c84, ceu: 0x9a7670, chao: 0x2c1819, ar: 0x180809 },
 };
 
 /** Só as lâmpadas mais próximas acendem. O custo é fixo, qualquer que seja o tamanho do hotel. */
@@ -34,7 +35,7 @@ export class Luzes {
     cena.add(s, s.target);
   }
 
-  /** A cor da luz muda com a profundidade: quente na entrada, esverdeada e fria no meio. */
+  /** A cor da luz muda com a profundidade: quente na entrada, esverdeada e fria no meio, vermelha no fundo (D-141). */
   andar(a: Andar): void {
     const { luz, ceu, chao, ar } = CORES[a];
     for (const v of this.vagas) { v.luz.color.set(luz); v.luz.intensity = 0; v.lampada = undefined; }
@@ -77,7 +78,7 @@ export class Luzes {
 
 /** Quanto a lâmpada acende agora, de 0 a 1. Cada uma falha a seu tempo, e algumas ficam apagadas. */
 function falha(l: Lampada, nivel: NivelDaAtencao, t: number): number {
-  if (nivel === 'calmo') return 1;
+  if (nivel === 'calmo' || l.fixa) return 1;
   const sorte = Math.abs(Math.sin(l.x * 12.9 + l.z * 78.2) * 43758.5) % 1;
   if (sorte < (nivel === 'auge' ? 0.65 : 0.25)) return 0;
   const pisca = Math.sin(t * 1.3 + sorte * 40) > 0.72 && Math.sin(t * 31 + sorte * 9) > -0.2;

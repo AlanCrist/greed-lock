@@ -1,5 +1,6 @@
 import { DE_FOGO, ESTILOS_DE_FOGO, ESTILOS_DE_PERTO, type Estilo } from './armas';
 import { ITEM_CURATIVO, MUNICAO, darKit } from './combate';
+import { ITEM_MAQUETE } from './fundo';
 import { caixa } from './geometria';
 import { CLASSES, GRADE, arma, peca, type Classe, type Item } from './itens';
 import { guardar, novaMochila, novoJogador, trocarFogo, trocarGrade, type Jogador, type Pilha } from './mochila';
@@ -12,7 +13,11 @@ export const DEPOSITO: { grade: [number, number]; preco: number }[] = [{ grade: 
 
 export interface Contas { expedicoes: number; voltas: number; mortes: number; trazido: number }
 /** O que está na garagem nunca se perde na morte (D-08). */
-export interface Casa { dinheiro: number; nivel: number; deposito: Recipiente; jogador: Jogador; contas: Contas }
+export interface Casa { dinheiro: number; nivel: number; deposito: Recipiente; jogador: Jogador; contas: Contas;
+  /** Já chegou ao Corredor 000: a figura mostra o rosto (D-165). */
+  fundo?: boolean;
+  /** A maquete está exposta na garagem (D-104). */
+  maquete?: boolean }
 
 const doKit = (): Jogador => { const j = novoJogador(); darKit(j); return j; };
 export const novaCasa = (): Casa => ({
@@ -79,11 +84,12 @@ export function limparKit(casa: Casa): void {
   for (const g of [casa.deposito.grade, casa.jogador.mochila]) g.pilhas = g.pilhas.filter((p) => !(p.item.peca && p.item.nivel === 'Kit'));
 }
 
-export interface Resumo { como: 'saiu' | 'morreu'; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
+export interface Resumo { como: 'saiu' | 'morreu'; maquete?: boolean; dinheiro: number; itens: number; valor: number; cobrado: Pilha[]; segundos: number }
 /** Voltou vivo: o dinheiro sai da mochila para a garagem, e o resto continua nela até o jogador guardar. */
 export function voltar(casa: Casa, j: Jogador): number {
   const n = dinheiroEm(j.mochila);
   j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_DINHEIRO);
+  if (j.mochila.pilhas.some((p) => p.item === ITEM_MAQUETE)) { casa.maquete = true; j.mochila.pilhas = j.mochila.pilhas.filter((p) => p.item !== ITEM_MAQUETE); }
   casa.dinheiro += n;
   casa.contas.trazido += n;
   casa.contas.voltas++;

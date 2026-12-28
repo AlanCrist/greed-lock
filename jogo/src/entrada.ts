@@ -98,6 +98,12 @@ export class Entrada {
   segura(a: Acao): boolean { return this.apertadas.has(TECLAS[a]); }
   /** Verdadeiro uma vez por toque. */
   tocou(a: Acao): boolean { return this.toques.delete(TECLAS[a]); }
+  /** Números digitados desde a última vez, na ordem, com `<` para apagar. Esquece os outros toques: com o teclado do cofre aberto, nada mais age. */
+  digitos(): string[] {
+    const saida = [...this.toques].flatMap((c) => (c === 'Backspace' ? '<' : /^(?:Digit|Numpad)(\d)$/.exec(c)?.[1] ?? []));
+    this.toques.clear();
+    return saida;
+  }
   /** C alterna entre agachado e em pé (D-178). Apertar Shift para correr também levanta. */
   comando(): Comando {
     if (this.tocou('agachar')) this.agachado = !this.agachado;

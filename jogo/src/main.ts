@@ -8,7 +8,7 @@ import { Minimapa } from './interface/minimapa';
 import { DE_FOGO } from './regras/armas';
 import { estiloDeFogo } from './regras/itens';
 import { estadoDoMapa } from './regras/atencao';
-import { morrer, novaCasa, voltar, type Resumo } from './regras/casa';
+import { OFERTAS, comprar, morrer, novaCasa, voltar, type Resumo } from './regras/casa';
 import type { Gravacao } from './regras/gravacao';
 import { SAIDAS } from './regras/saidas';
 import { Som } from './som';
@@ -52,6 +52,13 @@ if (lido?.expedicao && retomadas > 0) {
 }
 // &expedicao=2 libera a escada
 if (semente) casa.contas.expedicoes = Number(new URLSearchParams(location.search).get('expedicao')) || 1;
+// &equipamento=A começa com o conjunto daquele nível: serve para experimentar o fundo sem ter de juntar dinheiro
+const equipamento = semente ? new URLSearchParams(location.search).get('equipamento') : null;
+if (equipamento) {
+  casa.dinheiro = 1e6;
+  for (const id of [...['mochila', 'corpo', 'fogo', 'protecao', 'ferramenta'].map((c) => `${c}-${equipamento}`), 'municao', 'municao', 'curativo', 'curativo', 'broca']) { const o = OFERTAS.find((x) => x.id === id); if (o) comprar(casa, o); }
+  casa.dinheiro = 0;
+}
 let local: Jogo | Garagem = semente ? new Jogo(entrada, som, casa, semente)
   : pausada ? new Jogo(entrada, som, casa, Date.now(), lido!.expedicao!.estado) : new Garagem(entrada, som, casa);
 
@@ -99,6 +106,7 @@ function encerrar(fim: Resumo): void {
   resumo.innerHTML = `<section><h1>${fim.como === 'saiu' ? 'Você saiu do hotel' : 'Você morreu'}</h1>
     <p>${fim.como === 'saiu' ? (cobrado ? `Você saiu com pouca sanidade, e o hotel ficou com ${cifrao(cobrado)} do seu loot.` : 'O que está na mochila agora é seu.') : 'O hotel ficou com a mochila e com tudo o que você usava. O que está na garagem continua lá.'}</p>
     <dl>${linha(fim.como === 'saiu' ? 'Dinheiro' : 'Dinheiro perdido', cifrao(fim.dinheiro))}${linha(fim.como === 'saiu' ? 'Itens na mochila' : 'Itens perdidos', `${fim.itens}, que valem ${cifrao(fim.valor)}`)}${linha('Tempo', minutos)}</dl>
+    ${fim.maquete ? `<p class="unico">${fim.como === 'saiu' ? 'Você trouxe a maquete do hotel. Ela está exposta na garagem.' : 'A maquete voltou para o pedestal da Gerência.'}</p>` : ''}
     <p class="segue">Clique para ir à garagem</p></section>`;
   resumo.hidden = false;
   entrada.aoClicar = (botao, apertou) => { if (botao === 0 && apertou) irPara(() => new Garagem(entrada, som, casa)); };
@@ -161,7 +169,7 @@ function telaDoCorpo(jogo: Jogo): void {
     efeitos.style.setProperty('--usando', usando.toFixed(2));
     efeitos.classList.toggle('escondido', !!jogo.escondido);
   }
-  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || !!jogo.escondido || !jogo.vivo;
+  mira.hidden = j.naMao !== 'fogo' || jogo.painelAberto || jogo.digitando !== undefined || !!jogo.escondido || !jogo.vivo;
 }
 
 const batida = el('batida');
@@ -193,7 +201,9 @@ function painel(): void {
     acao.innerHTML = t && `<kbd>E</kbd>${t}`;
   }
   local.painel.atualizar();
-  entrada.soltarMouse(local.painelAberto);
+  const digitando = local instanceof Jogo ? local.digitando : undefined;
+  telaDoTeclado(digitando, digitando === undefined ? undefined : local as Jogo);
+  entrada.soltarMouse(local.painelAberto || digitando !== undefined);
   const fala = performance.now() < local.aviso.ate ? local.aviso.texto : '';
   if (aviso.textContent !== fala) aviso.textContent = fala;
   const c = local.corpo;
@@ -201,6 +211,25 @@ function painel(): void {
   folego.classList.toggle('exausto', c.exausto);
   (folego.firstElementChild as HTMLElement).style.transform = `scaleX(${c.folego})`;
   if (local instanceof Jogo) telaDoHotel(local); else telaDaGaragem(local);
+}
+/** O teclado do cofre final: pelo teclado do computador ou pelo mouse. */
+const teclado = el('teclado');
+teclado.innerHTML = `<section><h2>Cofre da Gerência</h2><output></output><div>${[...'123456789<0'].map((d) => `<button data-d="${d}">${d === '<' ? '⌫' : d}</button>`).join('')}</div><p></p><small><kbd>Esc</kbd> sair</small></section>`;
+teclado.addEventListener('mousedown', (e) => {
+  const d = (e.target as HTMLElement).closest('button')?.dataset.d;
+  if (d && e.button === 0 && local instanceof Jogo) local.digitar(d);
+});
+let digitado: string | undefined;
+function telaDoTeclado(texto: string | undefined, jogo?: Jogo): void {
+  const errou = !!jogo && performance.now() - jogo.errouEm < 700;
+  const chave = texto === undefined ? undefined : `${texto} ${errou}`;
+  if (chave === digitado) return;
+  digitado = chave;
+  teclado.hidden = texto === undefined;
+  if (texto === undefined || !jogo) return;
+  teclado.classList.toggle('errou', errou);
+  teclado.querySelector('output')!.textContent = errou ? 'ERRO' : texto.padEnd(4, '·').split('').join(' ');
+  teclado.querySelector('p')!.textContent = jogo.codigo ? `O bilhete diz: ${jogo.codigo}` : 'O código está em um bilhete, em algum lugar deste andar. Errar faz barulho';
 }
 let saldo = '';
 function telaDaGaragem(g: Garagem): void {
@@ -216,7 +245,7 @@ function telaDaGaragem(g: Garagem): void {
   efeitos.classList.remove('escondido');
 }
 function telaDoHotel(jogo: Jogo): void {
-  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.chaves);
+  hud.atualizar(jogo.jogador, jogo.atencao.sanidade, jogo.chaves, jogo.codigo);
   telaDoCorpo(jogo);
   el('mapa').dataset.estado = estadoDoMapa(jogo.atencao.sanidade);
   mapa.atualizar(jogo.corpo, jogo.ombro.giro, jogo.vistas, jogo.mapaGrande, jogo.saidas, jogo.lugarDaFigura, jogo.escadaLivre, jogo.quartos);
@@ -225,6 +254,7 @@ function telaDoHotel(jogo: Jogo): void {
   if (quebrada !== regraAtual) {
     regraAtual = quebrada;
     regra.classList.toggle('saida', jogo.regra.saida !== undefined);
+    regra.classList.toggle('bilhete', !!jogo.regra.bilhete);
     regra.innerHTML = quebrada && `<b>${jogo.regra.titulo}</b><span>${jogo.regra.saida === undefined ? '' : '<i>▲</i>'}${quebrada}</span>`;
   }
   // a seta aponta para a saída enquanto o aviso está na tela

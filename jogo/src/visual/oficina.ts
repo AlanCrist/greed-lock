@@ -2,6 +2,7 @@ import * as T from 'three';
 import { DEPOSITO, type Casa } from '../regras/casa';
 import type { Caixa } from '../regras/geometria';
 import type { Lampada } from './cenario';
+import { maquete } from './maquete';
 import { Construtor, letreiro } from './quadrinho';
 
 const COR = { parede: 0x6b6258, tijolo: 0x7d5a48, piso: 0x5b5852, madeira: 0x7a5230, escura: 0x3a2a20, metal: 0x7f888c, ferro: 0x4b5357, papelao: 0xb98a55, caqui: 0x6f6d4c };
@@ -12,6 +13,8 @@ export class Oficina {
   readonly lampadas: Lampada[] = [{ x: 0, y: 2.35, z: 0.3, area: 'garagem', forca: 12 }, { x: 1.7, y: 1.5, z: -2.9, area: 'garagem', forca: 4 }];
   private caixas: T.Group[] = [];
   private segunda = new T.Group();
+  /** O lugar de honra: a maquete, depois de trazida (D-104). */
+  private exposta = new T.Group();
 
   constructor(paredes: readonly Caixa[]) {
     const c = new Construtor();
@@ -47,6 +50,12 @@ export class Oficina {
     for (const y of [0.5, 1.2]) s.caixa(0.45, 0.34, 0.55, COR.papelao, -4.55, y, 1.2);
     s.montar(this.segunda, false);
     this.grupo.add(this.segunda);
+    const e = new Construtor();
+    e.caixa(0.95, 0.06, 0.6, COR.madeira, -1.6, 0.86, -3.55);
+    for (const x of [-2, -1.2]) for (const z of [-3.78, -3.32]) e.caixa(0.06, 0.83, 0.06, COR.escura, x, 0.415, z);
+    maquete(e, -1.6, 0.89, -3.55);
+    e.montar(this.exposta, false);
+    this.grupo.add(this.exposta);
     for (let i = 0; i < 8; i++) {
       const g = new T.Group();
       new Construtor().caixa(0.5, 0.38, 0.55, i % 3 ? COR.papelao : 0x7a3b3b, -4.55, 0.42 + Math.floor(i / 4) * 0.72, -2.25 + (i % 4) * 0.7).montar(g, false);
@@ -69,6 +78,7 @@ export class Oficina {
   }
   atualizar(casa: Casa): void {
     this.segunda.visible = casa.nivel > 0;
+    this.exposta.visible = !!casa.maquete;
     const { grade } = casa.deposito;
     const cheio = grade.pilhas.reduce((n, p) => n + p.item.largura * p.item.altura, 0) / (DEPOSITO[0]!.grade[0] * DEPOSITO[0]!.grade[1]);
     this.caixas.forEach((g, i) => (g.visible = cheio > i / this.caixas.length));

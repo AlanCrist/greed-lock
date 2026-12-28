@@ -34,7 +34,7 @@ export const HOSPEDE: Dados = {
 export type TipoDeInimigo = 'mensageiro' | 'camareira' | 'hospede';
 export const TIPOS: Record<TipoDeInimigo, Dados> = { mensageiro: MENSAGEIRO, camareira: CAMAREIRA, hospede: HOSPEDE };
 /** Mais fundo, mais fortes (D-130). */
-export const FORCA: Record<Andar, { saude: number; dano: number }> = { 1: { saude: 1, dano: 1 }, 2: { saude: 2, dano: 1.6 } };
+export const FORCA: Record<Andar, { saude: number; dano: number }> = { 1: { saude: 1, dano: 1 }, 2: { saude: 2, dano: 1.6 }, 3: { saude: 3.5, dano: 2.4 } };
 export type Situacao = 'ronda' | 'investiga' | 'percebeu' | 'persegue' | 'prepara' | 'recupera' | 'atordoado' | 'procura' | 'morto';
 export interface Ruido extends Ponto { raio: number }
 
@@ -98,6 +98,15 @@ const CANTOS: Ponto[] = [{ x: -6.5, z: -61.4 }, { x: -6.5, z: -75.4 }, { x: 6.5,
 /** Às vezes, depois da volta, ela leva a roupa para a Lavanderia. */
 const NA_LAVANDERIA: Ponto[] = [{ x: -5, z: -82 }, { x: -13, z: -83.5 }];
 const CHANCE_DA_LAVANDERIA = 0.5;
+/** O Corredor 000, de ponta a ponta. Ninguém faz ronda na Gerência: só se chega lá atrás do jogador. */
+const NO_ZERO: Ponto[] = [{ x: 0, z: -114.5 }, { x: 0, z: -128.8 }, { x: -5.4, z: -128.8 }, { x: 11, z: -128.8 }, { x: 11, z: -140.2 }];
+/** O Mensageiro do fundo confere três quartos por volta. */
+function voltaDoFundo(r: Sorteio): Ponto[] {
+  const [a, b, c] = [r() < 0.5 ? 18 : 19, r() < 0.5 ? 20 : 21, r() < 0.5 ? 22 : 23] as const;
+  return [noQuarto(a), noQuarto(b), NO_ZERO[2]!, noQuarto(c), NO_ZERO[4]!, NO_ZERO[1]!, NO_ZERO[0]!];
+}
+export const mensageiroDoFundo = (): Inimigo => novo('mensageiro', { x: 0, z: -122 }, 0);
+export const camareiraDoFundo = (): Inimigo => novo('camareira', { x: 11, z: -140 }, Math.PI);
 export const novaCamareira = (): Inimigo => novo('camareira', { x: 0, z: -75.2 }, Math.PI / 2);
 const doQuarto = (numero: number): Ponto => noQuarto(QUARTOS.findIndex((q) => q.numero === numero));
 /** De pé no quarto, com o corpo para a porta. A cabeça olha para o outro lado. */
@@ -105,15 +114,17 @@ export const novoHospede = (casa: number): Inimigo => novo('hospede', doQuarto(c
 export const HOSPEDES = 2;
 export const PISTA: Ponto = { x: -3.5, z: -83.3 };
 export const novoDancarino = (): Inimigo => ({ ...novo('hospede', PISTA, 0), posto: { ...PISTA } });
-/** O Mensageiro na entrada; no meio, a Camareira, dois Hóspedes em quartos sorteados e um no Salão. Fora da primeira expedição, há outro no fim do Corredor 100. */
+/** O Mensageiro na entrada; no meio, a Camareira, dois Hóspedes em quartos sorteados e um no Salão; no fundo, um de cada. Fora da primeira expedição, há outro Hóspede no fim do Corredor 100. */
 export function novosInimigos(r: Sorteio, inteiro = true): Inimigo[] {
   const livres = QUARTOS.filter((q) => andarEm(q.porta) === 2).map((q) => q.numero);
   const casas = Array.from({ length: HOSPEDES }, () => livres.splice(Math.floor(r() * livres.length), 1)[0]!);
   if (inteiro) casas.push(105 + Math.floor(r() * 4));
-  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino()];
+  // o fundo vem por último, para o sorteio dos outros não mudar
+  return [novoMensageiro(inteiro), novaCamareira(), ...casas.map(novoHospede), novoDancarino(), mensageiroDoFundo(), camareiraDoFundo(), novoHospede(1 + Math.floor(r() * 6))];
 }
 /** A Camareira dá a volta no corredor, sempre no mesmo sentido até completá-la. */
 function novaRonda(i: Inimigo, r: Sorteio): Ponto[] {
+  if (andarEm(i) === 3) return longe(i, NO_ZERO[0]!) < longe(i, NO_ZERO[4]!) ? NO_ZERO : [...NO_ZERO].reverse();
   const n = CANTOS.reduce((m, c, k) => (longe(i, c) < longe(i, CANTOS[m]!) ? k : m), 0);
   const sentido = r() < 0.5 ? 1 : 3;
   const volta = [0, 1, 2, 3].map((k) => CANTOS[(n + k * sentido) % 4]!);
@@ -211,7 +222,7 @@ export function atualizarInimigo(i: Inimigo, m: Mundo, dt: number): EventoDoInim
         if (i.espera <= 0 && i.tipo === 'camareira') deixarArrumado(i, m, ev);
         break;
       }
-      if (!i.volta.length) i.volta = i.tipo === 'camareira' ? novaRonda(i, m.sorte) : m.inteiro ? voltaInteira(m.sorte).filter((p) => !m.ocupados?.some((n) => areaEm(p)?.id === `quarto-${n}`)) : novaVolta(m.sorte);
+      if (!i.volta.length) i.volta = i.tipo === 'camareira' ? [...novaRonda(i, m.sorte)] : m.inteiro || andarEm(i) === 3 ? (andarEm(i) === 3 ? voltaDoFundo : voltaInteira)(m.sorte).filter((p) => !m.ocupados?.some((n) => areaEm(p)?.id === `quarto-${n}`)) : novaVolta(m.sorte);
       if (!andar(i, i.volta[0]!, P.ronda, m, dt, ev)) break;
       i.volta.shift();
       // dentro de um quarto ele se demora: é a hora de passar pelo corredor

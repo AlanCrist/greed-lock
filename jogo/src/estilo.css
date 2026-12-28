@@ -162,3 +162,21 @@ body.painel:not(:has(#capa:not(.oculta))) * { cursor: none; }
 #opcoes { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
 #opcoes button { font: bold 14px Arial; padding: 7px 12px; border: 3px solid #000; background: #d8c8a0; color: #1a120b; cursor: pointer; }
 #breu { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
+
+/* o fundo: o bilhete, o código e o teclado do cofre */
+#regra.bilhete b { background: #efe4c6; color: #1a120b; font: bold 46px Georgia; letter-spacing: 6px; }
+.chave.codigo { background: #efe4c6; color: #1a120b; text-shadow: none; }
+#teclado { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 5, 3, .45); z-index: 4; }
+#teclado section { background: #46535a; border: 7px solid #000; border-radius: 12px; padding: 18px 26px; width: 260px; text-align: center; box-shadow: 10px 10px 0 #000; }
+#teclado h2 { margin: 0 0 10px; font-size: 21px; }
+#teclado output { display: block; font: bold 40px monospace; background: #14211a; color: #8fe0a8; border: 5px solid #000; padding: 6px 0; }
+#teclado div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+#teclado button { font: bold 26px Arial; padding: 10px 0; color: #1a120b; background: #d8c8a0; border: 4px solid #000; border-radius: 9px; cursor: pointer; }
+#teclado button:hover { background: #ffe066; }
+#teclado p { margin: 0 0 10px; font-size: 15px; }
+#teclado small { font-size: 14px; }
+#teclado kbd { font: inherit; color: #000; background: #ffe066; border: 3px solid #000; border-radius: 6px; padding: 1px 7px; }
+#teclado.errou section { animation: treme .35s; }
+#teclado.errou output { color: #ff6a5a; }
+@keyframes treme { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+#resumo .unico { font-weight: bold; color: #5b2f94; }

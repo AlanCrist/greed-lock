@@ -6,7 +6,7 @@ import { encosta } from '../src/regras/geometria';
 import { deTexto, itemPorId, paraTexto, type Gravacao } from '../src/regras/gravacao';
 import { novosInimigos } from '../src/regras/inimigo';
 import { CATALOGO, peca } from '../src/regras/itens';
-import { AREAS, GUICHES, andarEm, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
+import { ANDARES, AREAS, GUICHES, andarEm, CAIXAS_DAS_PAREDES, CAIXAS_DOS_MOVEIS, areaEm } from '../src/regras/mapa';
 import { equipar, guardar, novaMochila } from '../src/regras/mochila';
 import { novoCorpo } from '../src/regras/movimento';
 import { novosQuartos } from '../src/regras/quartos';
@@ -52,8 +52,8 @@ describe('lugares', () => {
     const livre = (p: { x: number; z: number }, r: number) => ![...CAIXAS_DAS_PAREDES, ...CAIXAS_DOS_MOVEIS].some((c) => encosta(p, r, c));
     for (const s of SAIDAS) { expect(areaEm(s.ponto)?.id).toBe(s.area); expect(livre(s.ponto, 0.28)).toBe(true); expect(saidaPerto(s.ponto, s.frente)).toBe(SAIDAS.indexOf(s)); }
     const vistos = new Set<number>();
-    for (let s = 0; s < 80; s++) {
-      const andar = s % 2 ? 1 : 2;
+    for (let s = 0; s < 120; s++) {
+      const andar = ANDARES[s % 3]!;
       const r = novoComprador(0, sorteio(s), andar);
       expect(andarEm(GUICHES[guicheDe(r)]!)).toBe(andar);
       const n = guicheDe(r), g = GUICHES[n]!;
@@ -69,7 +69,7 @@ describe('lugares', () => {
     expect(vistos.size).toBe(GUICHES.length);
   });
   it('em cada andar a saída muda com aviso para outra dali, e na primeira expedição a da entrada nunca', () => {
-    for (const andar of [1, 2] as const) for (let n = 0; n < 20; n++) {
+    for (const andar of ANDARES) for (let n = 0; n < 20; n++) {
       const r = sorteio(n), s = novasSaidas(false, r), antes = s[andar].ativa, depois = s[andar].proxima;
       const ev: [string, number][] = [];
       for (let t = 0; t < TROCA.minimo + TROCA.varia + 1 && ev.length < 2; t += 0.1) for (const e of atualizarSaidas(s, r, 0.1)) if (e.andar === andar) ev.push([e.evento, t]);

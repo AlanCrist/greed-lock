@@ -8,7 +8,7 @@ Protótipo da primeira versão, em Three.js com TypeScript (D-176). As regras do
 ./jogar.sh
 ```
 
-O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a velocidade do jogo. O jogo começa na garagem, e o progresso fica gravado no navegador. Com `?semente=7` no endereço, ele vai direto para uma expedição que sempre se repete, sem mexer no progresso. Com `&expedicao=2`, a escada já vem liberada.
+O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a velocidade do jogo. O jogo começa na garagem, e o progresso fica gravado no navegador. Com `?semente=7` no endereço, ele vai direto para uma expedição que sempre se repete, sem mexer no progresso. Com `&expedicao=2`, a escada já vem liberada, e com `&equipamento=A` (ou `B`, `C`), o conjunto daquele nível já vem em uso.
 
 ## Etapas
 
@@ -19,11 +19,13 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 3. Perigo | Mensageiro, combate com esquiva, atenção do lugar, duas regras do hotel, sanidade | Aprovada (D-187 a D-198) |
 | 4. Ciclo completo | Ponto de venda, saída, morte, garagem, loja, gravação | Ajustada (D-200 a D-204) |
 | 5A. Descer no hotel | Escada, Corredor 200 com 10 quartos, Camareira, Hóspede, loot, venda e saída do meio (D-199) | Aprovada (D-205 a D-207) |
-| 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, oito tipos de arma (D-208) | Em avaliação |
-| 5C. O resto da entrada e do meio | Restaurante e cozinha, lavanderia, salão de baile, mais 4 quartos no Corredor 100, escada de serviço e três saídas no meio (D-117, D-119) | Em avaliação |
+| 5B. Tesouros | Chaves, quartos trancados, cofres, itens fechados, oito tipos de arma (D-208) | Aprovada (D-221) |
+| 5C. O resto da entrada e do meio | Restaurante e cozinha, lavanderia, salão de baile, mais 4 quartos no Corredor 100, escada de serviço e três saídas no meio (D-117, D-119) | Aprovada (D-221) |
+| 5D. O fundo | Corredor 000 com 6 quartos, Gerência, cofre final com código e bilhete, maquete, quarto de chave S+, duas saídas, elevador de carga (D-70, D-77, D-117, D-122) | Em avaliação |
+| 5E. Depois do fundo | Telefone, encomendas e a terceira regra (D-72, D-79, D-90), inimigos mais fortes (D-135) | A fazer |
 | 6. Visual e melhorias | Personagens, ambientes e imagens dos itens no Blender, animações, sons, móveis de coleta (D-191, D-199) | A fazer |
 
-Os modelos são provisórios até a etapa 6. O fundo do hotel e o cofre final vêm depois de o meio ser aprovado.
+Os modelos são provisórios até a etapa 6.
 
 ## Como o código se divide (D-177)
 
@@ -51,7 +53,7 @@ npm run build             # tipos e versão publicável
 npm test                  # regras
 npm run economia          # simula o progresso com as regras do jogo
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas, hotel ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas, hotel, fundo ou medir
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
 

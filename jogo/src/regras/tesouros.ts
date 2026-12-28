@@ -7,20 +7,22 @@ import type { EstadoDoQuarto } from './quartos';
 import { GRADES, ITENS, NO_COMECO, esconder, espalharNiveis, porPeso, type Recipiente, type Sorteio } from './recipientes';
 import { ITEM_DINHEIRO } from './venda';
 
-/** Só os níveis que já têm quarto. O S+ fica no Corredor 000, que ainda não existe (D-118). */
-export type NivelDaChave = 'A' | 'S';
+/** Um por profundidade (D-118). */
+export type NivelDaChave = 'A' | 'S' | 'S+';
 type Chances = Record<Nivel, number>;
 interface Trancado { andar: Andar; corredor: string; quartos: number; chance: number; itens: number; chances: Chances; cofre: Chances }
 /** Chance de um item ser a chave, e o que há no quarto e no cofre (D-85, D-113, D-118). */
 export const TRANCADOS: Record<NivelDaChave, Trancado> = {
   A: { andar: 1, corredor: 'Corredor 100', quartos: 2, chance: 0.05, itens: 5, chances: { C: 25, B: 35, A: 30, S: 8.5, 'S+': 1.5 }, cofre: { C: 5, B: 25, A: 50, S: 17, 'S+': 3 } },
   S: { andar: 2, corredor: 'Corredor 200', quartos: 2, chance: 0.025, itens: 10, chances: { C: 10, B: 25, A: 33, S: 28, 'S+': 4 }, cofre: { C: 0, B: 12, A: 30, S: 50, 'S+': 8 } },
+  // o hotel tem o dobro dos sorteios previstos na economia: 0,4% por item mantém a chave a cada 4 ou 5 expedições
+  'S+': { andar: 3, corredor: 'Corredor 000', quartos: 1, chance: 0.004, itens: 20, chances: { C: 0, B: 12, A: 30, S: 33, 'S+': 25 }, cofre: { C: 0, B: 0, A: 15, S: 35, 'S+': 50 } },
 };
-export const NIVEIS_DAS_CHAVES = ['A', 'S'] as const satisfies readonly NivelDaChave[];
+export const NIVEIS_DAS_CHAVES = ['A', 'S', 'S+'] as const satisfies readonly NivelDaChave[];
 
 const chave = (nivel: NivelDaChave): Item => ({ ...usavel('chave', `Chave ${nivel}`), id: `uso/chave-${nivel}`, nivel });
 /** Não vão para a mochila: ao aparecer, já são do jogador (D-138). */
-export const ITEM_CHAVE: Record<NivelDaChave, Item> = { A: chave('A'), S: chave('S') };
+export const ITEM_CHAVE: Record<NivelDaChave, Item> = { A: chave('A'), S: chave('S'), 'S+': chave('S+') };
 /** Abre um cofre e quebra (D-83). Só se compra em casa (D-76). */
 export const ITEM_BROCA: Item = { ...usavel('broca', 'Broca de cofre'), pilha: 1 };
 export const PRECO_DA_BROCA = 1500;

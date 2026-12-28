@@ -1,5 +1,5 @@
 import type { Ponto } from './geometria';
-import { areaEm, type Andar } from './mapa';
+import { GERENCIA, areaEm, type Andar } from './mapa';
 import type { Mochila } from './mochila';
 import type { EstadoDoQuarto, Evento } from './quartos';
 
@@ -18,7 +18,7 @@ export const novaAtencao = (): Atencao => ({ base: 0, pico: 0, sanidade: 100, av
 
 export const LIMITES = { atento: 35, auge: 70 };
 /** Por segundo, sem nada raro na mochila: cerca de 15 em 5 minutos na entrada, e mais rápido no fundo (D-20). */
-const POR_SEGUNDO: Record<Andar, number> = { 1: 0.05, 2: 0.08 };
+const POR_SEGUNDO: Record<Andar, number> = { 1: 0.05, 2: 0.08, 3: 0.12 };
 /** Cada unidade rara acelera a subida. */
 const PESO: Record<string, number> = { A: 0.15, S: 0.6, 'S+': 1.2 };
 const PICO_SOME = 2.5;
@@ -30,7 +30,9 @@ export const QUEBRA = {
 export type Regra = keyof typeof QUEBRA;
 export type NivelDaAtencao = 'calmo' | 'atento' | 'auge';
 
-export const nivelDaAtencao = (a: Atencao): NivelDaAtencao => {
+/** Na Gerência, o lugar está sempre no auge, sem que a atenção suba por isso: quem sai de lá volta ao que era. */
+export const nivelDaAtencao = (a: Atencao, area?: string): NivelDaAtencao => {
+  if (area === GERENCIA.id) return 'auge';
   const v = a.base + a.pico;
   return v >= LIMITES.auge ? 'auge' : v >= LIMITES.atento ? 'atento' : 'calmo';
 };

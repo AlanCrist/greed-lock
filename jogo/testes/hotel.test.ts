@@ -31,11 +31,12 @@ describe('o hotel da etapa 5C', () => {
     expect([...areas].sort()).toEqual(doAndar(AREAS, 1).map((a) => a.id).filter((id) => !FORA_DO_COMECO.has(id)).sort());
     for (let s = 0; s < 40; s++) expect(FORA_DO_COMECO.has(novoComprador(0, sorteio(s), 1, true).area)).toBe(false);
   });
-  it('as quatro escadas ligam os andares aos pares, e as saídas e escadas se alcançam a pé', () => {
+  it('as escadas e o elevador ligam os andares aos pares, e as saídas e escadas se alcançam a pé', () => {
     expect(ESCADAS.map((e) => [andarEm(e.ponto), andarEm(e.chega), areaEm(e.ponto)!.id, areaEm(e.chega)!.id])).toEqual([
-      [1, 2, 'saguao', 'patamar-200'], [2, 1, 'patamar-200', 'saguao'], [1, 2, 'cozinha', 'lavanderia'], [2, 1, 'lavanderia', 'cozinha']]);
+      [1, 2, 'saguao', 'patamar-200'], [2, 1, 'patamar-200', 'saguao'], [1, 2, 'cozinha', 'lavanderia'], [2, 1, 'lavanderia', 'cozinha'],
+      [2, 3, 'salao', 'patamar-000'], [3, 2, 'patamar-000', 'salao'], [2, 3, 'lavanderia', 'corredor-000-b'], [3, 2, 'corredor-000-b', 'lavanderia']]);
     for (const p of [...SAIDAS, ...ESCADAS].map((o) => o.ponto)) {
-      const c = caminho(andarEm(p) === 1 ? INICIO : ESCADAS[0]!.chega, p);
+      const c = caminho(andarEm(p) === 1 ? INICIO : ESCADAS.find((e) => andarEm(e.chega) === andarEm(p))!.chega, p);
       expect(Math.hypot(c.at(-1)!.x - p.x, c.at(-1)!.z - p.z), JSON.stringify(p)).toBeLessThan(0.3);
     }
   });
@@ -102,13 +103,13 @@ describe('quem anda por lá', () => {
 });
 
 it('loot por lugar: valores para conferir o equilíbrio', () => {
-  const N = 300, porArea = new Map<string, number>(), vazios = { 1: 0, 2: 0 };
-  const soma = { comeco: 0, 1: 0, 2: 0 };
+  const N = 300, porArea = new Map<string, number>(), vazios = { 1: 0, 2: 0, 3: 0 };
+  const soma = { comeco: 0, 1: 0, 2: 0, 3: 0 };
   for (let s = 0; s < N; s++) {
     const r = sorteio(s), rs = novosRecipientes();
-    deixarCalmantes(rs, r); espalharLoot(rs, r); espalharLoot(rs, r, 2);
+    deixarCalmantes(rs, r); espalharLoot(rs, r); espalharLoot(rs, r, 2); espalharLoot(rs, r, 3);
     for (const x of rs) {
-      const v = valorTotal(x.grade) / N, a = andarEm({ z: x.caixa.z0 }), k = x.area.replace(/-\d+$/, a === 1 ? ' da entrada' : ' do meio');
+      const v = valorTotal(x.grade) / N, a = andarEm({ z: x.caixa.z0 }), k = x.area.replace(/-\d+$/, ['', ' da entrada', ' do meio', ' do fundo'][a]!);
       soma[a] += v; porArea.set(k, (porArea.get(k) ?? 0) + v);
       if (!x.grade.pilhas.length) vazios[a] += 1 / N;
     }
@@ -119,4 +120,5 @@ it('loot por lugar: valores para conferir o equilíbrio', () => {
   console.log('loot médio', soma, 'vazios', vazios, Object.fromEntries([...porArea].map(([k, v]) => [k, Math.round(v)])));
   expect(soma[1]).toBeGreaterThan(soma.comeco);
   expect(soma[2]).toBeGreaterThan(soma[1] * 1.5);
+  expect(soma[3]).toBeGreaterThan(soma[2]);
 });

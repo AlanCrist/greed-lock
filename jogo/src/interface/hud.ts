@@ -23,18 +23,18 @@ export class Hud {
     for (const f of barra.children) (f as HTMLElement).style.transform = `scaleX(${valor / 100})`;
     if (antes !== undefined && valor < antes) el(id).animate([0, 7, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })), 380);
   }
-  atualizar(j: Jogador, sanidade: number, chaves: readonly NivelDaChave[]): void {
+  atualizar(j: Jogador, sanidade: number, chaves: readonly NivelDaChave[], codigo: string): void {
     const { naMao, tiros, saude } = j;
     const municao = reserva(j);
     const curativos = quantos(j, 'curativo');
     const calmantes = quantos(j, 'calmante');
     const fogo = j.equipado.fogo;
-    const chave = [naMao, tiros, municao, curativos, calmantes, saude, sanidade, fogo?.id, j.equipado.corpo?.id, ...chaves].join();
+    const chave = [naMao, tiros, municao, curativos, calmantes, saude, sanidade, fogo?.id, j.equipado.corpo?.id, codigo, ...chaves].join();
     if (chave === this.antes) return;
     this.antes = chave;
     const arma = j.equipado[naMao];
     el('arma').innerHTML = `${arma ? icone(arma) : ''}<span>${naMao === 'fogo' ? `<b>${tiros}</b> / ${municao}` : arma?.tipo ?? ''}</span>`;
-    el('chaves').innerHTML = chaves.map((n) => `<span class="chave" style="background:${CORES[n]}">${ICONES.chave}${n}</span>`).join('');
+    el('chaves').innerHTML = chaves.map((n) => `<span class="chave" style="background:${CORES[n]}">${ICONES.chave}${n}</span>`).join('') + (codigo && `<span class="chave codigo">CÓDIGO ${codigo}</span>`);
     const atalho = (n: number, icone: string, ativo: boolean, tem: boolean, extra = '') =>
       `<div class="${ativo ? 'ativo' : ''} ${tem ? '' : 'falta'}"><kbd>${n}</kbd>${icone}<small>${extra}</small></div>`;
     el('atalhos').innerHTML = atalho(1, icone(j.equipado.corpo!), naMao === 'corpo', true)

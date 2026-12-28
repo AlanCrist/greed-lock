@@ -14,7 +14,7 @@ export interface EstadoDoQuarto {
   abertura: number;
   dentro: boolean;
   /** Nível da chave que o abre. Destrancado, some. */
-  tranca?: 'A' | 'S';
+  tranca?: 'A' | 'S' | 'S+';
   visitas: number;
   /** O jogador esteve nele desde a última arrumação. */
   revirado?: boolean;

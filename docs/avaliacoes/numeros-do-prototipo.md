@@ -1,6 +1,6 @@
 # Números do protótipo
 
-**Situação:** aprovados como base para os testes (D-219). Continuam ajustáveis depois de jogar.
+**Situação:** S-98 a S-146 aprovados como base para os testes (D-219). S-147 a S-154, do fundo do hotel, aguardam a avaliação da etapa 5D. Todos continuam ajustáveis depois de jogar.
 
 São as escolhas feitas durante a construção que o GDD não definia. Todas já estão no jogo. Onde uma substitui outra, vale a de número maior.
 
@@ -51,3 +51,25 @@ São as escolhas feitas durante a construção que o GDD não definia. Todas já
 - **S-144** O Mensageiro confere seis dos oito quartos por volta e passa pelo Restaurante e pela Cozinha. Um Hóspede mora em um dos quartos 105 a 108, com os sapatos na porta.
 - **S-145** No Salão, um Hóspede dança sozinho e gira devagar no meio da pista. Como a cabeça é virada para trás, dá para passar quando o corpo está de frente para o jogador.
 - **S-146** Na Lavanderia, as máquinas abafam metade do barulho do jogador, mas também os passos de quem chega. A Camareira vai até lá em metade das voltas.
+
+## O fundo do hotel (etapa 5D)
+
+- **S-147** Mapa do fundo (D-117): um patamar, o Corredor 000, que vira duas vezes e não dá a volta, e a Gerência no fim. São 6 quartos, 001 a 006, com os números fora de ordem. A escada do Salão de baile chega ao patamar, e o elevador de carga da Lavanderia, à outra ponta do corredor.
+- **S-148** Ambiente do fundo: paredes vinho e luz vermelha (D-141), quadros e avisos de cabeça para baixo, poltronas e uma mesa posta presas ao teto.
+- **S-149** Bilhete com o código (D-87): em um de 6 lugares, 3 no corredor e 3 na Gerência. Depois de lido, o código fica na tela até o cofre se abrir. São quatro números, digitados no teclado ou com o mouse, e o tempo continua a correr. Errar faz barulho até 9 metros e soma 3 à atenção do lugar, além de um pico de 8. Não há limite de tentativas.
+- **S-150** Na Gerência, o lugar age como no auge o tempo todo, mas a atenção não sobe por isso: quem sai volta ao estado em que estava. A luz sobre a maquete e a do abajur nunca falham.
+- **S-151** Inimigos do fundo: um Mensageiro, uma Camareira e um Hóspede, com 3,5 vezes a saúde e 2,4 vezes o dano da entrada (D-130). Nenhum volta depois de morto. Os números maiores que a D-130 dá à Gerência ainda não valem.
+- **S-152** Loot do fundo: 12 sorteios (C 20%, B 27%, A 25%, S 18%, S+ 10%), mais 10 só de nível C e 1 calmante. A atenção sobe 50% mais rápido que no meio. Há 1 quarto de chave S+, que rende em média 132.000 com o cofre, e 0,4% de chance por sorteio de sair a chave: uma a cada 4 ou 5 expedições.
+- **S-153** Saídas do fundo: a porta do elevador, no fim do corredor, e a passagem atrás de uma estante da Gerência, que corre para o lado quando é a vez dela.
+- **S-154** A maquete ocupa 3×3 espaços e não vale dinheiro. Ao sair do hotel com ela, aparece exposta na garagem. Destruída ou perdida na morte, volta ao pedestal. O rosto da figura que compra aparece a partir da expedição seguinte à primeira chegada ao fundo (D-165).
+
+### A renda com o fundo
+
+Medida com `npm run economia`: valor levado por quem volta vivo, abrindo 55% dos lugares e vendendo uma vez por andar.
+
+| Percurso | Mediana | 10% melhores |
+|---|---|---|
+| Entrada e meio, equipamento A | 28.500 | 66.400 |
+| Até o fundo, equipamento A | 67.200 | 171.700 |
+
+O [estudo da economia](economia.md) previa 45.800 para o percurso até o fundo. A diferença fica para a avaliação: na mesma simulação, o jogador médio só volta vivo do fundo na 26ª expedição, e o ousado, na 14ª, bem depois do previsto.

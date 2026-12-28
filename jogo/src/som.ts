@@ -152,6 +152,11 @@ export class Som {
   }
   /** Outro Mensageiro no lugar do que morreu: a sineta da recepção, duas vezes. */
   chegouOutro(x: number, z: number): void { this.sino(x, z, 1568, 0.7, 1.6); setTimeout(() => this.sino(x, z, 1568, 0.7, 1.8), 350); }
+  /** Teclado do cofre: cada tecla tem o seu tom. */
+  tecla(n: number): void { this.nota(560 + n * 46, 0, 0.09, 0.07); }
+  codigoErrado(x: number, z: number): void { for (const f of [196, 208]) this.sino(x, z, f, 0.7, 0.6, f * 0.8, 'square'); this.tocar(x, 1, z, 2.2, 700, 0.25); }
+  /** Correntes, a descida e o baque da chegada. */
+  elevador(x: number, z: number): void { this.sino(x, z, 74, 0.7, 1.3, 52, 'sawtooth'); for (let k = 0; k < 7; k++) this.tocar(x, 1.6, z, 0.9, 1500, 0.07, k * 0.13); this.tocar(x, 0.2, z, 3, 320, 0.35, 1.05); }
   chave(): void { [880, 1175, 1760].forEach((f, i) => this.nota(f, i * 0.09, 0.5, 0.09)); }
   destrancar(x: number, z: number): void { this.tocar(x, 1, z, 1.2, 2600, 0.04); this.tocar(x, 1, z, 2, 700, 0.09, 0.14); }
   broca(x: number, z: number): void { this.tocar(x, 0.6, z, 1.5, 2400 + Math.random() * 500, 0.16); this.baque(x, z, 190, 0.35, 0.16); }
