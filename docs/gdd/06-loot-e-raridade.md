@@ -7,6 +7,7 @@
 - Destinos de um item: vender na expedição, ou levar para casa e usar em equipamentos e caixas (D-26, D-27, D-38).
 - **Itens fechados:** alguns podem ser vendidos como estão ou abertos, revelando outro valor ou dinheiro, que pode ser maior (D-30). Abrir nunca rende menos, mas exige ferramenta ou tempo (D-39). A ferramenta só abre itens do seu nível ou menores; os outros, só a mesa de abertura, em casa (D-128, D-134).
 - **Recipientes com tema:** cada um dá itens do seu tipo, como bebidas no frigobar e roupas de cama no armário (D-115).
+- **Móveis de coleta:** abertos, com o conteúdo à vista. Dão na hora de 8 a 20 unidades de um item genérico (D-192, D-215, D-216).
 - **Itens do lugar:** cada lugar tem itens específicos, que só se obtêm lá (D-68). No fundo há um item único (D-70).
 
 ## Probabilidade por profundidade

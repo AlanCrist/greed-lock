@@ -24,7 +24,7 @@ lotes=0
   low:quente:proporcao-a low:quente:proporcao-b low:quente:proporcao-c low:quente:rosto-a low:quente:rosto-b low:quente:rosto-c low:quente:catador-fixo low:quente:catador-escolha low:quente:catador-editor low:quente:inimigo-a low:quente:inimigo-b low:quente:inimigo-c low:quente:figura-a low:quente:figura-b low:quente:figura-c low:quente:epoca-a low:quente:epoca-b low:quente:epoca-c low:quente:estado-a low:quente:estado-b low:quente:estado-c \
   suave:quente:novo-epoca-a suave:quente:novo-epoca-b low:quente:figura-d \
   tela:hud-a tela:hud-b tela:hud-c tela:mapa-a tela:mapa-b tela:mapa-c \
-  tela:marcas-a tela:marcas-b tela:marcas-c tela:mochila-a tela:mochila-b tela:tela-a tela:tela-b tela:tela-c tela:hud-final tela:mochila-final
+  tela:marcas-a tela:marcas-b tela:marcas-c tela:mochila-a tela:mochila-b tela:tela-a tela:tela-b tela:tela-c tela:hud-final tela:mochila-final tela:tela-bancada tela:tela-colecao tela:tela-abertura tela:tela-opcoes
 for par in "$@"; do
   e=${par%%:*}; l=${par#*:}; c=; case $l in *:*) c=${l#*:}; l=${l%%:*};; esac; n=${c:-$e-$l}; pagina=ilustrar_estilos.html; [ "$e" = tela ] && { pagina=ilustrar_telas.html; n=$l; }; perfil=$(mktemp -d)
   ( timeout 55 google-chrome --headless=new --user-data-dir="$perfil" --no-first-run ${ANGLE:---use-angle=swiftshader --enable-unsafe-swiftshader} \

@@ -7,6 +7,7 @@
 - Evolui com melhorias funcionais, pagas com o dinheiro trazido das expedições (D-09, D-10).
 - Começa com depósito e loja; depois vem a bancada; por fim, a mesa de coleção (D-92).
 - A primeira saída com vida libera a compra da bancada; chegar ao meio do hotel, a da mesa (D-105).
+- Depois de completa, recebe oito melhorias visuais, sem vantagem no jogo (D-116, D-212).
 - A maquete do hotel fica exposta na casa e não pode ser vendida (D-104).
 
 ## Mesa de coleção
@@ -28,7 +29,7 @@ A loja vende equipamento até o nível A; S e S+ só saem da bancada, com itens 
 |---|---|---|
 | Depósito | Guarda itens e cresce com melhorias: 60, 120, 250 e 500 espaços | D-45, D-137 |
 | Bancada | Fabrica equipamento | D-43, D-45 |
-| Mesa de mapas | Libera lugares novos | D-45 |
+| Mesa de mapas | Libera lugares novos | D-45, D-218 |
 | Máquinas de consumíveis | Produzem consumíveis para as expedições | D-45 |
 | Locais de fabricação | Transformam matéria-prima em materiais para venda, em etapas e com tempo | D-46 |
 

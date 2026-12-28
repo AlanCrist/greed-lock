@@ -1,6 +1,6 @@
 # 5. Mecânicas de exploração
 
-**Situação:** definido para o hotel. Os inimigos do hospital ficam para depois (Q-10).
+**Situação:** definido para o hotel. O hospital fica para depois da primeira versão.
 
 ## Atenção do lugar
 
@@ -36,6 +36,8 @@ Os três tipos vêm da D-66. No hotel (D-91):
 - **Mensageiro** (fraco): anda carregando malas; vencê-lo rende o que ele leva.
 - **Camareira** (forte e lenta): percorre os corredores e entra em todo quarto de porta aberta.
 - **Hóspede** (atraído por barulho): fica nos quartos e sai quando ouve algo.
+
+No hospital, serão o Maqueiro, o Cirurgião e os internos de camisa de força (D-217).
 
 ## Movimento e combate
 

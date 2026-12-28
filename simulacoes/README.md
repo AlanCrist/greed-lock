@@ -21,9 +21,11 @@ python3 simulacoes/economia.py
 | `equipamento_achado.py` | Efeito de achar equipamento no hotel e vendê-lo | [equipamento achado](../docs/avaliacoes/equipamento-achado.md) |
 | `mochila.py` | Quantos itens cabem em cada mochila | [tamanho da mochila](../docs/avaliacoes/tamanho-da-mochila.md) |
 | `ilustrar_mochilas.py`, `ilustrar_mapa.py` | Ilustrações em SVG, gravadas em `simulacoes/saida/` | [imagens](../docs/imagens/) |
-| `ilustrar_estilos.sh` | Cenas 3D das alternativas de estilo, luz, câmera, movimento, combate, casa, sinais, som, personagens e ambientação (`cenas.js`), e telas (`ilustrar_telas.html`), gravadas em `docs/imagens/`. Precisa do Chrome, de internet e do Pillow | entrevistas [26](../docs/entrevistas/26-plataforma-visual-salvamento.md), [27](../docs/entrevistas/27-movimento-camera-combate.md), [28](../docs/entrevistas/28-casa-som-sinais.md), [29](../docs/entrevistas/29-personagens-e-ambientacao.md), [30](../docs/entrevistas/30-revisao-do-estilo.md) e [31](../docs/entrevistas/31-hud-mapa-e-telas.md) |
+| `ilustrar_estilos.sh` | Cenas 3D das alternativas de estilo, luz, câmera, movimento, combate, casa, sinais, som, personagens e ambientação (`cenas.js`), e telas (`ilustrar_telas.html`), gravadas em `docs/imagens/`. Precisa do Chrome, de internet e do Pillow | entrevistas [26](../docs/entrevistas/26-plataforma-visual-salvamento.md), [27](../docs/entrevistas/27-movimento-camera-combate.md), [28](../docs/entrevistas/28-casa-som-sinais.md), [29](../docs/entrevistas/29-personagens-e-ambientacao.md), [30](../docs/entrevistas/30-revisao-do-estilo.md) , [31](../docs/entrevistas/31-hud-mapa-e-telas.md) e [32](../docs/entrevistas/32-questoes-restantes.md) |
 
 `base.py`, `quartos.py`, `profundidade.py` e `caminhos.py` são peças usadas pelos outros.
+
+Estes programas usam os números da concepção. Para o protótipo como está hoje, use `npm run economia`, na pasta [jogo](../jogo/README.md), que lê as regras do próprio jogo.
 
 ## Onde mudar os números
 

@@ -1,8 +1,34 @@
 # Avaliação: economia da primeira versão
 
-**Situação:** segunda versão, refeita com a D-109 a D-112. Aprovada como base para os testes (D-113). Depois, o quarto S passou a 10 itens e o S+ a 20, com quartos por profundidade (D-118); o efeito está no [mapa do hotel](../mapas/hotel.md). **Preços, chances da entrada e valores do nível C mudaram depois (D-200, D-201), e as simulações abaixo não os incluem.**
+**Situação:** segunda versão, refeita com a D-109 a D-112. Aprovada como base para os testes (D-113). Depois, o quarto S passou a 10 itens e o S+ a 20, com quartos por profundidade (D-118); o efeito está no [mapa do hotel](../mapas/hotel.md). **Preços, chances da entrada e valores do nível C mudaram depois (D-200, D-201). A seção a seguir já os inclui; as outras são anteriores.**
 
 Toda a renda vem da venda de itens (D-107). As contagens são de **expedições**, cada uma de 10 a 20 minutos.
+
+## Simulação do protótipo (27/12/2026)
+
+Feita com as regras, o loot e os preços do próprio jogo, sem o fundo, que ainda não existe (`npm run economia`, na pasta `jogo`).
+
+| Expedição | Renda mediana de quem volta |
+|---|---|
+| Primeira | 2.208 |
+| Só a entrada, com o kit | 3.543 |
+| Só a entrada, com C e uma ferramenta de cofre | 3.488 |
+| Entrada e meio, com C | 28.397 |
+| Entrada e meio, com B | 29.213 |
+| Entrada e meio, com A | 29.645 |
+
+Expedição em que metade dos jogadores completa cada conjunto, sem a arma de fogo:
+
+| Perfil | C (4.950) | B (26.800) | A (99.500) | Mortes |
+|---|---|---|---|---|
+| Cuidadoso | 2 | 8 | 13 | 10% |
+| Médio | 2 | 10 | 17 | 15% |
+| Ousado | 2 | 5 | 9 | 24% |
+
+- A renda com B fica perto dos 27.000 previstos abaixo. **Os preços foram mantidos** (D-220).
+- Descer ao meio rende cerca de oito vezes a entrada. É o que se quer (D-200), mas depende de o meio ser mesmo mais perigoso, e isso só se mede jogando.
+- No meio, o equipamento quase não muda a renda. Ele serve para sobreviver, e o ganho de renda só deve aparecer no fundo.
+- As chances de morrer são as mesmas suposições do fim desta página.
 
 ## Metas e resultado
 

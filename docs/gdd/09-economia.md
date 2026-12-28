@@ -14,4 +14,4 @@
 - Exceção ao preço fixo: a encomenda recebida pelo telefone do hotel paga mais se for entregue na mesma expedição (D-90).
 - Caixas são montadas em casa com itens específicos e vendidas na expedição por um valor alto (D-38, D-41).
 - Locais de fabricação produzem materiais para venda, em etapas (D-46). Também são vendidos na expedição (D-50).
-- O dinheiro compra equipamentos e melhorias da casa (D-10, D-11). Depois da casa completa, compra melhorias visuais, caras e sem vantagem no jogo (D-116).
+- O dinheiro compra equipamentos e melhorias da casa (D-10, D-11). Depois da casa completa, compra melhorias visuais, caras e sem vantagem no jogo (D-116): oito, que somam 1.000.000 (D-212).

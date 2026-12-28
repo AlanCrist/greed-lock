@@ -1,6 +1,6 @@
 # 16. Apresentação: visual, controles e salvamento
 
-**Situação:** definido. As telas da bancada e das mesas ficam para o protótipo (Q-83).
+**Situação:** definido. As telas da bancada, das mesas e das opções estão na [entrevista 32](../entrevistas/32-questoes-restantes.md) (D-209).
 
 - **Estilo:** quadrinho, com contornos pretos e sombras em faixas (D-163). As imagens das entrevistas 27 a 29 usam low poly, o estilo anterior.
 - **Luz do hotel:** quente na entrada, fria no meio e vermelha no fundo (D-141). O jogador sente o quanto desceu sem indicador na tela.
@@ -13,6 +13,9 @@
 - **Minimapa:** no canto, desenhado conforme a exploração. Marca saídas e pontos de venda já vistos, mas não quartos visitados nem inimigos (D-168). A tecla M o amplia (D-174).
 - **Menus:** páginas de quadrinho, com a cor do nível no fundo de cada item (D-171).
 - **Teclas:** padrão na [entrevista 31](../entrevistas/31-hud-mapa-e-telas.md), e o jogador pode trocá-las (D-172).
+- **Avisos:** faixa grande para o que muda a expedição, texto curto junto à mira para as ações e quadro com resposta para o que não tem volta (D-210).
+- **Música:** pouca, para o jogador ouvir o perigo (D-213).
+- **Acessibilidade e idiomas:** legendas dos sons com a direção, textos maiores, menos luzes piscando e menos tremor; português e inglês (D-214).
 - **Salvamento:** no navegador, sem conta, com cópia em arquivo (D-143).
 
 ## Tela durante a expedição
@@ -24,7 +27,7 @@
 ## Personagens
 
 - Proporções levemente estilizadas e rosto completo (D-156, D-157).
-- **Catador:** o jogador escolhe entre algumas aparências e compra roupas, adereços e personalizações da mochila; algumas só se acham no hotel (D-158, D-166). A proteção não aparece.
+- **Catador:** o jogador escolhe entre algumas aparências e compra roupas, adereços e personalizações da mochila; algumas só se acham no hotel (D-158, D-166). A proteção não aparece. São 4 aparências, 6 roupas e uma mochila por nível (D-211).
 - **Inimigos:** humanos com um detalhe errado (D-159). O Mensageiro tem braços longos demais e nenhum rosto; a Camareira é alta demais; o Hóspede tem a cabeça virada para trás.
 - **Figura que compra:** o catador mais velho (D-160), na sombra até o jogador chegar ao fundo (D-165).
 - **Modelos:** corpo e animações prontos, adaptados; móveis e itens sob medida (D-162).

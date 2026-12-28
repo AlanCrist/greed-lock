@@ -1,9 +1,9 @@
 # 12. Mapas e desafios
 
-**Situação:** definido para o hotel. Falta o que a mesa de mapas pede, que fica para depois (Q-13).
+**Situação:** definido para o hotel. A mesa de mapas fica para depois da primeira versão.
 
 - Cada mapa é um lugar anômalo independente, acessado por expedição (D-04, D-12).
-- Lugares novos são liberados na mesa de mapas, em casa (D-45).
+- Lugares novos são liberados na mesa de mapas, em casa (D-45). Ela pede o item único do lugar anterior, sem gastá-lo, e 100.000 (D-218).
 - A estrutura é fixa: aprender o lugar é um progresso que a morte não tira (D-22).
 - Loot, portas e saídas variam a cada visita (D-22), e as saídas ainda se fecham ou mudam durante a expedição (D-17), sempre com aviso (D-34).
 - A dificuldade cresce com a profundidade, e o equipamento define até onde é razoável ir, sem bloqueio (D-31, D-106).

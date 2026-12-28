@@ -4,6 +4,7 @@
 
 - A mochila é uma grade, e cada item ocupa um formato (D-24). Encher a mochila obriga a escolher: largar vários itens comuns para caber um raro?
 - Itens iguais empilham, até 3 no mesmo espaço (D-89). Itens C e B podem vir em mais de uma unidade (D-182).
+- Itens genéricos empilham até 99, e a pilha cheia vale de 198 a 792 (D-192, D-215).
 - O loot de cada lugar usa uma grade igual, de tamanho fixo. Os itens começam cobertos e se revelam um a um (D-180).
 - A mochila equipada define o tamanho da grade (D-44): de 6×5 no kit grátis a 10×7 no nível S+ (D-95), passando por 7×5 (C), 7×6 (B), 8×6 (A) e 9×6 (S) (D-100).
 - Os itens não giram (D-96).
