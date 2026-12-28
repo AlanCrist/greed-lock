@@ -205,6 +205,14 @@ const doFundo: Movel[] = [
   encostado('armario', 5.92, -144.2, LESTE, 0.9, 0.6, 2.1),
 ];
 
+/** Os de coleta, 8 por andar, na entrada e no meio (D-216). Os livreiros são baixos: ficam sob os quadros, iguais em cada trecho. */
+const deColeta: Movel[] = [
+  ...([[2.6, 9.73, SUL], [-5.15, 0.27, NORTE], [2.6, 0.27, NORTE], [-0.45, -26.93, NORTE]] as const).map(([x, z, f]) => encostado('escaninho', x, z, f, 1.1, 0.32, 1.4)),
+  ...([[-13.67, -3.7, LESTE], [-12.85, -0.33, SUL], [-8.9, -0.33, SUL], [-4.6, -14.27, NORTE]] as const).map(([x, z, f]) => encostado('roupeiro', x, z, f, 1.2, 0.44, 1.95)),
+  ...[-3.6, 3.6].flatMap((x) => [encostado('livreiro', x, -62.52, NORTE, 1.3, 0.34, 1.4), encostado('livreiro', x, -74.28, SUL, 1.3, 0.34, 1.4)]),
+  ...([[-9.67, -80.4, LESTE], [-9.67, -83.9, LESTE], [-4.2, -77.13, SUL], [-8.3, -77.13, SUL]] as const).map(([x, z, f]) => encostado('cristaleira', x, z, f, 1.1, 0.44, 1.85)),
+];
+
 export const MOVEIS: Movel[] = [
   { tipo: 'portaGiratoria', x: 0, z: 9.3, largura: 2.5, profundidade: 1.4, altura: 2.6, lado: 1 },
   { tipo: 'balcao', x: -4.4, z: 4, largura: 0.8, profundidade: 4, altura: 1.1, lado: 1 },
@@ -238,6 +246,7 @@ export const MOVEIS: Movel[] = [
   // um andar depois do outro: o desenho das tampas segue esta ordem
   ...QUARTOS_DO_HOTEL.slice(18).flatMap(doQuarto),
   ...doFundo,
+  ...deColeta,
   ...MOVEIS_DO_HOSPITAL,
 ];
 /** Onde o bilhete com o código pode estar (D-87): preso à parede, ou sobre a escrivaninha. `giro`: para onde se olha ao lê-lo. */

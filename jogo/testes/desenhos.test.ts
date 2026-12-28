@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { svg } from '../src/interface/desenhos';
+import { GENERICO } from '../src/interface/desenhos/genericos';
 import { HOSPITAL } from '../src/interface/desenhos/hospital';
 import { HOTEL } from '../src/interface/desenhos/hotel';
+import { GENERICOS } from '../src/regras/coleta';
 import { ITEM_MAQUETE, ITEM_PRONTUARIO } from '../src/regras/fundo';
 import { CATALOGO } from '../src/regras/itens';
 
@@ -9,9 +11,9 @@ import { CATALOGO } from '../src/regras/itens';
 const semNumeros = (s: string): string => s.replace(/r\d+(?=["\)])/g, 'r');
 
 describe('desenhos dos itens (D-234)', () => {
-  const itens = [...CATALOGO, ITEM_MAQUETE, ITEM_PRONTUARIO];
+  const itens = [...CATALOGO, ...GENERICOS, ITEM_MAQUETE, ITEM_PRONTUARIO];
   const feitos = itens.map((i) => [i.id, svg(i) ?? ''] as const);
-  it('todo item do catálogo e os dois tesouros únicos têm um desenho, sem conta errada nem texto perdido', () => {
+  it('todo item do catálogo, os genéricos e os dois tesouros únicos têm um desenho, sem conta errada nem texto perdido', () => {
     for (const [id, s] of feitos) {
       expect(s, id).not.toBe('');
       const erro = s.match(/.{60}(NaN|undefined|null|Infinity|\[object|fill=""|stroke="")/);
@@ -28,6 +30,6 @@ describe('desenhos dos itens (D-234)', () => {
   });
   it('não sobra desenho sem item', () => {
     const ids = new Set(itens.map((i) => `${i.tipo}/${i.nome}`));
-    for (const [tipo, t] of Object.entries({ ...HOTEL, ...HOSPITAL })) for (const nome of Object.keys(t.v)) expect(ids.has(`${tipo}/${nome}`), `${tipo}/${nome}`).toBe(true);
+    for (const [tipo, t] of Object.entries({ ...HOTEL, ...HOSPITAL, ...GENERICO })) for (const nome of Object.keys(t.v)) expect(ids.has(`${tipo}/${nome}`), `${tipo}/${nome}`).toBe(true);
   });
 });

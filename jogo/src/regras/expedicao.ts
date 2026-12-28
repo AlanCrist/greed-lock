@@ -1,5 +1,6 @@
 import type { Alas } from './alas';
 import type { Atencao } from './atencao';
+import type { Coleta } from './coleta';
 import type { Luta } from './combate';
 import type { Final } from './fundo';
 import type { Hora } from './hora';
@@ -17,6 +18,8 @@ export interface EstadoDaExpedicao {
   lugar?: Lugar;
   /** Só no hospital. */
   chamada?: Chamada; alas?: Alas; hora?: Hora;
+  /** Ausente nas gravações de antes dos móveis de coleta. */
+  coletas?: Coleta[];
   corpo: Corpo; quartos: EstadoDoQuarto[]; recipientes: Recipiente[]; vistas: string[];
   atencao: Atencao; luta: Luta; inimigos: Inimigo[]; saidas: Saidas; final?: Final; giro: number; tempo: number;
 }

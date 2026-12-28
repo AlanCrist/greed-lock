@@ -117,3 +117,7 @@ O hospital rende cerca de um terço a mais que o hotel, com inimigos de 1,1 a 2 
 ## Os desenhos dos itens
 
 - **S-171** Todo item do catálogo, a maquete e o prontuário têm um desenho próprio (D-234). O fundo do espaço continua na cor do nível, com a letra no canto, e o nome completo aparece na descrição ao passar o mouse. Os itens estranhos mostram o que têm de estranho: a boneca fecha os olhos, a radiografia acena, e a balança já pende para o que ainda não foi posto. O hotel tem um brasão, um escudo com uma chave, que se repete nos objetos dele. A cruz do hospital é verde, porque a vermelha é um emblema protegido por lei. As peças de equipamento, as chaves e o dinheiro continuam com os ícones de antes.
+
+## Os móveis de coleta
+
+- **S-172** Na entrada, 4 escaninhos (três no Saguão, um no fim do Corredor 100) e 4 roupeiros (três na Cozinha, um na passagem de serviço). No meio, 4 estantes baixas, iguais em cada trecho do Corredor 200, sob os quadros, e 4 cristaleiras no Salão de baile. O fundo não tem. Um toque em E leva tudo para a mochila, sem abri-la e sem fazer barulho. O que se vê no móvel é o item que ele dá, e some ao ser levado; os livros, os uniformes e as taças ficam. Na primeira expedição, três escaninhos estão ao alcance. Na média de 400 sorteios, os da entrada somam de 300 a 380 e os do meio, de 720 a 840, como previsto na entrevista 32. No resumo da expedição, uma pilha de genéricos conta como um item.

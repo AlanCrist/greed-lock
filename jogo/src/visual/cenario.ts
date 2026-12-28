@@ -2,12 +2,14 @@ import * as T from 'three';
 import { ALTURA, ANDARES_DO, AREAS, BILHETES, CAIXAS_DAS_PAREDES, GERENCIA, CORREDOR, COZINHA, ESPESSURA, LAVANDERIA, RESTAURANTE, SALAO, GUICHE, GUICHES, MOVEIS, PORTA, QUARTOS, SAGUAO, andarEm, areaEm, doAndar, lugarEm, placaDe, porAndar, type Andar, type Area, type Lugar, type Movel, type Quarto } from '../regras/mapa';
 import type { Alas } from '../regras/alas';
 import { ITEM_MAQUETE } from '../regras/fundo';
+import { ehDeColeta, type Coleta } from '../regras/coleta';
 import { CIRURGIA, NECROTERIO } from '../regras/hospital';
 import type { Chamada } from '../regras/senha';
 import { comLuz, type EstadoDoQuarto } from '../regras/quartos';
 import { TEMAS, type Recipiente } from '../regras/recipientes';
 import { SAIDAS, funciona, type Saidas } from '../regras/saidas';
 import { CORES } from '../interface/icones';
+import { conteudoDaColeta, movelDeColeta } from './coleta';
 import { Corpo3D } from './corpo';
 import { DecoracaoDoHospital, PINTURA, carga, folhaDeQuarto, gavetaFinal, movelDoHospital, sacola, tampaDoHospital, type Ajuda } from './hospital';
 import { maquete } from './maquete';
@@ -176,6 +178,22 @@ export class Cenario {
     this.decoracao!.montar(andar, doAndar(AREAS, andar), MOVEIS.filter((m) => andarEm(m) === andar), h);
   }
   atualizarHospital(alas: Alas, chamada: Chamada, dt: number): void { this.decoracao?.atualizar(alas, chamada, dt); }
+  private conteudos = new Map<number, T.Group>();
+  /** O que há em cada móvel de coleta, à vista até alguém levar. */
+  porColetas(cs: readonly Coleta[]): void {
+    for (const { id, tipo, item, caixa: o } of cs) {
+      // pelo lugar: em uma gravação antiga, o móvel pode não existir mais
+      const m = MOVEIS.find((q) => q.tipo === tipo && Math.hypot(q.x - (o.x0 + o.x1) / 2, q.z - (o.z0 + o.z1) / 2) < 0.1);
+      if (!m) continue;
+      const [l, p] = medidas(m), g = new T.Group(), c = new Construtor();
+      c.em(m.x, m.z, m.frente!, (d) => conteudoDaColeta(d, tipo, item, l, p));
+      c.montar(g, false);
+      this.andares[andarEm(m)].add(g);
+      this.conteudos.set(id, g);
+    }
+    this.atualizarColetas(cs);
+  }
+  atualizarColetas(cs: readonly Coleta[]): void { for (const { id, n } of cs) { const g = this.conteudos.get(id); if (g) g.visible = n > 0; } }
   private maquete = new T.Group();
   private papel = new T.Group();
   /** O bilhete com o código, ou nada depois de lido. */
@@ -902,6 +920,7 @@ export class Cenario {
   /** Móveis da etapa 5C, com a frente para -z. */
   private movelVirado(c: Construtor, m: Movel): void {
     const [l, p] = medidas(m), a = m.altura, frente = -p / 2;
+    if (ehDeColeta(m.tipo)) { movelDeColeta(c, m.tipo, l, p, a); return; }
     if (lugarEm(m) === 'hospital') { movelDoHospital(c, m, l, p); return; }
     switch (m.tipo) {
       case 'aparador':

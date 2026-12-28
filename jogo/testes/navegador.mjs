@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
 
-// `roteiro`, `loot`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas`, `hotel`, `fundo`, `hospital`, `alas`, `topo` ou `medir` roda só uma das partes
+// `roteiro`, `loot`, `coleta`, `perigo`, `ciclo`, `descer`, `tesouros`, `armas`, `hotel`, `fundo`, `hospital`, `alas`, `topo` ou `medir` roda só uma das partes
 const parte = process.argv[2];
 const roda = (nome) => !parte || parte === nome;
 
@@ -676,6 +676,35 @@ try {
     await p.keyboard.press('KeyM'); await espera(400); await foto('109-mapa'); await p.keyboard.press('KeyM');
   }
 
+  if (roda('coleta')) {
+    await semInimigo();
+    const estado = () => p.evaluate(() => { const j = greedlock.jogo; return { acao: j.acao, aviso: j.aviso.texto, n: j.coletas.map((c) => c.n), tem: j.jogador.mochila.pilhas.filter((o) => o.item.tema === 'Genérico').reduce((s, o) => s + o.n, 0) }; });
+    const vaiAte = async (k) => {
+      await p.evaluate(async (k) => {
+        const { MOVEIS } = await import('/src/regras/mapa.ts'), j = greedlock.jogo, { caixa: c, tipo } = j.coletas[k], x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2;
+        const m = MOVEIS.find((q) => q.tipo === tipo && Math.hypot(q.x - x, q.z - z) < 0.01), sai = Math.min(m.largura, m.profundidade) / 2 + 0.7;
+        Object.assign(j.corpo, { x: x - Math.sin(m.frente) * sai, z: z - Math.cos(m.frente) * sai, vx: 0, vz: 0 }); j.ombro.giro = m.frente + Math.PI; j.ombro.inclinacao = -0.12; j.mudarDeAndar(); j.regra.ate = 0;
+      }, k);
+      await espera(700);
+    };
+    // um de cada tipo
+    for (const [i, k] of [0, 4, 8, 12].entries()) {
+      await vaiAte(k);
+      const antes = await estado();
+      await foto(`13${i}-coleta-cheia`);
+      confere('o móvel de coleta oferece o que tem', antes.acao.startsWith('Pegar: ') && antes.acao.endsWith(`×${antes.n[k]}`), antes.acao);
+      await p.keyboard.press('KeyE'); await espera(300);
+      const depois = await estado();
+      confere('e dá tudo na hora, sem abrir a mochila', depois.n[k] === 0 && depois.tem === antes.tem + antes.n[k] && !(await p.evaluate(() => greedlock.jogo.painelAberto)) && !depois.acao.startsWith('Pegar'), depois.aviso);
+      await foto(`13${i}-coleta-vazia`);
+    }
+    // com a mochila cheia, nada se perde
+    await vaiAte(1);
+    await p.evaluate(async () => { const { CATALOGO } = await import('/src/regras/itens.ts'), m = greedlock.jogo.jogador.mochila; const i = CATALOGO.find((o) => o.largura * o.altura === 1); m.pilhas = Array.from({ length: m.largura * m.altura }, (_, k) => ({ item: i, n: 3, x: k % m.largura, y: Math.floor(k / m.largura) })); });
+    const cheia = await estado(); await p.keyboard.press('KeyE'); await espera(200);
+    const ficou = await estado();
+    confere('com a mochila cheia, fica no móvel e avisa', ficou.n[1] === cheia.n[1] && ficou.n[1] > 0 && ficou.aviso === 'A mochila está cheia', ficou.aviso);
+  }
   if (roda('armas')) {
     const quando = (f, ms = 8000, ...a) => p.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);
     const le = (f, ...a) => p.evaluate(f, ...a);

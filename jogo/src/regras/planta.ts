@@ -31,6 +31,7 @@ export interface Movel { tipo: TipoDeMovel; x: number; z: number; largura: numbe
   frente?: number }
 type DoHotel = 'balcao' | 'cama' | 'guardaRoupa' | 'criadoMudo' | 'frigobar' | 'sofa' | 'mesa' | 'corda' | 'coluna' | 'portaGiratoria' | 'carrinho' | 'vaso' | 'armario'
   | 'aparador' | 'adega' | 'geladeira' | 'vitrine' | 'cesto' | 'arara' | 'mesaPosta' | 'bancada' | 'fogao' | 'lavadora' | 'piano'
+  | 'escaninho' | 'roupeiro' | 'livreiro' | 'cristaleira'
   | 'escrivaninha' | 'estante' | 'pedestal' | 'cofreFinal' | 'passagem';
 export type MovelDoHospital = 'leito' | 'mesinha' | 'armarinho' | 'curativos' | 'remedios' | 'prateleira' | 'arquivo' | 'instrumentos' | 'gaveta' | 'bandejas' | 'maquina' | 'altar' | 'fichas' | 'jogos' | 'cabideiro'
   | 'longarina' | 'divisoria' | 'maca' | 'mesaCirurgica' | 'raioX' | 'banco' | 'mesaDoRefeitorio' | 'posto' | 'dispensador' | 'gavetaFinal' | 'leitoril' | 'cadeiraDeRodas' | 'televisao';

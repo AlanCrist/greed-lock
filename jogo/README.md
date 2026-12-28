@@ -24,7 +24,7 @@ O navegador abre sozinho. As teclas aparecem na tela inicial. **F3** mostra a ve
 | 5D. O fundo | Corredor 000 com 6 quartos, Gerência, cofre final com código e bilhete, maquete, quarto de chave S+, duas saídas, elevador de carga (D-70, D-77, D-117, D-122) | Aprovada (D-231) |
 | 5E. Depois do fundo | Telefone, encomendas e a terceira regra (D-72, D-79, D-90), inimigos mais fortes (D-135) | A fazer |
 | 6A. Figuras e ambientes | Personagens esculpidos, com traço de quadrinho, e móveis redesenhados (D-222) | Aprovada (D-231) |
-| 6B. Melhorias | Imagens dos itens, animações que faltam, músicas, móveis de coleta, acessibilidade e inglês (D-191, D-211 a D-216, D-234) | Imagens dos 367 itens feitas, à espera de avaliação. O resto, a fazer |
+| 6B. Melhorias | Imagens dos itens, animações que faltam, músicas, móveis de coleta, acessibilidade e inglês (D-191, D-211 a D-216, D-234) | Imagens dos 367 itens e móveis de coleta feitos, à espera de avaliação. O resto, a fazer |
 | 7A. Hospital: o lugar | Mesa de mapas, plantas dos três andares, catálogo próprio, térreo (D-218, D-223, D-226) | Aprovada (D-231) |
 | 7B. Hospital: a senha | Regra da senha, Maqueiro, luz dos quartos, esconderijos (D-61, D-225) | Aprovada (D-231) |
 | 7C. Hospital: as alas | Painel, três alas trancadas, barra de pânico, atalhos (D-54, D-224) | Aprovada (D-231) |
@@ -59,7 +59,7 @@ npm run build             # tipos e versão publicável
 npm test                  # regras
 npm run economia          # simula o progresso com as regras do jogo
 npm run test:navegador    # roteiros no Chrome, fotos em testes/saida/ e tempo de quadro
-npm run test:navegador loot    # só uma parte: roteiro, loot, perigo, ciclo, descer, tesouros, armas, hotel, fundo, hospital, alas, topo ou medir
+npm run test:navegador loot    # só uma parte: roteiro, loot, coleta, perigo, ciclo, descer, tesouros, armas, hotel, fundo, hospital, alas, topo ou medir
 node testes/vitrine.mjs figuras    # fotografa as figuras de perto
 NAVEGADOR=firefox npm run test:navegador    # o mesmo, no Firefox
 ```
